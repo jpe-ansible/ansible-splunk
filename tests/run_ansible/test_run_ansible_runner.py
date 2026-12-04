@@ -110,7 +110,7 @@ class RunAnsibleRunnerShim(unittest.TestCase):
             captured["argv"],
             [
                 "run",
-                f"github:dryvist/homelab-contracts/{pinned_ref[1]}#run-ansible",
+                f"github:jpe-ansible/homelab-contracts/{pinned_ref[1]}#run-ansible",
                 "--",
                 *args,
             ],

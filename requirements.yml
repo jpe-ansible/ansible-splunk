@@ -23,8 +23,8 @@ collections:
   # holding galaxy.yml, so every role is addressed unambiguously by FQCN.
   #
   # Renovate follows released versions; each install uses an exact commit.
-  # renovate: datasource=github-tags depName=dryvist/homelab-contracts currentValue=v5.81.2
-  - name: https://github.com/dryvist/homelab-contracts.git#/ansible/
+  # renovate: datasource=github-tags depName=jpe-ansible/homelab-contracts currentValue=v5.81.2
+  - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
     version: 89fac920de4aeabeaa3734f6ddea68d09ebebd66
 
