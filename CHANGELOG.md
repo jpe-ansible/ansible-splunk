@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.131.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.130.0...v0.131.0) (2026-12-04)
+
+
+### Features
+
+* **agent:** zcode run j-d15d0b715660faa5 ([aa05084](https://github.com/jpe-ansible/ansible-splunk/commit/aa050840f4c9010367ba2dab753b01b0ae6f38f9))
+
+
+### Bug Fixes
+
+* point homelab-contracts references at jpe-ansible ([#966](https://github.com/jpe-ansible/ansible-splunk/issues/966)) ([aa05084](https://github.com/jpe-ansible/ansible-splunk/commit/aa050840f4c9010367ba2dab753b01b0ae6f38f9))
+
 ## [0.130.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.129.0...v0.130.0) (2026-11-27)
 
 
