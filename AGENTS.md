@@ -61,7 +61,7 @@ for ancillary services — those belong in `ansible-proxmox-apps` as LXC.
   never defaulted here). There is **no local-cache step** — see "Inventory
   freshness guarantee" below.
 
-- **`dryvist/homelab-contracts`**: supplies the shared `inventory_resolve`
+- **`jpe-ansible/homelab-contracts`**: supplies the shared `inventory_resolve`
   role; `requirements.yml` follows its v5 major tag. Run
   `ansible-galaxy install -r requirements.yml --force` before the first converge
   in a fresh checkout. Use `install`, not `role install`: `requirements.yml` has both
