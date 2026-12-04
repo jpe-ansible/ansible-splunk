@@ -23,10 +23,10 @@ collections:
   # holding galaxy.yml, so every role is addressed unambiguously by FQCN.
   #
   # Renovate follows released versions; each install uses an exact commit.
-  # renovate: datasource=github-tags depName=jpe-ansible/homelab-contracts currentValue=v5.81.2
+  # renovate: datasource=github-tags depName=jpe-ansible/homelab-contracts currentValue=v5.84.0
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
-    version: 89fac920de4aeabeaa3734f6ddea68d09ebebd66
+    version: 8a8bd8bcb0f28ff35ada816a022de5b306d35ffd
 
 # splunk.splunk stays a `roles:` entry: its repository root IS the role, which
 # is the one shape `role install` addresses correctly. Install both sections
