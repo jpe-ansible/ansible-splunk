@@ -5,7 +5,7 @@
 # here are NOT generic ansible CI — they assert THIS repo's data contract
 # (playbook syntax against a mock tofu inventory, input-template unit tests, and
 # that the tofu inventory loads with the right group assignments). They stay
-# local and are aggregated by the wrapper's "Merge Gate".
+# local; the `gate` job of the wrapper needs them.
 
 name: Data Contract
 
