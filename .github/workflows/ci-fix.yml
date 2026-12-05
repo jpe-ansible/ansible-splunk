@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   ci-fix:
-    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@886d9f26f107eef96623feaf76acd861d239e1d4 # v2.97.0
+    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@4b2ac06ccf0f2ca9b5a8ecb6461f19c0936428b7 # v2.99.0
     secrets: inherit
     with:
       runner_label: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository) && 'review' || 'ubuntu-latest' }}
