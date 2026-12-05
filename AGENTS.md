@@ -277,6 +277,6 @@ non-PR runs use the full matrix. The shared workflow selects changed-role
 scenarios for repositories with a `develop` branch. Shared Ansible inputs and
 unclassified role/scenario paths widen to the full matrix; CI-harness-only
 changes use the repository's smoke scenario. Required validation is aggregated
-by `Merge Gate`. Public pull-request CI stays on GitHub-hosted runners.
+by `gate / Merge Gate`. Public pull-request CI stays on GitHub-hosted runners.
 
 See the canonical policy in the `JacobPEvans/.github` README, “Ansible CI policy.”
