@@ -15,18 +15,15 @@ collections:
   # Shared homelab roles (inventory_resolve). A collection, not a `roles:` git
   # entry: `ansible-galaxy role install` archives the whole repo, then picks
   # what to install by taking the SHORTEST path above any meta/main.yml it
-  # finds. The name in the entry selects nothing. A repo holding one role
-  # resolves to that role and looks correct; add a second role that sorts
-  # shorter and the same pin silently installs that one instead, still under
-  # the requested name — at this pin it installed cribl_edge as
-  # roles/inventory_resolve. A collection installs from the subdirectory
-  # holding galaxy.yml, so every role is addressed unambiguously by FQCN.
+  # finds. The name in the entry selects nothing, so in a repo with several
+  # roles it can install another role under the requested name. A collection
+  # installs from the subdirectory holding galaxy.yml, so every role is
+  # addressed unambiguously by FQCN.
   #
-  # Renovate follows released versions; each install uses an exact commit.
-  # renovate: datasource=github-tags depName=jpe-ansible/homelab-contracts currentValue=v5.85.3
+  # This entry tracks main.
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
-    version: f6e4ebba06d57708a8ca05b9424b5e7ba1f7be45
+    version: main
 
 # splunk.splunk stays a `roles:` entry: its repository root IS the role, which
 # is the one shape `role install` addresses correctly. Install both sections
