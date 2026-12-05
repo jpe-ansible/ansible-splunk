@@ -32,7 +32,7 @@ jobs:
   conformance:
     permissions:
       contents: read
-    uses: dryvist/.github/.github/workflows/agent-platform-conformance.yml@main
+    uses: dryvist/.github/.github/workflows/agent-platform-conformance.yml@v1
 
   ci:
     permissions:
