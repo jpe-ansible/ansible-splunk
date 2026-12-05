@@ -64,9 +64,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      # Required by the shared gate: its queue watchdog job requests
-      # actions: write to cancel this run on a queue timeout. A called workflow
-      # cannot exceed the caller's grant, so the run fails at startup without it.
+      # Required for every profile: the `watchdog` job of the shared
+      # _ci-gate.yml requests actions: write to cancel this run on a queue
+      # timeout. A called workflow cannot exceed the caller's grant, so the run
+      # fails at startup without it.
       actions: write
     uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
     with:
