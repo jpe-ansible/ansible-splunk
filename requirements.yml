@@ -15,12 +15,10 @@ collections:
   # Shared homelab roles (inventory_resolve). A collection, not a `roles:` git
   # entry: `ansible-galaxy role install` archives the whole repo, then picks
   # what to install by taking the SHORTEST path above any meta/main.yml it
-  # finds. The name in the entry selects nothing. A repo holding one role
-  # resolves to that role and looks correct; add a second role that sorts
-  # shorter and the same pin silently installs that one instead, still under
-  # the requested name — at this pin it installed cribl_edge as
-  # roles/inventory_resolve. A collection installs from the subdirectory
-  # holding galaxy.yml, so every role is addressed unambiguously by FQCN.
+  # finds. The name in the entry selects nothing, so in a repo with several
+  # roles it can install another role under the requested name. A collection
+  # installs from the subdirectory holding galaxy.yml, so every role is
+  # addressed unambiguously by FQCN.
   #
   # This entry tracks main.
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/

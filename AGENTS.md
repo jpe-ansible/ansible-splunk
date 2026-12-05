@@ -70,7 +70,7 @@ for ancillary services — those belong in `ansible-proxmox-apps` as LXC.
   Add `--force` if `roles/inventory_resolve`
   already exists — a plain install leaves an older copy in place, and the
   resolution order differs between versions, so a stale copy changes converge
-  behavior while the pin still reads correct.
+  behavior while `requirements.yml` still reads correct.
 
 #### Inventory freshness guarantee (single-writer / readers-always-latest)
 
