@@ -62,7 +62,7 @@ for ancillary services — those belong in `ansible-proxmox-apps` as LXC.
   freshness guarantee" below.
 
 - **`jpe-ansible/homelab-contracts`**: supplies the shared `inventory_resolve`
-  role; `requirements.yml` follows its v5 major tag. Run
+  role; `requirements.yml` tracks its `main` branch. Run
   `ansible-galaxy install -r requirements.yml --force` before the first converge
   in a fresh checkout. Use `install`, not `role install`: `requirements.yml` has both
   a `roles:` and a `collections:` section, and `role install -p roles` prints
