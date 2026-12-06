@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.131.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.0...v0.131.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ci:** call agent-platform-conformance at floating v1 ([#983](https://github.com/jpe-ansible/ansible-splunk/issues/983)) ([5c1bab8](https://github.com/jpe-ansible/ansible-splunk/commit/5c1bab8de4970cd20d595543a7a594a2f8eb58f0))
+
 ## [0.131.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.130.0...v0.131.0) (2026-12-04)
 
 
