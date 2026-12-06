@@ -42,7 +42,7 @@
 
     # Nested overlayfs fails with EPERM on whiteouts, so molecule.yml mounts a
     # volume at /var/lib/docker (host filesystem), where overlay2 works. The
-    # mirror serves the Docker Hub Splunk image the role pulls. Written before
+    # mirror serves the Docker Hub images the role pulls. Written before
     # Docker is installed so the daemon starts with it on first run.
     - name: Ensure /etc/docker directory exists
       ansible.builtin.file:
@@ -53,5 +53,5 @@
     - name: Configure Docker daemon storage driver and registry mirror
       ansible.builtin.copy:
         dest: /etc/docker/daemon.json
-        content: '{"storage-driver": "overlay2", "registry-mirrors": ["https://mirror.gcr.io"]}'
+        content: '{"storage-driver": "overlay2", "registry-mirrors": ["https://ghcr.io"]}'
         mode: '0644'

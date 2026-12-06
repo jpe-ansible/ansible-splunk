@@ -14,7 +14,7 @@ driver:
 
 platforms:
   - name: splunk-test
-    image: mirror.gcr.io/geerlingguy/docker-debian12-ansible:latest
+    image: ghcr.io/geerlingguy/docker-debian12-ansible:latest
     privileged: true
     command: ""
     pre_build_image: true
