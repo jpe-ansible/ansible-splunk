@@ -1,15 +1,11 @@
 ---
-# CI Gate — wrapper around the shared ansible CI gate.
+# CI Gate: the shared Ansible CI plus repo-local checks.
 #
-# Generic ansible CI (the standardized change filter, ansible-lint, and the
-# molecule run) lives in JacobPEvans/.github/.github/workflows/_ansible-ci.yml so it
-# stays identical across ansible-proxmox, ansible-proxmox-apps and this repo.
-#
-# This repo adds repo-specific data-contract checks (_data-contract.yml) that the
-# shared workflow does NOT own. So it calls the shared workflow with
-# emit_gate:false and owns the required "Merge Gate" itself, aggregating the
-# shared result plus the local data-contract job. The local-job gate reuses the
-# shared workflow's `ansible` filter output — one change-detection definition.
+# Job `ci` calls JacobPEvans/.github _ansible-ci.yml (change filter,
+# ansible-lint, Molecule). Job `data-contract` runs this repo's data-contract
+# checks when the `ansible` filter output of `ci` is true. On a pull request,
+# job `gate` calls the shared gate and needs the jobs above: it runs when none
+# of them failed and reports `gate / Merge Gate`, the one required check.
 
 name: CI Gate
 
@@ -61,13 +57,18 @@ jobs:
     uses: ./.github/workflows/_data-contract.yml
 
   gate:
-    name: Merge Gate
     needs: [ci, data-contract, conformance]
-    if: ${{ always() && !cancelled() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check all results
-        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
-        with:
-          allowed-skips: data-contract
-          jobs: ${{ toJSON(needs) }}
+    # A skipped data contract is fine; a failed or cancelled job leaves
+    # `gate / Merge Gate` unreported, which blocks the merge.
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    permissions:
+      contents: read
+      pull-requests: read
+      # Required for every profile: the `watchdog` job of the shared
+      # _ci-gate.yml requests actions: write to cancel this run on a queue
+      # timeout. A called workflow cannot exceed the caller's grant, so the run
+      # fails at startup without it.
+      actions: write
+    uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
+    with:
+      profile: docs
