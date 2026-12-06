@@ -20,10 +20,10 @@ collections:
   # installs from the subdirectory holding galaxy.yml, so every role is
   # addressed unambiguously by FQCN.
   #
-  # This entry tracks main.
+  # This entry tracks v5, which follows every green main commit.
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
-    version: main
+    version: v5
 
 # splunk.splunk stays a `roles:` entry: its repository root IS the role, which
 # is the one shape `role install` addresses correctly. Install both sections
