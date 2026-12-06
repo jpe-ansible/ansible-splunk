@@ -25,15 +25,16 @@ on:
         type: string
         default: review-local
 
-permissions:
-  actions: read
-  contents: write
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   ci-fix:
     if: github.event_name == 'workflow_run'
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+      pull-requests: write
     uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@v2
     secrets: inherit
     with:
@@ -52,6 +53,8 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request_target' && github.event.label.name == 'openhands:fix' &&
       github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
     uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
     secrets: inherit
     with:
