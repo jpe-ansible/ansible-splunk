@@ -94,13 +94,13 @@ class RunAnsibleRunnerShim(unittest.TestCase):
     def _capture(self):
         return json.loads(self.capture.read_text(encoding="utf-8"))
 
-    def test_execs_pinned_runner_with_repo_defaults_and_all_arguments(self):
-        pinned_ref = re.search(
-            r"^HOMELAB_CONTRACTS_REF=(v\d+\.\d+\.\d+)$",
+    def test_execs_major_tag_runner_with_repo_defaults_and_all_arguments(self):
+        major_ref = re.search(
+            r"^HOMELAB_CONTRACTS_REF=(v\d+)$",
             RUNNER.read_text(encoding="utf-8"),
             re.MULTILINE,
         )
-        self.assertIsNotNone(pinned_ref, "runner must pin a release version")
+        self.assertIsNotNone(major_ref, "runner must use the floating major tag")
         args = ("playbooks/site.yml", "--limit", "splunk-vm", "--tags", "configure")
         result = self._run(args)
 
@@ -110,7 +110,7 @@ class RunAnsibleRunnerShim(unittest.TestCase):
             captured["argv"],
             [
                 "run",
-                f"github:jpe-ansible/homelab-contracts/{pinned_ref[1]}#run-ansible",
+                f"github:jpe-ansible/homelab-contracts/{major_ref[1]}#run-ansible",
                 "--",
                 *args,
             ],
