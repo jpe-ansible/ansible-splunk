@@ -55,6 +55,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       contents: read
+      id-token: write
     uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
     secrets: inherit
     with:
