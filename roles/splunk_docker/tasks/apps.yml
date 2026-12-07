@@ -15,7 +15,7 @@
 # every app at its first-installed version forever.
 #
 # Manual apps (no manifest entry, e.g. Slack/Automox) fall back to install-if-missing.
-# VisiCore GitHub entries still use `creates:` (separate air-gap follow-up).
+# AI Observability GitHub entries still use `creates:` (separate air-gap follow-up).
 
 - name: Load Splunk add-on registry
   ansible.builtin.include_vars:
@@ -207,7 +207,7 @@
          | selectattr('failed', 'defined') | selectattr('failed')
          | map(attribute='item.app_dir') | list }}
 
-# --- GitHub-release apps (VisiCore) — unchanged; see air-gap follow-up ---
+# --- GitHub-release apps (AI Observability) — unchanged; see air-gap follow-up ---
 
 - name: Install Splunk add-ons from GitHub Releases
   ansible.builtin.unarchive:
