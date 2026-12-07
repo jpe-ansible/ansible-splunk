@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.131.6](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.5...v0.131.6) (2026-12-07)
+
+
+### Bug Fixes
+
+* **splunk_docker:** post the licence pace alert once per day per stage ([#996](https://github.com/jpe-ansible/ansible-splunk/issues/996)) ([3bb8073](https://github.com/jpe-ansible/ansible-splunk/commit/3bb8073bd596c4beb8199b76f7a53f12a63dcfa2))
+
+## [0.131.5](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.4...v0.131.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **splunk_docker:** load extra add-on entries from the environment ([#994](https://github.com/jpe-ansible/ansible-splunk/issues/994)) ([9c39277](https://github.com/jpe-ansible/ansible-splunk/commit/9c3927786430395a222c6d9f6b9ad89ae03c9843))
+
+## [0.131.4](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.3...v0.131.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* describe an unpublished third-party integration by role ([#992](https://github.com/jpe-ansible/ansible-splunk/issues/992)) ([f6f1490](https://github.com/jpe-ansible/ansible-splunk/commit/f6f1490eeaaefd9677c190870e88fdddb7f5a2a7))
+
 ## [0.131.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.2...v0.131.3) (2026-12-07)
 
 
@@ -701,7 +722,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bug Fixes
 
-* **splunk_docker:** fetch the VisiCore add-ons from their current owner ([b8d1aec](https://github.com/dryvist/ansible-splunk/commit/b8d1aec9ca34f477455edbc46370f7f6d058aaad))
+* **splunk_docker:** fetch the AI Observability add-ons from their current owner ([b8d1aec](https://github.com/dryvist/ansible-splunk/commit/b8d1aec9ca34f477455edbc46370f7f6d058aaad))
 * **splunk_docker:** update add-on download owners ([#689](https://github.com/dryvist/ansible-splunk/issues/689)) ([b8d1aec](https://github.com/dryvist/ansible-splunk/commit/b8d1aec9ca34f477455edbc46370f7f6d058aaad))
 
 ## [0.93.1](https://github.com/dryvist/ansible-splunk/compare/v0.93.0...v0.93.1) (2026-10-11)
@@ -1282,7 +1303,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * add MinIO artifact store for custom add-on downloads ([#118](https://github.com/dryvist/ansible-splunk/issues/118)) ([20a1efe](https://github.com/dryvist/ansible-splunk/commit/20a1efeae4e451eb8fc132a460a1883ca42b8d12))
 * add PSC, MLTK, and DSDL validation checks ([#49](https://github.com/dryvist/ansible-splunk/issues/49)) ([c9338d5](https://github.com/dryvist/ansible-splunk/commit/c9338d57d489750a1d5d25103febaad9998d6d9d))
 * add scheduled AI workflow callers ([#69](https://github.com/dryvist/ansible-splunk/issues/69)) ([b04201e](https://github.com/dryvist/ansible-splunk/commit/b04201e35b6d76ae63f1bdf3aad4915033659a83))
-* add VisiCore AI Observability packages v1.0.0 ([#86](https://github.com/dryvist/ansible-splunk/issues/86)) ([cd61bba](https://github.com/dryvist/ansible-splunk/commit/cd61bbad03534d86920bbdd26783aa5bbdd49a7f))
+* add AI Observability packages v1.0.0 ([#86](https://github.com/dryvist/ansible-splunk/issues/86)) ([cd61bba](https://github.com/dryvist/ansible-splunk/commit/cd61bbad03534d86920bbdd26783aa5bbdd49a7f))
 * adopt conventional branch standard (feature/, bugfix/, chore/) ([#66](https://github.com/dryvist/ansible-splunk/issues/66)) ([0702858](https://github.com/dryvist/ansible-splunk/commit/0702858d7267d996ee33d36ba926357cff52d586))
 * **alerts:** add data-driven per-index silence detectors ([#304](https://github.com/dryvist/ansible-splunk/issues/304)) ([1991880](https://github.com/dryvist/ansible-splunk/commit/199188037aba5ecc3a2edb5d835b68d4b052978e))
 * **alerts:** ntfy + Slack delivery, repoint LLM router alerts at live data ([#342](https://github.com/dryvist/ansible-splunk/issues/342)) ([0f10cbb](https://github.com/dryvist/ansible-splunk/commit/0f10cbb784a882fd43709bdca4365f1c61acfbd5))
@@ -1296,7 +1317,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **cspell:** migrate to shared org-wide dictionary hierarchy ([6c639c0](https://github.com/dryvist/ansible-splunk/commit/6c639c0210f5c0ff7f88d3553c1e54b9e758f02b))
 * deploy Splunk MCP Server for AI assistant integration ([#50](https://github.com/dryvist/ansible-splunk/issues/50)) ([0ff84fa](https://github.com/dryvist/ansible-splunk/commit/0ff84fa8ba8adfc21d703cd7778daaf17307e37c))
 * disable automatic triggers on Claude-executing workflows ([b1f34ce](https://github.com/dryvist/ansible-splunk/commit/b1f34ce0b06559ceaca650cc6ef7f0a9baf71d6f))
-* download VisiCore add-ons from GitHub Releases automatically ([#89](https://github.com/dryvist/ansible-splunk/issues/89)) ([81565a0](https://github.com/dryvist/ansible-splunk/commit/81565a04e8f3ab5f05a69b3f1bfa7b1c201313ad))
+* download AI Observability add-ons from GitHub Releases automatically ([#89](https://github.com/dryvist/ansible-splunk/issues/89)) ([81565a0](https://github.com/dryvist/ansible-splunk/commit/81565a04e8f3ab5f05a69b3f1bfa7b1c201313ad))
 * enforce required Splunk apps with fail-fast validation ([#90](https://github.com/dryvist/ansible-splunk/issues/90)) ([c13e27d](https://github.com/dryvist/ansible-splunk/commit/c13e27d24bf94f94122ac44f1785822a80f33cd7))
 * **hec:** allow per-token extra target indexes via extra_hec_indexes ([#302](https://github.com/dryvist/ansible-splunk/issues/302)) ([3193361](https://github.com/dryvist/ansible-splunk/commit/31933615be8556425e47c803df864aa4d884f61a))
 * **hec:** decouple legacy token from namespace; use core to_uuid ([#256](https://github.com/dryvist/ansible-splunk/issues/256)) ([b80d1d4](https://github.com/dryvist/ansible-splunk/commit/b80d1d4560923579caa7e298ab62375d2b6537e6))
@@ -2328,7 +2349,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * add MCP client config, best practices docs, and splunk.splunk role ([#51](https://github.com/JacobPEvans/ansible-splunk/issues/51)) ([2791192](https://github.com/JacobPEvans/ansible-splunk/commit/2791192419557a19b3b96560ba45bc0955a0e529))
 * add PSC, MLTK, and DSDL validation checks ([#49](https://github.com/JacobPEvans/ansible-splunk/issues/49)) ([c9338d5](https://github.com/JacobPEvans/ansible-splunk/commit/c9338d57d489750a1d5d25103febaad9998d6d9d))
 * add scheduled AI workflow callers ([#69](https://github.com/JacobPEvans/ansible-splunk/issues/69)) ([b04201e](https://github.com/JacobPEvans/ansible-splunk/commit/b04201e35b6d76ae63f1bdf3aad4915033659a83))
-* add VisiCore AI Observability packages v1.0.0 ([#86](https://github.com/JacobPEvans/ansible-splunk/issues/86)) ([cd61bba](https://github.com/JacobPEvans/ansible-splunk/commit/cd61bbad03534d86920bbdd26783aa5bbdd49a7f))
+* add AI Observability packages v1.0.0 ([#86](https://github.com/JacobPEvans/ansible-splunk/issues/86)) ([cd61bba](https://github.com/JacobPEvans/ansible-splunk/commit/cd61bbad03534d86920bbdd26783aa5bbdd49a7f))
 * adopt conventional branch standard (feature/, bugfix/, chore/) ([#66](https://github.com/JacobPEvans/ansible-splunk/issues/66)) ([0702858](https://github.com/JacobPEvans/ansible-splunk/commit/0702858d7267d996ee33d36ba926357cff52d586))
 * auto-configure DB Connect JAVA_HOME ([#52](https://github.com/JacobPEvans/ansible-splunk/issues/52)) ([e0fd0d5](https://github.com/JacobPEvans/ansible-splunk/commit/e0fd0d52d8ad5c10d5361fb7f7db0365ddde1327))
 * Complete Splunk automation migration from terraform-proxmox ([#3](https://github.com/JacobPEvans/ansible-splunk/issues/3)) ([86f6ca0](https://github.com/JacobPEvans/ansible-splunk/commit/86f6ca06fc08d8c9ade01cb097f4068825545195))
@@ -2336,7 +2357,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * consolidate Splunk Docker deployment from ansible-proxmox-apps ([a1475a8](https://github.com/JacobPEvans/ansible-splunk/commit/a1475a8e3fb3cd23e97b67dfe1354fc7d0feba8e))
 * deploy Splunk MCP Server for AI assistant integration ([#50](https://github.com/JacobPEvans/ansible-splunk/issues/50)) ([0ff84fa](https://github.com/JacobPEvans/ansible-splunk/commit/0ff84fa8ba8adfc21d703cd7778daaf17307e37c))
 * disable automatic triggers on Claude-executing workflows ([b1f34ce](https://github.com/JacobPEvans/ansible-splunk/commit/b1f34ce0b06559ceaca650cc6ef7f0a9baf71d6f))
-* download VisiCore add-ons from GitHub Releases automatically ([#89](https://github.com/JacobPEvans/ansible-splunk/issues/89)) ([81565a0](https://github.com/JacobPEvans/ansible-splunk/commit/81565a04e8f3ab5f05a69b3f1bfa7b1c201313ad))
+* download AI Observability add-ons from GitHub Releases automatically ([#89](https://github.com/JacobPEvans/ansible-splunk/issues/89)) ([81565a0](https://github.com/JacobPEvans/ansible-splunk/commit/81565a04e8f3ab5f05a69b3f1bfa7b1c201313ad))
 * enforce required Splunk apps with fail-fast validation ([#90](https://github.com/JacobPEvans/ansible-splunk/issues/90)) ([c13e27d](https://github.com/JacobPEvans/ansible-splunk/commit/c13e27d24bf94f94122ac44f1785822a80f33cd7))
 * **indexes:** add netflow index for NetFlow/IPFIX data ([#16](https://github.com/JacobPEvans/ansible-splunk/issues/16)) ([7b2435b](https://github.com/JacobPEvans/ansible-splunk/commit/7b2435b48aadb7c646bf33081215c133b256b2d2))
 * per-index HEC tokens via UUID v5 derivation ([8baabc3](https://github.com/JacobPEvans/ansible-splunk/commit/8baabc3288fa4f3ebcdbf09b2d98a2a5e72cc702))
@@ -2429,12 +2450,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * add MCP client config, best practices docs, and splunk.splunk role ([#51](https://github.com/JacobPEvans/ansible-splunk/issues/51)) ([2791192](https://github.com/JacobPEvans/ansible-splunk/commit/2791192419557a19b3b96560ba45bc0955a0e529))
 * add PSC, MLTK, and DSDL validation checks ([#49](https://github.com/JacobPEvans/ansible-splunk/issues/49)) ([c9338d5](https://github.com/JacobPEvans/ansible-splunk/commit/c9338d57d489750a1d5d25103febaad9998d6d9d))
 * add scheduled AI workflow callers ([#69](https://github.com/JacobPEvans/ansible-splunk/issues/69)) ([b04201e](https://github.com/JacobPEvans/ansible-splunk/commit/b04201e35b6d76ae63f1bdf3aad4915033659a83))
-* add VisiCore AI Observability packages v1.0.0 ([#86](https://github.com/JacobPEvans/ansible-splunk/issues/86)) ([cd61bba](https://github.com/JacobPEvans/ansible-splunk/commit/cd61bbad03534d86920bbdd26783aa5bbdd49a7f))
+* add AI Observability packages v1.0.0 ([#86](https://github.com/JacobPEvans/ansible-splunk/issues/86)) ([cd61bba](https://github.com/JacobPEvans/ansible-splunk/commit/cd61bbad03534d86920bbdd26783aa5bbdd49a7f))
 * adopt conventional branch standard (feature/, bugfix/, chore/) ([#66](https://github.com/JacobPEvans/ansible-splunk/issues/66)) ([0702858](https://github.com/JacobPEvans/ansible-splunk/commit/0702858d7267d996ee33d36ba926357cff52d586))
 * auto-configure DB Connect JAVA_HOME ([#52](https://github.com/JacobPEvans/ansible-splunk/issues/52)) ([e0fd0d5](https://github.com/JacobPEvans/ansible-splunk/commit/e0fd0d52d8ad5c10d5361fb7f7db0365ddde1327))
 * deploy Splunk MCP Server for AI assistant integration ([#50](https://github.com/JacobPEvans/ansible-splunk/issues/50)) ([0ff84fa](https://github.com/JacobPEvans/ansible-splunk/commit/0ff84fa8ba8adfc21d703cd7778daaf17307e37c))
 * disable automatic triggers on Claude-executing workflows ([b1f34ce](https://github.com/JacobPEvans/ansible-splunk/commit/b1f34ce0b06559ceaca650cc6ef7f0a9baf71d6f))
-* download VisiCore add-ons from GitHub Releases automatically ([#89](https://github.com/JacobPEvans/ansible-splunk/issues/89)) ([81565a0](https://github.com/JacobPEvans/ansible-splunk/commit/81565a04e8f3ab5f05a69b3f1bfa7b1c201313ad))
+* download AI Observability add-ons from GitHub Releases automatically ([#89](https://github.com/JacobPEvans/ansible-splunk/issues/89)) ([81565a0](https://github.com/JacobPEvans/ansible-splunk/commit/81565a04e8f3ab5f05a69b3f1bfa7b1c201313ad))
 * enforce required Splunk apps with fail-fast validation ([#90](https://github.com/JacobPEvans/ansible-splunk/issues/90)) ([c13e27d](https://github.com/JacobPEvans/ansible-splunk/commit/c13e27d24bf94f94122ac44f1785822a80f33cd7))
 * per-index HEC tokens via UUID v5 derivation ([8baabc3](https://github.com/JacobPEvans/ansible-splunk/commit/8baabc3288fa4f3ebcdbf09b2d98a2a5e72cc702))
 * **renovate:** extend shared preset, remove duplicated rules ([7a21afb](https://github.com/JacobPEvans/ansible-splunk/commit/7a21afb124a8c96e1f7f3670dfedcdd349521560))
