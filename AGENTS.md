@@ -95,7 +95,8 @@ documented once at
 
 - **Environment**: `SPLUNK_PASSWORD`, `HEC_NAMESPACE`,
   `SPLUNK_HEC_TOKEN`, `PROXMOX_SSH_KEY_PATH`,
-  `OBJECT_STORAGE_ROOT_USER`, `OBJECT_STORAGE_ROOT_PASSWORD`.
+  `OBJECT_STORAGE_ROOT_USER`, `OBJECT_STORAGE_ROOT_PASSWORD`,
+  `SPLUNK_DOCKER_ADDONS_PRIVATE` (JSON list of extra add-on entries; empty when unset).
 
 ## Sources of truth
 

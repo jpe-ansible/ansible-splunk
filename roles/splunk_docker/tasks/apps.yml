@@ -22,6 +22,11 @@
     file: "{{ role_path }}/vars/addons.yml"
   when: splunk_docker_addons is not defined
 
+- name: Append add-on entries supplied at converge time
+  ansible.builtin.set_fact:
+    splunk_docker_addons: "{{ (splunk_docker_addons + splunk_docker_addons_private) | unique }}"
+  when: splunk_docker_addons_private | length > 0
+
 - name: Ensure Splunk apps directory exists
   ansible.builtin.file:
     path: "{{ splunk_docker_etc_dir }}/apps"
