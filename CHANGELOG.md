@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.131.6](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.5...v0.131.6) (2026-12-07)
+
+
+### Bug Fixes
+
+* **splunk_docker:** post the licence pace alert once per day per stage ([#996](https://github.com/jpe-ansible/ansible-splunk/issues/996)) ([3bb8073](https://github.com/jpe-ansible/ansible-splunk/commit/3bb8073bd596c4beb8199b76f7a53f12a63dcfa2))
+
 ## [0.131.5](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.4...v0.131.5) (2026-12-07)
 
 
