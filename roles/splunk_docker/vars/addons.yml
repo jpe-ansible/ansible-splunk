@@ -108,10 +108,6 @@ splunk_docker_addons:
   - {filename: slack-add-on-for-splunk.tar, app_dir: TA-slack-add-on-for-splunk}
 
   # --- GitHub Releases: releases/latest ---
-  - {filename: VisiCore_TA_AI_Observability.spl, app_dir: VisiCore_TA_AI_Observability, github_repo: JacobPEvans-personal/VisiCore_TA_AI_Observability}
-  - filename: VisiCore_App_for_AI_Observability.spl
-    app_dir: VisiCore_App_for_AI_Observability
-    github_repo: JacobPEvans-personal/VisiCore_App_for_AI_Observability
   - filename: splunk-homelab-alerts.tar
     app_dir: splunk-homelab-alerts
     github_repo: JacobPEvans/splunk-homelab-alerts

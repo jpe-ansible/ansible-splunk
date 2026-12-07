@@ -1,0 +1,6 @@
+---
+# Add-on entries supplied at converge time instead of committed here: a JSON
+# list in SPLUNK_DOCKER_ADDONS_PRIVATE with the same entry shape as
+# vars/addons.yml. Empty when the variable is unset.
+splunk_docker_addons_private: >-
+  {{ lookup('ansible.builtin.env', 'SPLUNK_DOCKER_ADDONS_PRIVATE') | default('[]', true) | from_json }}
