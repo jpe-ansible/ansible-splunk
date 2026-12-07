@@ -84,13 +84,14 @@ contracts = {
     },
     "splunk_licence_daily_pace": {
         "severity": "5",
-        "digest": True,
+        "fields": "licence_day,stage",
         "search": (
             "| rest splunk_server=local /services/licenser/pools",
             "| stats sum(used_bytes) as used_bytes",
             "earliest=-60m | stats sum(b) as last_hour_bytes]",
             'remaining=86400-(now()-relative_time(now(), "@d"))',
             "projected_gb=round((used_bytes+coalesce(last_hour_bytes,0)*remaining/3600)/1073741824,2)",
+            'stage=if(used_gb >= 8, "reached", "projected")',
             "| where used_gb >= 8 OR projected_gb >= 8",
         ),
     },
