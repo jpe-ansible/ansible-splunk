@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.132.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.6...v0.132.0) (2026-12-09)
+
+
+### Features
+
+* **ci:** start the pull request fixer by label or Run workflow ([#989](https://github.com/jpe-ansible/ansible-splunk/issues/989)) ([8caf69b](https://github.com/jpe-ansible/ansible-splunk/commit/8caf69b96ac0905966a83506e900409cd25551c2))
+
 ## [0.131.6](https://github.com/jpe-ansible/ansible-splunk/compare/v0.131.5...v0.131.6) (2026-12-07)
 
 
