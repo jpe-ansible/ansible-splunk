@@ -38,7 +38,7 @@ jobs:
     uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@v2
     secrets: inherit
     with:
-      runner_label: ${{ github.event.workflow_run.head_repository.full_name == github.repository && 'review' || 'ubuntu-latest' }}
+      runner_label: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository) && 'review' || 'ubuntu-latest' }}
       agent: openhands
       local_model: medium
       # shortcut: every CI Gate completion counts as a run, so the default of 5 is spent on
@@ -55,7 +55,6 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       contents: read
-      id-token: write
     uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
     secrets: inherit
     with:
