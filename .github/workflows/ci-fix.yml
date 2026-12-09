@@ -1,24 +1,40 @@
 ---
 name: CI Fix (OpenHands)
 
-# Thin caller for JacobPEvans/.github-ai cc-ci-fix. When CI Gate fails on a PR
-# branch, OpenHands reads the failure and pushes a fix commit to that
-# branch (max 2 attempts/PR). The reusable handles gating, attempt-capping,
-# daily limits, and concurrency — so this wrapper stays minimal.
+# Thin caller for JacobPEvans/.github-ai. A failed CI Gate on a pull request
+# branch starts cc-ci-fix. The label openhands:fix, or Run workflow with a pull
+# request number, starts openhands-pr-fix on that pull request.
 on:
   workflow_run:
     workflows: ["CI Gate"] # the required merge gate (lint + Molecule Test)
     types: [completed]
-  workflow_dispatch: # manual trigger for testing / re-runs
+  pull_request_target:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to fix
+        type: number
+        required: true
+      time_limit_minutes:
+        description: Agent time limit in minutes (0 uses the default)
+        type: number
+        default: 0
+      model:
+        description: Router role the agent uses
+        type: string
+        default: review-local
 
-permissions:
-  actions: read
-  contents: write
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   ci-fix:
+    if: github.event_name == 'workflow_run'
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+      pull-requests: write
     uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@v2
     secrets: inherit
     with:
@@ -30,3 +46,19 @@ jobs:
       daily_run_limit: "100"
       repo_context: "Ansible playbooks and roles for Splunk deployment and configuration"
       ci_structure: "CI Gate aggregates required checks: lint/validation and Molecule Test integration tests."
+
+  pr-fix:
+    # The label path runs only for a branch of this repository; the workflow itself never checks out code before its own checks.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request_target' && github.event.label.name == 'openhands:fix' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+    uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
+    secrets: inherit
+    with:
+      pr: ${{ github.event.pull_request.number || fromJSON(inputs.pr || '0') }}
+      manual: true
+      time_limit_minutes: ${{ fromJSON(inputs.time_limit_minutes || '0') }}
+      model: ${{ inputs.model || 'review-local' }}
