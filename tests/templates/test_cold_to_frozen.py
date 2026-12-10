@@ -124,12 +124,26 @@ if rc != 0:
 verbs = [call[0] for call in calls]
 if verbs != ["copy", "rcat"]:
     errors.append("expected a copy then a marker rcat, got: %r" % verbs)
-if calls and not calls[0][2].endswith("main/db_1_1_0"):
+if calls and not calls[0][2].endswith("main/db_1_1_0/"):
     # Keys land at the bucket root as <index>/<bucket>/<relpath>, with no extra
     # prefix - restore and every runbook path assume that layout.
-    errors.append("copy destination must be <bucket>/<index>/<id>, got: %r" % calls[0][2])
+    errors.append("copy destination must be <bucket>/<index>/<id>/, got: %r" % calls[0][2])
 if calls and mod.ARCHIVE_MARKER_NAME not in calls[-1][1]:
     errors.append("the last call must write the completion marker, got: %r" % calls[-1])
+
+# --- The copy destination must be shaped as a directory ----------------------
+#
+# rclone's S3 backend HEADs a destination that does not end in "/", and an
+# S3-compatible store answers 200 for a key that is also a prefix - which
+# makes rclone fail with "is a file not a directory" and freeze nothing. The
+# marker is a file path, so it must not carry the slash.
+if calls and not calls[0][2].endswith("/"):
+    errors.append(
+        "the copy destination must end with '/' so rclone treats it as a "
+        "directory and never HEADs the prefix as an object, got: %r" % calls[0][2]
+    )
+if calls and len(calls) > 1 and calls[-1][0] == "rcat" and calls[-1][1].endswith("/"):
+    errors.append("the marker destination is a file path and must not end with '/', got: %r" % calls[-1][1])
 
 # --- A failed copy must abort before any marker is written -----------------
 #

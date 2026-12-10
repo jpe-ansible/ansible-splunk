@@ -237,7 +237,8 @@ def main():
     log("archiving %s (%d files) from index %s" % (bucket_name, len(files), index_name))
 
     prefix = "%s:%s/%s/%s" % (REMOTE, BUCKET, index_name, bucket_name)
-    err = run_rclone(["copy", bucket_dir, prefix])
+    # The trailing slash makes rclone treat the destination as a directory and skip HEADing it as an object, which an S3 store answers 200 once a bucket is partly uploaded.
+    err = run_rclone(["copy", bucket_dir, prefix + "/"])
     if err:
         log("FAILED: %s - bucket left on disk for retry" % err)
         return 1
