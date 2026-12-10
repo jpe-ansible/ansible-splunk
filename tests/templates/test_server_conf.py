@@ -16,12 +16,6 @@ from pathlib import Path
 
 from _render_env import ansible_env
 
-try:
-    from jinja2 import Environment, FileSystemLoader
-except ImportError:
-    print("ERROR: jinja2 not installed. Run: pip install jinja2")
-    sys.exit(1)
-
 TEMPLATE_DIR = Path(__file__).parent.parent.parent / "roles/splunk_docker/templates"
 env = ansible_env(TEMPLATE_DIR)
 template = env.get_template("server.conf.j2")
