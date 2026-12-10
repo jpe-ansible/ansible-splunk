@@ -39,6 +39,8 @@ See `defaults/main/` for all variables (one topic per file). Key variables:
 | `splunk_docker_hec_port` | `8088` | HEC port |
 | `splunk_docker_user` | `41812` | Splunk container user UID |
 | `splunk_docker_firewall_enabled` | `false` | Enable firewall rules |
+| `splunk_docker_log_max_size` | `50m` | Maximum size of each container log file |
+| `splunk_docker_log_max_file` | `3` | Maximum number of log files per container |
 
 ## File Ownership
 

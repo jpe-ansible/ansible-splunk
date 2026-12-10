@@ -15,11 +15,18 @@
 # etc/system/local/user-seed.conf with the current SPLUNK_PASSWORD, start. Full
 # procedure: terraform-proxmox TROUBLESHOOTING.md -> "Splunk Container (VM 200)".
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "{{ splunk_docker_log_max_size }}"
+    max-file: "{{ splunk_docker_log_max_file | string }}"
+
 services:
   splunk:
     image: {{ splunk_docker_image }}
     hostname: {{ splunk_docker_hostname }}
     container_name: {{ splunk_docker_container_name }}
+    logging: *default-logging
     environment:
       SPLUNK_START_ARGS: "--accept-license"
       SPLUNK_GENERAL_TERMS: "{{ splunk_docker_sgt_accept }}"

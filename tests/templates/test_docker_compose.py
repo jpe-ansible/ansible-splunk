@@ -39,6 +39,8 @@ BASE_VARS = {
     "splunk_docker_image": "splunk/splunk:10.4.3",
     "splunk_docker_hostname": "splunk",
     "splunk_docker_container_name": "splunk",
+    "splunk_docker_log_max_size": "50m",
+    "splunk_docker_log_max_file": 3,
     "splunk_docker_password": "Ch@ngeMe123",
     "splunk_docker_hec_token_values": {"legacy": "aaaaaaaa-0000-5000-8000-aaaaaaaaaaaa"},
     "splunk_docker_web_port": 8000,
@@ -161,6 +163,20 @@ if "splunk_docker_image_info" in TASKS.read_text():
     )
 else:
     print("PASS: image pull is unconditional (state: present handles idempotence)")
+
+# Test 9: every service has bounded json-file logging.
+services = parsed.get("services", {}) if parsed is not None else {}
+if not services or not all(
+    service.get("logging", {}).get("driver") == "json-file"
+    and isinstance(service.get("logging", {}).get("options", {}).get("max-size"), str)
+    and isinstance(service.get("logging", {}).get("options", {}).get("max-file"), str)
+    for service in services.values()
+):
+    errors.append(
+        "FAIL: every service must use json-file logging with string max-size and max-file options"
+    )
+else:
+    print("PASS: every service has bounded json-file logging with string options")
 
 if errors:
     print()
