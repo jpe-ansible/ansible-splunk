@@ -1,0 +1,10 @@
+---
+# These mount points must match splunk_docker_data_dir, splunk_docker_var_dir,
+# splunk_docker_etc_dir and splunk_docker_cold_dir in the splunk_docker role.
+# The Compose etc bind mount is covered by /opt/splunk; var/lib/splunk is the
+# nested hot/warm filesystem.
+splunk_host_guard_required_mounts:
+  - /opt/splunk
+  - /opt/splunk/var
+  - /opt/splunk/var/lib/splunk
+  - /opt/splunk/cold
