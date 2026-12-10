@@ -25,6 +25,10 @@ splunk_docker_image: "splunk/splunk:10.6.2"
 splunk_docker_hostname: splunk
 splunk_docker_container_name: splunk
 
+# Cap each container's json-file log on the root filesystem.
+splunk_docker_log_max_size: "50m"
+splunk_docker_log_max_file: 3
+
 # Splunk credentials - set in playbook vars
 splunk_docker_password: ""
 
