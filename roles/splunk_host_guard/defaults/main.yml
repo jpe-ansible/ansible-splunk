@@ -8,3 +8,6 @@ splunk_host_guard_required_mounts:
   - /opt/splunk/var
   - /opt/splunk/var/lib/splunk
   - /opt/splunk/cold
+
+# Bound persistent and runtime journal usage on the root filesystem.
+splunk_host_guard_journald_max_use: "1G"
