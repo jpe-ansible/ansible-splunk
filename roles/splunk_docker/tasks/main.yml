@@ -136,8 +136,14 @@
 # the directories above because it also drops the freeze script into
 # etc/system/local.
 - name: Configure the frozen-bucket archive
-  ansible.builtin.include_tasks: frozen_archive.yml
+  ansible.builtin.include_tasks:
+    file: frozen_archive.yml
+    apply:
+      tags:
+        - frozen_archive
   when: splunk_docker_frozen_archive_enabled | bool
+  tags:
+    - frozen_archive
 
 - name: Deploy docker-compose.yml
   ansible.builtin.template:

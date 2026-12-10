@@ -185,7 +185,7 @@
     owner: "{{ splunk_docker_user }}"
     group: "{{ splunk_docker_group }}"
     mode: '0750'
-  notify: Restart Splunk container
+  # splunkd runs the script fresh for every freeze, so a new version applies without a restart.
 
 # An archive nobody can restore from is not a backup, and this script was
 # shipped in the repo but never placed on a host - so the restore half of the
@@ -221,4 +221,3 @@
       SPLUNK_FROZEN_S3_KEY_ID={{ splunk_docker_frozen_env.SPLUNK_FROZEN_S3_KEY_ID }}
       SPLUNK_FROZEN_S3_APP_KEY={{ splunk_docker_frozen_env.SPLUNK_FROZEN_S3_APP_KEY }}
   no_log: true
-  notify: Restart Splunk container
