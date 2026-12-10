@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.133.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.132.1...v0.133.0) (2026-12-10)
+
+
+### Features
+
+* **splunk_docker:** run the frozen-bucket archive as its own converge unit ([#1003](https://github.com/jpe-ansible/ansible-splunk/issues/1003)) ([1d6222a](https://github.com/jpe-ansible/ansible-splunk/commit/1d6222a70ed06001d3a75c4bd745168009e19814))
+
+
+### Bug Fixes
+
+* **splunk_docker:** cap every container's log size ([a4f4ce3](https://github.com/jpe-ansible/ansible-splunk/commit/a4f4ce315e7c687a876323cdb6e85ab0455fafcf))
+* **splunk_docker:** cap the container log size ([#1002](https://github.com/jpe-ansible/ansible-splunk/issues/1002)) ([a4f4ce3](https://github.com/jpe-ansible/ansible-splunk/commit/a4f4ce315e7c687a876323cdb6e85ab0455fafcf))
+
 ## [0.132.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.132.0...v0.132.1) (2026-12-10)
 
 
