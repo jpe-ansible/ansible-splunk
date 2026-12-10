@@ -115,11 +115,10 @@
 # fails on a missing binary - which reads as a corrupt archive rather than an
 # absent dependency, and leaves the previous archive script in place.
 - name: Ensure the archive extractor is present
+  # No cache refresh: an already-installed extractor must not depend on the apt mirrors being reachable.
   ansible.builtin.apt:
     name: unzip
     state: present
-    update_cache: true
-    cache_valid_time: 3600
 
 - name: Create the frozen-archive tool directory
   ansible.builtin.file:
