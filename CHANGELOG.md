@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.134.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.133.0...v0.134.0) (2026-12-10)
+
+
+### Features
+
+* **splunk_host_guard:** keep Docker down until every Splunk index disk is mounted ([#1005](https://github.com/jpe-ansible/ansible-splunk/issues/1005)) ([470ebbc](https://github.com/jpe-ansible/ansible-splunk/commit/470ebbc92374a007d1e52c9c4d97279a253d1c03))
+
 ## [0.133.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.132.1...v0.133.0) (2026-12-10)
 
 
