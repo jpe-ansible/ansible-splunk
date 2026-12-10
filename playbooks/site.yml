@@ -18,6 +18,21 @@
 - name: Sync latest Splunkbase apps into object storage (in-flow, fail-soft)
   ansible.builtin.import_playbook: sync-splunkbase.yml
 
+# Verify the Splunk data filesystems before changing the host or deploying the
+# container. The role installs Docker's native RequiresMountsFor drop-in so
+# later Docker starts also wait for every configured data mount.
+- name: Guard Splunk host data mounts
+  hosts: splunk
+  become: true
+  gather_facts: true
+  tags:
+    - splunk-host-guard
+    - hardening
+    - always
+
+  roles:
+    - role: splunk_host_guard
+
 # Configure NTP time synchronization BEFORE deploying Splunk. Splunk's
 # _time correlation depends on accurate clocks; points at the Proxmox
 # hosts (stratum-2 servers managed by ansible-proxmox) when

@@ -1,0 +1,46 @@
+---
+- name: Verify all required Splunk data paths are mounted
+  ansible.builtin.assert:
+    that:
+      - item in (ansible_facts.mounts | map(attribute='mount') | list)
+    fail_msg: >-
+      Required Splunk data path {{ item }} is not a mount point; refusing to
+      continue.
+    quiet: true
+  loop: "{{ splunk_host_guard_required_mounts }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Create Docker service drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Docker data mount requirements
+  ansible.builtin.template:
+    src: docker-mounts.conf.j2
+    dest: /etc/systemd/system/docker.service.d/10-splunk-mounts.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd daemon
+
+- name: Create journald configuration drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install journald size cap
+  ansible.builtin.template:
+    src: journald-size-cap.conf.j2
+    dest: /etc/systemd/journald.conf.d/10-size-cap.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart systemd-journald

@@ -1,0 +1,9 @@
+---
+# These are the filesystems Splunk indexes write to; systemd's RequiresMountsFor also requires any parent mount of these paths.
+splunk_host_guard_required_mounts:
+  - /opt/splunk/var
+  - /opt/splunk/var/lib/splunk
+  - /opt/splunk/cold
+
+# Bound persistent and runtime journal usage on the root filesystem.
+splunk_host_guard_journald_max_use: "1G"
