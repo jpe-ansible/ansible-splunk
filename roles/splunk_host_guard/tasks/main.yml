@@ -2,12 +2,14 @@
 - name: Read the root filesystem device
   ansible.builtin.stat:
     path: /
+    follow: true
     get_checksum: false
   register: _splunk_host_guard_root
 
 - name: Read the device of each Splunk data path
   ansible.builtin.stat:
     path: "{{ item }}"
+    follow: true
     get_checksum: false
   loop: "{{ splunk_host_guard_required_mounts }}"
   register: _splunk_host_guard_paths
