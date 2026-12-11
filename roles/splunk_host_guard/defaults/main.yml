@@ -1,10 +1,11 @@
 ---
-# Host mount points of the Splunk data disk and the two index disks; /opt/splunk/var is a
-# directory on the data disk, not a mount. systemd's RequiresMountsFor also requires any parent mount.
+# Paths Splunk writes index data to. Each must sit on a filesystem other than root, and systemd's
+# RequiresMountsFor holds Docker until every mount those paths need is up. They follow splunk_docker's
+# directory variables when the inventory sets them.
 splunk_host_guard_required_mounts:
-  - /opt/splunk
-  - /opt/splunk/var/lib/splunk
-  - /opt/splunk/cold
+  - "{{ splunk_docker_var_dir | default('/opt/splunk/var') }}"
+  - "{{ splunk_docker_var_dir | default('/opt/splunk/var') }}/lib/splunk"
+  - "{{ splunk_docker_cold_dir | default('/opt/splunk/cold') }}"
 
 # Bound persistent and runtime journal usage on the root filesystem.
 splunk_host_guard_journald_max_use: "1G"

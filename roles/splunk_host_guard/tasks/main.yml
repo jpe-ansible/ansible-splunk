@@ -1,12 +1,22 @@
 ---
-- name: Verify all required Splunk data paths are mounted
+- name: Verify every Splunk data path is on a filesystem other than root
   ansible.builtin.assert:
     that:
-      - item in (ansible_facts.mounts | map(attribute='mount') | list)
+      - _splunk_host_guard_mount != '/'
     fail_msg: >-
-      Required Splunk data path {{ item }} is not a mount point; refusing to
+      Splunk data path {{ item }} is on the root filesystem; refusing to
       continue.
     quiet: true
+  vars:
+    # The longest mount point that is a path prefix of item is the filesystem holding it.
+    _splunk_host_guard_mount: >-
+      {%- set ns = namespace(best='/') -%}
+      {%- for m in ansible_facts.mounts | map(attribute='mount') -%}
+      {%- if (item ~ '/').startswith(m.rstrip('/') ~ '/') and m | length > ns.best | length -%}
+      {%- set ns.best = m -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.best }}
   loop: "{{ splunk_host_guard_required_mounts }}"
   loop_control:
     label: "{{ item }}"
