@@ -1,25 +1,29 @@
 ---
+- name: Read the root filesystem device
+  ansible.builtin.stat:
+    path: /
+    get_checksum: false
+  register: _splunk_host_guard_root
+
+- name: Read the device of each Splunk data path
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    get_checksum: false
+  loop: "{{ splunk_host_guard_required_mounts }}"
+  register: _splunk_host_guard_paths
+
 - name: Verify every Splunk data path is on a filesystem other than root
   ansible.builtin.assert:
     that:
-      - _splunk_host_guard_mount != '/'
+      - item.stat.exists
+      - item.stat.dev != _splunk_host_guard_root.stat.dev
     fail_msg: >-
-      Splunk data path {{ item }} is on the root filesystem; refusing to
-      continue.
+      Splunk data path {{ item.item }} is missing or on the root filesystem;
+      refusing to continue.
     quiet: true
-  vars:
-    # The longest mount point that is a path prefix of item is the filesystem holding it.
-    _splunk_host_guard_mount: >-
-      {%- set ns = namespace(best='/') -%}
-      {%- for m in ansible_facts.mounts | map(attribute='mount') -%}
-      {%- if (item ~ '/').startswith(m.rstrip('/') ~ '/') and m | length > ns.best | length -%}
-      {%- set ns.best = m -%}
-      {%- endif -%}
-      {%- endfor -%}
-      {{ ns.best }}
-  loop: "{{ splunk_host_guard_required_mounts }}"
+  loop: "{{ _splunk_host_guard_paths.results }}"
   loop_control:
-    label: "{{ item }}"
+    label: "{{ item.item }}"
 
 - name: Create Docker service drop-in directory
   ansible.builtin.file:
