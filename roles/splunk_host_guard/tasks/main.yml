@@ -14,6 +14,8 @@
   loop: "{{ splunk_host_guard_required_mounts }}"
   register: _splunk_host_guard_paths
 
+# Cloud-init creates every data mount point before the first converge, so a missing path means its disk
+# is not mounted; the guard refuses rather than letting Docker create the path on root.
 - name: Verify every Splunk data path is on a filesystem other than root
   ansible.builtin.assert:
     that:
