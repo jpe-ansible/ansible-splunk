@@ -37,6 +37,13 @@
         name: splunk_docker
         tasks_from: data_disk_reserve.yml
       when: (splunk_docker_data_disk_reserved_percent | int) > 0
+      # `always`, so that --tags reaches INSIDE the role file. A dynamic
+      # include_role is itself a task: an untagged one is filtered out by
+      # any --tags run, and tags on the tasks inside are then never
+      # evaluated. This does not widen what a tagged run does — inside the
+      # file, only tasks matching the requested tag execute.
+      tags:
+        - always
 
     - name: Re-read mount facts after tuning
       ansible.builtin.setup:

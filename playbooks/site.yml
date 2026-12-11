@@ -178,6 +178,14 @@
               ansible.builtin.include_role:
                 name: splunk_docker
                 tasks_from: wait_for_splunk
+              # `always`, so that --tags reaches INSIDE the role file. A
+              # dynamic include_role is itself a task: an untagged one is
+              # filtered out by any --tags run, and tags on the tasks inside
+              # are then never evaluated. This does not widen what a tagged
+              # run does — inside the file, only tasks matching the requested
+              # tag execute.
+              tags:
+                - always
         - name: Verify every configured index has a live, enabled HEC input stanza
           ansible.builtin.include_tasks: ../roles/splunk_docker/tasks/verify_hec_completeness.yml
           when: _splunk_docker_defaults is defined
@@ -187,6 +195,13 @@
       ansible.builtin.include_role:
         name: splunk_docker
         tasks_from: wait_for_splunk
+      # `always`, so that --tags reaches INSIDE the role file. A dynamic
+      # include_role is itself a task: an untagged one is filtered out by
+      # any --tags run, and tags on the tasks inside are then never
+      # evaluated. This does not widen what a tagged run does — inside the
+      # file, only tasks matching the requested tag execute.
+      tags:
+        - always
 
 - name: Apply systemd restart policies
   hosts: splunk
