@@ -243,7 +243,11 @@
   when: splunk_docker_wait_enabled
 
 - name: Wait for Splunk to be ready
-  ansible.builtin.include_tasks: wait_for_splunk.yml
+  ansible.builtin.include_tasks:
+    file: wait_for_splunk.yml
+    apply:
+      tags: [always]
+  tags: [always]
 
 - name: Deploy firewall rules
   ansible.builtin.template:

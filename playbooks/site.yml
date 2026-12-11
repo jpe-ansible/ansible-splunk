@@ -178,6 +178,9 @@
               ansible.builtin.include_role:
                 name: splunk_docker
                 tasks_from: wait_for_splunk
+                apply:
+                  tags:
+                    - always
               # `always`, so that --tags reaches INSIDE the role file. A
               # dynamic include_role is itself a task: an untagged one is
               # filtered out by any --tags run, and tags on the tasks inside
@@ -195,6 +198,9 @@
       ansible.builtin.include_role:
         name: splunk_docker
         tasks_from: wait_for_splunk
+        apply:
+          tags:
+            - always
       # `always`, so that --tags reaches INSIDE the role file. A dynamic
       # include_role is itself a task: an untagged one is filtered out by
       # any --tags run, and tags on the tasks inside are then never
