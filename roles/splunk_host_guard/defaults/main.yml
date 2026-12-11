@@ -1,7 +1,8 @@
 ---
-# These are the filesystems Splunk indexes write to; systemd's RequiresMountsFor also requires any parent mount of these paths.
+# Host mount points of the Splunk data disk and the two index disks; /opt/splunk/var is a
+# directory on the data disk, not a mount. systemd's RequiresMountsFor also requires any parent mount.
 splunk_host_guard_required_mounts:
-  - /opt/splunk/var
+  - /opt/splunk
   - /opt/splunk/var/lib/splunk
   - /opt/splunk/cold
 
