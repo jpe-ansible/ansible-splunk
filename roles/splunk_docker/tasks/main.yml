@@ -65,7 +65,11 @@
 # Daemon-level log caps: covers containers the daemon starts outside compose,
 # where the compose template's per-service logging block never applies.
 - name: Configure Docker daemon log caps
-  ansible.builtin.include_tasks: docker_daemon.yml
+  ansible.builtin.include_tasks:
+    file: docker_daemon.yml
+    apply:
+      tags: [docker_daemon]
+  tags: [docker_daemon]
 
 - name: Prune unused Docker images on request
   ansible.builtin.include_tasks:
