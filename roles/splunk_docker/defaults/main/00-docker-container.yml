@@ -29,6 +29,14 @@ splunk_docker_container_name: splunk
 splunk_docker_log_max_size: "50m"
 splunk_docker_log_max_file: 3
 
+# Daemon-level json-file log caps in /etc/docker/daemon.json. The compose caps
+# above only cover services docker-compose.yml declares; these defaults cover
+# containers the daemon starts any other way (docker run, plugin-managed), so
+# container logs can never fill the root filesystem. Merged into any keys the
+# file already carries -- only log-driver and log-opts are role-managed.
+splunk_docker_daemon_log_max_size: "50m"
+splunk_docker_daemon_log_max_file: 5
+
 # Splunk credentials - set in playbook vars
 splunk_docker_password: ""
 

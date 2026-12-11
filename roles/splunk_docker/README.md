@@ -41,6 +41,8 @@ See `defaults/main/` for all variables (one topic per file). Key variables:
 | `splunk_docker_firewall_enabled` | `false` | Enable firewall rules |
 | `splunk_docker_log_max_size` | `50m` | Maximum size of each container log file |
 | `splunk_docker_log_max_file` | `3` | Maximum number of log files per container |
+| `splunk_docker_daemon_log_max_size` | `50m` | Daemon-level per-log-file size cap in `/etc/docker/daemon.json` |
+| `splunk_docker_daemon_log_max_file` | `5` | Daemon-level log-file count cap in `/etc/docker/daemon.json` |
 
 ## File Ownership
 
