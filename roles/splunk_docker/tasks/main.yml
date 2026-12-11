@@ -243,6 +243,7 @@
   when: splunk_docker_wait_enabled
 
 - name: Wait for Splunk to be ready
+  # `always` so --tags reaches the tasks inside; rationale: roles/splunk_docker/README.md ("Tags on dynamic includes").
   ansible.builtin.include_tasks:
     file: wait_for_splunk.yml
     apply:

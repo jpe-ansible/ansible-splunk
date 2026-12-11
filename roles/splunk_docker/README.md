@@ -47,6 +47,16 @@ See `defaults/main/` for all variables (one topic per file). Key variables:
 Use `--tags docker_daemon` to run only the Docker daemon log-cap tasks without a full converge, for example after changing
 `splunk_docker_daemon_log_max_size` or `splunk_docker_daemon_log_max_file`.
 
+## Tags on dynamic includes
+
+Playbooks pull this role in through dynamic `include_role` / `include_tasks` calls, and those calls carry `tags: [always]`. A dynamic
+include is itself a task: an untagged one is filtered out of any `--tags` run, and the tags on the tasks inside (this role uses
+`docker_daemon` and `alerting`) are then never evaluated. The symptom is a converge that reports `ok=1` and changes nothing while
+looking like it ran. `always` does not widen what a tagged run does — inside the role, only tasks matching the requested tag execute.
+
+Tags on the include alone do not reach the tasks inside, so includes whose tasks must run on every tagged run pair `tags: [always]`
+with `apply: {tags: [always]}` — for example the Splunk readiness wait in `tasks/wait_for_splunk.yml`.
+
 ## File Ownership
 
 The Splunk container runs processes as UID 41812 (splunk user inside container).
