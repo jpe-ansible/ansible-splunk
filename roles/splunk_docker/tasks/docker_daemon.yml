@@ -1,0 +1,50 @@
+---
+# Daemon-level json-file log caps. The compose template caps every service it
+# declares; these defaults cover containers the daemon starts any other way
+# (docker run, plugin-managed), so container logs can never fill the root
+# filesystem. Only log-driver and log-opts are role-managed: the rest of an
+# existing daemon.json is read and written back untouched (the molecule
+# prepare fixture, for one, seeds storage-driver and registry-mirrors before
+# this role runs).
+- name: Check for an existing Docker daemon configuration
+  ansible.builtin.stat:
+    path: /etc/docker/daemon.json
+  register: _splunk_docker_daemon_file
+
+- name: Read the existing Docker daemon configuration
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: _splunk_docker_daemon_raw
+  when: _splunk_docker_daemon_file.stat.exists
+
+- name: Merge log caps into the Docker daemon configuration
+  ansible.builtin.set_fact:
+    _splunk_docker_daemon_config: "{{ _splunk_docker_daemon_merged }}"
+  vars:
+    _splunk_docker_daemon_log_config:
+      log-driver: json-file
+      log-opts:
+        max-size: "{{ splunk_docker_daemon_log_max_size }}"
+        max-file: "{{ splunk_docker_daemon_log_max_file | string }}"
+    _splunk_docker_daemon_existing: >-
+      {{ (_splunk_docker_daemon_raw.content | b64decode | trim | default('{}', true) | from_json)
+         if _splunk_docker_daemon_file.stat.exists else {} }}
+    _splunk_docker_daemon_merged: >-
+      {{ _splunk_docker_daemon_existing | combine(_splunk_docker_daemon_log_config, recursive=true) }}
+
+- name: Ensure the Docker configuration directory exists
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Deploy the Docker daemon log caps
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: "{{ _splunk_docker_daemon_config | to_nice_json }}\n"
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Docker

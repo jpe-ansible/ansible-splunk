@@ -216,3 +216,21 @@
         that:
           - "'8088:8088' in compose_data.services.splunk.ports"
         fail_msg: "HEC port 8088:8088 not found in docker-compose.yml"
+
+    - name: Read Docker daemon.json
+      ansible.builtin.slurp:
+        src: /etc/docker/daemon.json
+      register: daemon_json
+
+    - name: Verify Docker daemon caps container logs
+      vars:
+        daemon_data: "{{ daemon_json.content | b64decode | from_json }}"
+      ansible.builtin.assert:
+        that:
+          - "daemon_data['log-driver'] == 'json-file'"
+          - "daemon_data['log-opts']['max-size'] == '50m'"
+          - "daemon_data['log-opts']['max-file'] == '5'"
+          # The prepare.yml fixture keys survive the role's merge.
+          - "daemon_data['storage-driver'] == 'overlay2'"
+          - "daemon_data['registry-mirrors'] == ['https://mirror.gcr.io']"
+        fail_msg: "Docker daemon.json does not cap container logs"

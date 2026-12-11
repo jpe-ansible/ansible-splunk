@@ -15,3 +15,12 @@
     cmd: "{{ splunk_docker_config_dir }}/firewall.sh"
   changed_when: true
   listen: Apply firewall rules
+
+# Docker reads daemon.json only at daemon start, so a changed file takes
+# effect solely through this restart.
+- name: Restart Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+  listen: Restart Docker
+  tags: always
