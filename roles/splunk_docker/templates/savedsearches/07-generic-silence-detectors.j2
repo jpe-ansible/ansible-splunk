@@ -216,9 +216,6 @@ alert.severity = 1
 alert.suppress = 1
 alert.suppress.period = 1440m
 alert.track = 0
-{% if splunk_docker_alert_ntfy_url %}
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url }}?priority=low
-{% endif %}
 counttype = number of events
 relation = greater than
 quantity = 0
