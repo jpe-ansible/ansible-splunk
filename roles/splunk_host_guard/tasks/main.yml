@@ -21,7 +21,8 @@
     that: >-
       (item.stat.exists and item.stat.dev != _splunk_host_guard_root.stat.dev)
       or (not item.stat.exists and item.item != splunk_host_guard_data_root
-          and item.item.startswith(splunk_host_guard_data_root ~ '/'))
+          and item.item.startswith(splunk_host_guard_data_root ~ '/')
+          and '..' not in item.item.split('/'))
     fail_msg: >-
       Splunk data path {{ item.item }} is on the root filesystem, or is missing outside
       {{ splunk_host_guard_data_root }}; refusing to continue.
