@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.134.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.134.1...v0.134.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **splunk_host_guard:** require each Splunk data path to sit off the root filesystem ([#1009](https://github.com/jpe-ansible/ansible-splunk/issues/1009)) ([e734d8b](https://github.com/jpe-ansible/ansible-splunk/commit/e734d8bd6ff5aa62fb0635df6faded4541c618f2))
+
 ## [0.134.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.134.0...v0.134.1) (2026-12-10)
 
 
