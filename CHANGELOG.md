@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.134.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.134.2...v0.134.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **splunk_host_guard:** accept a fresh data disk and resolve data paths before trusting them ([#1011](https://github.com/jpe-ansible/ansible-splunk/issues/1011)) ([d5609a5](https://github.com/jpe-ansible/ansible-splunk/commit/d5609a5472db2134eda6e158df5ad35378c86eb0))
+
 ## [0.134.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.134.1...v0.134.2) (2026-12-11)
 
 
