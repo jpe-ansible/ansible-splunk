@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.137.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.136.0...v0.137.0) (2026-12-11)
+
+
+### Features
+
+* **agent:** zcode run j-337d400d8d893f68 ([498aa1b](https://github.com/jpe-ansible/ansible-splunk/commit/498aa1bd206092e646c16c52eac90caedf68923d))
+* **splunk_docker:** run daemon log caps with --tags docker_daemon ([#1017](https://github.com/jpe-ansible/ansible-splunk/issues/1017)) ([498aa1b](https://github.com/jpe-ansible/ansible-splunk/commit/498aa1bd206092e646c16c52eac90caedf68923d))
+
+## [0.136.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.135.0...v0.136.0) (2026-12-11)
+
+
+### Features
+
+* **splunk_docker:** alert on coldToFrozenScript freeze failures ([#1015](https://github.com/jpe-ansible/ansible-splunk/issues/1015)) ([6ad3b9d](https://github.com/jpe-ansible/ansible-splunk/commit/6ad3b9d0b2df080e8afd262a307cfd09ea1e345b))
+
 ## [0.135.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.134.3...v0.135.0) (2026-12-11)
 
 
