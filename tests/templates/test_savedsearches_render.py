@@ -27,6 +27,11 @@ check that cannot fail is indistinguishable from one that passes.
 
 Run from repo root:
   python3 tests/templates/test_savedsearches_render.py
+
+It also pins the [cold_to_frozen_failure] alert's contract: its failure
+patterns are rendered from splunk_docker_frozen_failure_patterns (the same
+list the converge-time splunkd.log scan greps for), over a 15-minute window
+on the 7-59/15 cron, triggering on any result, throttled, at severity 5.
 """
 
 import re
@@ -128,6 +133,7 @@ rendered = env.get_template("savedsearches.conf.j2").render(
     splunk_docker_openbao_follower_heartbeat_ms=DEFAULTS["splunk_docker_openbao_follower_heartbeat_ms"],
     splunk_docker_openbao_leader_io_wait_s=DEFAULTS["splunk_docker_openbao_leader_io_wait_s"],
     splunk_docker_openbao_voter_io_wait_s=DEFAULTS["splunk_docker_openbao_voter_io_wait_s"],
+    splunk_docker_frozen_failure_patterns=DEFAULTS["splunk_docker_frozen_failure_patterns"],
     splunk_docker_alert_ntfy_url=None,
 )
 
@@ -142,6 +148,53 @@ errors += [f"FAIL: welded keys — {hit}" for hit in swallowed_keys(rendered)]
 # over nothing and returns zero rows for a second, unrelated reason.
 if not DEFAULTS.get("splunk_docker_llm_freshness_indexes"):
     errors.append("FAIL: splunk_docker_llm_freshness_indexes is empty")
+
+# --- the freeze-failure alert ---------------------------------------------
+# The search's failure patterns must be rendered from
+# splunk_docker_frozen_failure_patterns, never retyped: the converge-time
+# splunkd.log scan greps for the same list, and a second hand-written copy in
+# the search line would let the alert and the scan drift apart silently.
+frozen_stanza = next(
+    (m.group(2) for m in STANZA_RE.finditer(rendered) if m.group(1) == "cold_to_frozen_failure"),
+    None,
+)
+if frozen_stanza is None:
+    errors.append("FAIL: [cold_to_frozen_failure] did not render")
+else:
+    keys = stanza_keys(frozen_stanza)
+    joined = "|".join(DEFAULTS["splunk_docker_frozen_failure_patterns"])
+    search = keys.get("search", "")
+    if f'regex _raw="({joined})"' not in search:
+        errors.append(
+            "FAIL: [cold_to_frozen_failure] search is not built from "
+            "splunk_docker_frozen_failure_patterns"
+        )
+    for scope in ("index=_internal", "sourcetype=splunkd", "log_level=ERROR", "component=BucketMover"):
+        if scope not in search:
+            errors.append(f"FAIL: [cold_to_frozen_failure] search lost its {scope} scope")
+    if keys.get("dispatch.earliest_time") != "-15m":
+        errors.append(
+            f"FAIL: [cold_to_frozen_failure] window is {keys.get('dispatch.earliest_time')!r}, want -15m"
+        )
+    if keys.get("cron_schedule") != "7-59/15 * * * *":
+        errors.append(
+            f"FAIL: [cold_to_frozen_failure] cron is {keys.get('cron_schedule')!r}, "
+            "want '7-59/15 * * * *'"
+        )
+    if keys.get("enableSched") != "1" or keys.get("alert.track") != "1" or keys.get("disabled") != "0":
+        errors.append("FAIL: [cold_to_frozen_failure] is not scheduled, tracked, and enabled")
+    if keys.get("alert.severity") != "5":
+        errors.append(
+            f"FAIL: [cold_to_frozen_failure] severity is {keys.get('alert.severity')!r}, want 5"
+        )
+    if keys.get("alert.suppress") != "1" or not (keys.get("alert.suppress.period") or "").strip():
+        errors.append("FAIL: [cold_to_frozen_failure] has no throttle (alert.suppress + period)")
+    if (keys.get("counttype"), keys.get("relation"), keys.get("quantity")) != (
+        "number of events",
+        "greater than",
+        "0",
+    ):
+        errors.append("FAIL: [cold_to_frozen_failure] does not trigger on any result (count > 0)")
 
 # --- prove each check can fail -------------------------------------------
 # The exact welded shape that shipped, reduced to two keys.
@@ -174,5 +227,7 @@ if errors:
     sys.exit(1)
 
 print("PASS: every rendered stanza defines a non-empty `search`, no keys are welded "
-      "together by whitespace-stripping comments, and the freshness roster is non-empty")
+      "together by whitespace-stripping comments, the freshness roster is non-empty, "
+      "and [cold_to_frozen_failure] is built from splunk_docker_frozen_failure_patterns "
+      "with the 15-minute window, 7-59/15 cron, count>0 trigger, throttle, and severity 5")
 print("\nAll tests passed.")

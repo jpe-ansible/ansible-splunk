@@ -1,0 +1,28 @@
+{# ---------------------------------------------------------------------------
+   Freeze-path failure detector (index=_internal): splunkd's BucketMover logs
+   a failed freeze as ERROR. Every logged failure is a bucket Splunk kept
+   instead of evicting, so retention stops enforcing until the index volume
+   fills. The patterns come from splunk_docker_frozen_failure_patterns -- the
+   same list the converge-time splunkd.log scan greps for -- so the scheduled
+   alert and that scan can never disagree about what a failed freeze is.
+--------------------------------------------------------------------------- #}
+[cold_to_frozen_failure]
+{{ alert_delivery('cold_to_frozen_failure', 5) -}}
+description = Fires on a splunkd BucketMover freeze failure (a coldToFrozenScript that exited non-zero, a refused freeze, or a bucket left on disk for retry): every logged failure is a bucket Splunk kept instead of archiving, so retention silently stops enforcing until the index volume fills.
+search = index=_internal sourcetype=splunkd log_level=ERROR component=BucketMover | regex _raw="({{ splunk_docker_frozen_failure_patterns | join('|') }})"
+dispatch.earliest_time = -15m
+dispatch.latest_time = now
+cron_schedule = 7-59/15 * * * *
+enableSched = 1
+is_visible = 1
+disabled = 0
+alert.severity = 5
+alert.suppress = 1
+# One failure fills the volume at retention speed, not alert speed, so a
+# standing condition re-pages on this budget rather than every quarter hour.
+alert.suppress.period = {{ alert_page_suppress_period(5, '4h') }}
+alert.digest_mode = 0
+alert.track = 1
+counttype = number of events
+relation = greater than
+quantity = 0
