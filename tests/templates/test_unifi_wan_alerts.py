@@ -8,8 +8,8 @@ Guard the gateway WAN alerts (savedsearches/19-unifi-wan.j2):
    (Splunk drops a webhook to an unlisted URL without an error).
 2. unifi_wan_down escalates through the shared keystone delivery and fires
    only on a WAN whose latest Down/Restored event is Down.
-3. index_gap_exempt_report (informational daily report) goes to the primary
-   topic with low priority, not the status topic or keystone paging route.
+3. index_gap_exempt_report (informational daily report) has one webhook URL
+   on the status topic with the ntfy message template query.
 
 Run from repo root:
   python3 tests/templates/test_unifi_wan_alerts.py
@@ -67,6 +67,21 @@ def value(body, key):
     return m.group(1) if m else None
 
 
+def test_index_gap_exempt_report_uses_status_delivery():
+    report = stanzas.get("index_gap_exempt_report")
+    assert report is not None, "[index_gap_exempt_report] not rendered"
+
+    urls = re.findall(r"^action\.webhook\.param\.url = (.*)$", report, re.M)
+    assert len(urls) == 1, (
+        f"exempt report has {len(urls)} webhook URL keys, expected exactly one"
+    )
+    url = urls[0]
+    status_topic = NTFY.rsplit("/", 1)[0] + "/status"
+    assert url.startswith(status_topic), f"exempt report is not on the status topic: {url[:80]}"
+    assert "/status" in url
+    assert "tpl=yes" in url, "exempt report URL is missing the ntfy template query parameter tpl=yes"
+
+
 errors = []
 
 t = stanzas.get("unifi_wan_transition")
@@ -100,15 +115,6 @@ else:
     if 'latest(cef_id) as state_id' not in search or 'where state_id="100"' not in search:
         errors.append("FAIL: WAN-down state is not the latest Down/Restored event per WAN")
 
-x = stanzas.get("index_gap_exempt_report")
-if x is None:
-    errors.append("FAIL: [index_gap_exempt_report] not rendered")
-else:
-    urls = re.findall(r"^action\.webhook\.param\.url = (.*)$", x, re.M)
-    url = urls[-1] if urls else ""
-    if not url.startswith(NTFY + "?priority=low"):
-        errors.append(f"FAIL: exempt report is not on the low-priority topic: {url[:80]}")
-
 # The keystone URL itself must still be admitted, and nothing else.
 if not any(re.match(p, NTFY + "?priority=high") for p in allowlist):
     errors.append("FAIL: the keystone URL is no longer admitted by the allowlist")
@@ -120,8 +126,11 @@ if errors:
         print(err)
     sys.exit(1)
 
+if __name__ == "__main__":
+    test_index_gap_exempt_report_uses_status_delivery()
+
 print(
     "PASS: unifi_wan_transition publishes to the status topic, the exemption "
-    "report uses low priority, and unifi_wan_down escalates to keystone"
+    "report uses status delivery, and unifi_wan_down escalates to keystone"
 )
 print("\nAll tests passed.")
