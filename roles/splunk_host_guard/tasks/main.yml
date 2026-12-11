@@ -2,28 +2,41 @@
 - name: Read the root filesystem device
   ansible.builtin.stat:
     path: /
+    follow: true
     get_checksum: false
   register: _splunk_host_guard_root
 
-- name: Read the device of each Splunk data path
+- name: Read the device of the data root and each Splunk data path
   ansible.builtin.stat:
     path: "{{ item }}"
+    follow: true
     get_checksum: false
-  loop: "{{ splunk_host_guard_required_mounts }}"
+  loop: "{{ [splunk_host_guard_data_root] + splunk_host_guard_required_mounts }}"
   register: _splunk_host_guard_paths
 
+- name: Resolve the data root and each Splunk data path through their symlinks
+  ansible.builtin.command:
+    argv: [realpath, -m, --, "{{ item }}"]
+  loop: "{{ [splunk_host_guard_data_root] + splunk_host_guard_required_mounts }}"
+  register: _splunk_host_guard_real
+  changed_when: false
+  check_mode: false
+
+# The data root must exist off root. A data path that does not exist yet passes only when its resolved
+# path lies inside the resolved data root, where the Splunk role later creates it on the data disk.
 - name: Verify every Splunk data path is on a filesystem other than root
   ansible.builtin.assert:
-    that:
-      - item.stat.exists
-      - item.stat.dev != _splunk_host_guard_root.stat.dev
+    that: >-
+      (item.0.stat.exists and item.0.stat.dev != _splunk_host_guard_root.stat.dev)
+      or (not item.0.stat.exists
+          and item.1.stdout.startswith(_splunk_host_guard_real.results[0].stdout ~ '/'))
     fail_msg: >-
-      Splunk data path {{ item.item }} is missing or on the root filesystem;
-      refusing to continue.
+      Splunk data path {{ item.0.item }} is on the root filesystem, or resolves outside
+      {{ splunk_host_guard_data_root }}; refusing to continue.
     quiet: true
-  loop: "{{ _splunk_host_guard_paths.results }}"
+  loop: "{{ _splunk_host_guard_paths.results | zip(_splunk_host_guard_real.results) | list }}"
   loop_control:
-    label: "{{ item.item }}"
+    label: "{{ item.0.item }}"
 
 - name: Create Docker service drop-in directory
   ansible.builtin.file:
