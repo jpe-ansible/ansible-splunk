@@ -44,6 +44,9 @@ See `defaults/main/` for all variables (one topic per file). Key variables:
 | `splunk_docker_daemon_log_max_size` | `50m` | Daemon-level per-log-file size cap in `/etc/docker/daemon.json` |
 | `splunk_docker_daemon_log_max_file` | `5` | Daemon-level log-file count cap in `/etc/docker/daemon.json` |
 
+Use `--tags docker_daemon` to run only the Docker daemon log-cap tasks without a full converge, for example after changing
+`splunk_docker_daemon_log_max_size` or `splunk_docker_daemon_log_max_file`.
+
 ## File Ownership
 
 The Splunk container runs processes as UID 41812 (splunk user inside container).
