@@ -268,7 +268,7 @@ rules to work around stale tooling.
 | --- | --- |
 | `dryvist/tofu-proxmox` | Upstream: provisions Splunk VM + object-storage (RustFS) LXC |
 | `dryvist/ansible-proxmox-apps` | Peer: owns Cribl (sends to HEC), deploys the object storage (RustFS) |
-| `dryvist/ansible-proxmox` | Peer: Proxmox host config |
+| `jpe-ansible/ansible-homelab-proxmox` | Peer: Proxmox host config |
 | `dryvist/nix-ai` | MCP client configuration (`modules/mcp/`) |
 
 ## CI
