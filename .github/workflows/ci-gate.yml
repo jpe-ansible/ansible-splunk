@@ -58,9 +58,8 @@ jobs:
 
   gate:
     needs: [ci, data-contract, conformance]
-    # A skipped data contract is fine; a failed or cancelled job leaves
-    # `gate / Merge Gate` unreported, which blocks the merge.
-    if: ${{ github.event_name == 'pull_request' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # Always runs so a failed or cancelled job fails `gate / Merge Gate` instead of skipping it.
+    if: ${{ github.event_name == 'pull_request' && !cancelled() }}
     permissions:
       contents: read
       pull-requests: read
@@ -72,3 +71,5 @@ jobs:
     uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
     with:
       profile: docs
+      caller_jobs: ${{ toJSON(needs) }}
+      caller_allowed_skips: data-contract
