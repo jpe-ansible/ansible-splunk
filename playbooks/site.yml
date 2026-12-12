@@ -151,13 +151,7 @@
         - name: Deploy Splunk Docker
           ansible.builtin.include_role:
             name: splunk_docker
-          # `always`, so that --tags reaches INSIDE the role. A dynamic
-          # include_role is itself a task: an untagged one is filtered out by
-          # any --tags run, and the tags on the role's own tasks
-          # (splunk_docker uses `alerting`) are then never evaluated. The
-          # symptom is a converge that reports ok=1 and changes nothing while
-          # looking like it ran. This does not widen what a tagged run does —
-          # inside the role, only tasks matching the requested tag execute.
+          # `always` so --tags reaches the tasks inside; rationale: roles/splunk_docker/README.md ("Tags on dynamic includes").
           tags:
             - always
         - name: Record successful Splunk deployment tasks
@@ -178,12 +172,10 @@
               ansible.builtin.include_role:
                 name: splunk_docker
                 tasks_from: wait_for_splunk
-              # `always`, so that --tags reaches INSIDE the role file. A
-              # dynamic include_role is itself a task: an untagged one is
-              # filtered out by any --tags run, and tags on the tasks inside
-              # are then never evaluated. This does not widen what a tagged
-              # run does — inside the file, only tasks matching the requested
-              # tag execute.
+                apply:
+                  tags:
+                    - always
+              # `always` so --tags reaches the tasks inside; rationale: roles/splunk_docker/README.md ("Tags on dynamic includes").
               tags:
                 - always
         - name: Verify every configured index has a live, enabled HEC input stanza
@@ -195,11 +187,10 @@
       ansible.builtin.include_role:
         name: splunk_docker
         tasks_from: wait_for_splunk
-      # `always`, so that --tags reaches INSIDE the role file. A dynamic
-      # include_role is itself a task: an untagged one is filtered out by
-      # any --tags run, and tags on the tasks inside are then never
-      # evaluated. This does not widen what a tagged run does — inside the
-      # file, only tasks matching the requested tag execute.
+        apply:
+          tags:
+            - always
+      # `always` so --tags reaches the tasks inside; rationale: roles/splunk_docker/README.md ("Tags on dynamic includes").
       tags:
         - always
 
