@@ -36,3 +36,13 @@
     - name: Deploy Splunk Docker (includes index configuration)
       ansible.builtin.include_role:
         name: splunk_docker
+      # `always`, so that --tags reaches INSIDE the role. A dynamic
+      # include_role is itself a task: an untagged one is filtered out by
+      # any --tags run, and the tags on the role's own tasks
+      # (splunk_docker uses `docker_daemon` and `alerting`) are then never
+      # evaluated. The symptom is a converge that reports ok=1 and changes
+      # nothing while looking like it ran. This does not widen what a tagged
+      # run does — inside the role, only tasks matching the requested tag
+      # execute.
+      tags:
+        - always
