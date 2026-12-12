@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.138.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.137.1...v0.138.0) (2026-12-12)
+
+
+### Features
+
+* **splunk_docker:** run daemon log caps with --tags docker_daemon ([#1019](https://github.com/jpe-ansible/ansible-splunk/issues/1019)) ([e2b98e6](https://github.com/jpe-ansible/ansible-splunk/commit/e2b98e62e62f0269c02175ad97fc71f210d9db00))
+
 ## [0.137.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.137.0...v0.137.1) (2026-12-11)
 
 
