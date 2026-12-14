@@ -2,3 +2,5 @@
 splunk_docker_terrakube_state_5xx_min_events: 1
 splunk_docker_terrakube_state_5xx_lookback_minutes: 15
 splunk_docker_terrakube_state_5xx_status_threshold: 500
+# Minutes a Terrakube job may stay pending, queued or running before it pages.
+splunk_docker_terrakube_job_slow_minutes: 5
