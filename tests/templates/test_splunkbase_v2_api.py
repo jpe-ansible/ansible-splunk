@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from _splunkbase_v2_helpers import create_env, _pythonize, render, render_fact, render_vars, render_when
+from _splunkbase_v2_checks import check_app_detail_resolution
 
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "playbooks/tasks/sync-splunkbase"
@@ -17,8 +18,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 DETAIL_SAMPLE = json.loads((FIXTURES / "splunkbase_v2_app_detail.json").read_text())
 THROTTLED_SAMPLE = json.loads((FIXTURES / "splunkbase_v2_rate_limited.json").read_text())
 V2_BASE = "https://api.splunkbase.splunk.com/api/v2"
-# The retired v1 download URL shape and the documented v2 release download
-# path (GET /api/v2/apps/{app_id}/releases/{release_id}/download/).
+# The retired v1 download URL shape and the documented v2 release download path.
 V1_DOWNLOAD_PATH = re.compile(r"/app/\d+/release/[^/]+/download/")
 V2_DOWNLOAD_PATH = re.compile(re.escape(V2_BASE) + r"/apps/\d+/releases/[^/]+/download/$")
 SYNC_FILES = [
@@ -50,7 +50,7 @@ plays = yaml.safe_load(PLAYBOOK.read_text())
 sync_play = next(play for play in plays
                  if play.get("name") == "Mirror latest Splunkbase add-ons into object storage")
 
-# --- the recorded samples must exercise what the sync records ---------------
+# The recorded app detail must carry the fields the sync records.
 for field in ("support", "is_splunk_built", "download_count", "rating"):
     if field not in DETAIL_SAMPLE:
         errors.append(f"FAIL: the recorded app detail must carry the {field} metadata field")
@@ -65,14 +65,11 @@ for recorded_path in recorded_paths:
     if V1_DOWNLOAD_PATH.search(recorded_path):
         errors.append(f"FAIL: the recorded release must not use the retired v1 download path {recorded_path!r}")
     elif not V2_DOWNLOAD_PATH.match(recorded_path):
-        errors.append(
-            "FAIL: recorded release downloads must use the documented v2 path "
-            f"/apps/{{id}}/releases/{{release_id}}/download/, got {recorded_path!r}"
-        )
+        errors.append("FAIL: recorded release downloads must use the documented v2 path")
 if THROTTLED_SAMPLE.get("status") != 429 or "Retry-After" not in THROTTLED_SAMPLE.get("headers", {}):
     errors.append("FAIL: the recorded throttled sample must be a 429 with a Retry-After header")
 
-# --- the v2 base URL is the default, and no legacy endpoint remains ---------
+# The sync base URL is the v2 API default, and no legacy endpoint remains.
 base = sync_play["vars"]["splunkbase_api"]
 if base != f"{{{{ splunkbase_api_url | default('{V2_BASE}') }}}}":
     errors.append(f"FAIL: the sync base URL must default to the v2 API root, got {base!r}")
@@ -82,7 +79,7 @@ for path in SYNC_FILES:
         if marker in text:
             errors.append(f"FAIL: legacy API marker {marker!r} still present in {path.relative_to(ROOT)}")
 
-# --- the v2 app-detail request shape ----------------------------------------
+# The v2 app-detail request shape.
 fetch_task = by_name["Fetch the Splunkbase app detail (v2)"]
 fetch = fetch_task["ansible.builtin.uri"]
 if fetch["url"] != "{{ splunkbase_api }}/apps/{{ splunkbase_entry.splunkbase_id }}/":
@@ -96,7 +93,7 @@ if fetch_task.get("check_mode") is not False:
 if fetch_task.get("failed_when") is not False:
     errors.append("FAIL: a delisted app (404) or 5xx must register fail-soft, not abort the entry loop")
 
-# --- the 429 backoff: bounded retries honoring Retry-After -------------------
+# The 429 backoff: bounded retries honoring Retry-After.
 retry_include = by_name["Retry rate-limited app-detail fetches after their Retry-After delay"]
 retry_loop = retry_include.get("loop", "")
 if "range(0," not in retry_loop or "splunkbase_api_max_retries" not in retry_loop:
@@ -222,86 +219,9 @@ if render_when(env, carry_refetch, {"_splunkbase_refetch_result": {"status": 200
     errors.append("FAIL: an executed re-fetch must replace the carried detail")
 
 # --- the recorded app detail resolves through the playbook's expressions ----
-entry = {
-    "filename": "unifi-cloud-add-on-for-splunk.tar",
-    "app_dir": "TA-unifi-cloud",
-    "splunkbase_id": 7494,
-}
-record = by_name["Record the resolved app detail with the registry entry"]
-ok = render_when(env, record, {
-    "splunkbase_entry": entry,
-    "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
-})
-if ok != [True, True, True]:
-    errors.append(f"FAIL: a 200 mapping response must be recorded as resolved, got {ok}")
-record_context = render_vars(env, record, {
-    "splunkbase_entry": entry,
-    "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
-})
-fields = record_context["_resolved_fields"]
-current = DETAIL_SAMPLE["release"]
-if fields.get("resolved_version") != current["release_name"]:
-    errors.append("FAIL: the latest release must resolve from the v2 detail's current release")
-if fields.get("download_path") != current["path"]:
-    errors.append("FAIL: the download must use the release path the v2 detail provides")
-for field in ("support", "is_splunk_built", "download_count", "rating"):
-    if fields.get(field) != DETAIL_SAMPLE[field]:
-        errors.append(f"FAIL: the {field} metadata must be recorded from the v2 detail")
-if "releases" not in fields:
-    errors.append("FAIL: the visible release list must be carried for the history catalogue")
-
-pinned = dict(entry, pin_version="1.2.0+fa48791")
-pinned_fields = render_vars(env, record, {
-    "splunkbase_entry": pinned,
-    "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
-})["_resolved_fields"]
-pinned_release = next(r for r in DETAIL_SAMPLE["releases"] if r["release_name"] == pinned["pin_version"])
-if pinned_fields.get("resolved_version") != pinned_release["release_name"]:
-    errors.append("FAIL: a known pin must resolve to the pinned release")
-if pinned_fields.get("download_path") != pinned_release["path"]:
-    errors.append("FAIL: a known pin must download from the pinned release's path")
-
-unknown = render_vars(env, record, {
-    "splunkbase_entry": dict(entry, pin_version="9.9.9"),
-    "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
-})["_resolved_fields"]
-if "resolved_version" in unknown or "download_path" in unknown:
-    errors.append("FAIL: a pin matching no visible release must stay unresolved, not fall back to latest")
-
-unresolved_when = render_when(env, record, {
-    "splunkbase_entry": entry,
-    "splunkbase_app_detail": {"status": 404},
-})
-if unresolved_when != [False, False, False]:
-    errors.append(f"FAIL: a non-200 response must not be recorded as resolved, got {unresolved_when}")
-failure_record = by_name["Record entries whose app detail could not be resolved"]
-if render_when(env, failure_record, {"splunkbase_entry": entry, "splunkbase_app_detail": {"status": 404}}) != [True]:
-    errors.append("FAIL: a non-200 response must keep the entry so it is reported and skipped")
-if render_when(env, failure_record, {
-    "splunkbase_entry": entry,
-    "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
-}) != [False]:
-    errors.append("FAIL: a resolved entry must not also be recorded as unresolved")
-
-compute = by_name["Compute every resolved release's desired version"]
-resolved = _pythonize(render(env,
-    compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
-    {"splunkbase_desired_all": [], "item": {**entry, **fields}},
-))
-if resolved[0]["desired_version"] != current["release_name"]:
-    errors.append("FAIL: an unpinned entry tracks the resolved latest version")
-pinned_out = _pythonize(render(env,
-    compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
-    {"splunkbase_desired_all": [], "item": {**pinned, **pinned_fields}},
-))
-if pinned_out[0]["desired_version"] != pinned["pin_version"]:
-    errors.append("FAIL: a pin overrides the resolved version")
-failed = _pythonize(render(env,
-    compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
-    {"splunkbase_desired_all": [], "item": dict(entry)},
-))
-if failed[0]["desired_version"] != "":
-    errors.append("FAIL: an unresolved entry yields an empty desired version")
+entry, fields, pinned, pinned_fields, current = check_app_detail_resolution(
+    env, by_name, DETAIL_SAMPLE, errors
+)
 
 # --- the history catalogue reads v2 release objects --------------------------
 catalog = by_name["Add every listed Splunkbase release to the history catalogue"]
