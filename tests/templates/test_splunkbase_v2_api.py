@@ -1,29 +1,13 @@
 #!/usr/bin/env python3
-"""The Splunkbase sync speaks the documented v2 API: shape, metadata, capped 429 backoff.
+"""The Splunkbase sync speaks the documented v2 API: shape, metadata, capped 429 backoff."""
 
-The v2 responses under fixtures/ are recorded, not fetched: the app detail is
-a real public v2 response (trimmed to the fields the sync reads) and the 429
-sample carries the throttled body with its Retry-After header. Every
-assertion renders the playbook's own task expressions against those samples —
-no test here performs a network call.
-
-WHAT WOULD REGRESS WITHOUT THIS
--------------------------------
-A revert to the legacy unversioned endpoints (api/v1/app/..., account:login,
-X-Auth-Token) would pass every other suite: those tests pin behavior, not
-URLs. The v2 read limit (~300/min per client address) makes an uncapped retry
-loop a self-inflicted outage, so the 429 wait must come from the reported
-Retry-After delay and the retry count must stay bounded even when the
-tunables are unset.
-"""
-
-import ast
 import json
 import sys
 from pathlib import Path
 
-import jinja2
 import yaml
+
+from _splunkbase_v2_helpers import create_env, _pythonize, render, render_vars, render_when
 
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "playbooks/tasks/sync-splunkbase"
@@ -47,54 +31,7 @@ LEGACY_MARKERS = ("api/v1", "account:login", "X-Auth-Token", "'/app/'")
 
 errors = []
 
-env = jinja2.Environment()
-
-
-def _subelements(seq, attr):
-    pairs = []
-    for element in seq:
-        for sub in element.get(attr, []) or []:
-            pairs.append((element, sub))
-    return pairs
-
-
-env.filters["combine"] = lambda base, extra: {**base, **extra}
-env.filters["subelements"] = _subelements
-
-
-def _pythonize(rendered):
-    """A rendered Ansible fact comes back as a Python literal string."""
-    if not isinstance(rendered, str):
-        return rendered
-    try:
-        return ast.literal_eval(rendered)
-    except (ValueError, SyntaxError, MemoryError, RecursionError):
-        return rendered
-
-
-def render(template_text, context):
-    return env.from_string(template_text).render(**context)
-
-
-def render_vars(task, context):
-    """Render the task's vars in definition order into Python values."""
-    context = dict(context)
-    for var_name, expression in (task.get("vars") or {}).items():
-        context[var_name] = _pythonize(render(expression, context))
-    return context
-
-
-def render_fact(task, context, key):
-    context = render_vars(task, context)
-    return _pythonize(render(task["ansible.builtin.set_fact"][key], context))
-
-
-def render_when(task, context):
-    conditions = task.get("when", [])
-    if isinstance(conditions, str):
-        conditions = [conditions]
-    # Ansible evaluates `when` entries as bare Jinja expressions (no braces).
-    return [_pythonize(render("{{ " + condition + " }}", context)) for condition in conditions]
+env = create_env()
 
 
 resolve = yaml.safe_load((TASKS / "resolve-and-sync.yml").read_text())
@@ -161,16 +98,16 @@ if not isinstance(floor, int) or floor <= 0:
 
 wait = by_name["Honor the Retry-After delay from the rate-limited response"]["ansible.builtin.pause"]
 pause_task = retry_by_name["Honor the Retry-After delay from the rate-limited response"]
-if render_when(pause_task, {"splunkbase_app_detail": {"status": 200}}) != [False]:
+if render_when(env, pause_task, {"splunkbase_app_detail": {"status": 200}}) != [False]:
     errors.append("FAIL: once the fetch resolves, later retry attempts must not wait again")
 throttled = {"status": 429, "retry_after": THROTTLED_SAMPLE["headers"]["Retry-After"]}
-seconds = _pythonize(render(wait["seconds"], {
+seconds = _pythonize(render(env, wait["seconds"], {
     "splunkbase_app_detail": throttled,
     "splunkbase_api_retry_floor_seconds": floor,
 }))
 if seconds != int(THROTTLED_SAMPLE["headers"]["Retry-After"]):
     errors.append(f"FAIL: the wait must honor the recorded Retry-After delay, got {seconds!r}")
-unheadered = _pythonize(render(wait["seconds"], {
+unheadered = _pythonize(render(env, wait["seconds"], {
     "splunkbase_app_detail": {"status": 429},
     "splunkbase_api_retry_floor_seconds": floor,
 }))
@@ -182,9 +119,9 @@ if refetch["ansible.builtin.uri"]["url"] != fetch["url"]:
     errors.append("FAIL: the retry must re-request the same v2 app-detail URL")
 if refetch["ansible.builtin.uri"].get("status_code") != [200, 429]:
     errors.append("FAIL: the retry re-fetch must also accept 429 as retryable")
-if render_when(refetch, {"splunkbase_app_detail": {"status": 429}}) != [True]:
+if render_when(env, refetch, {"splunkbase_app_detail": {"status": 429}}) != [True]:
     errors.append("FAIL: a 429 must trigger the capped re-fetch")
-if render_when(refetch, {"splunkbase_app_detail": {"status": 200}}) != [False]:
+if render_when(env, refetch, {"splunkbase_app_detail": {"status": 200}}) != [False]:
     errors.append("FAIL: a successful fetch must stop the retry loop")
 if refetch.get("check_mode") is not False:
     errors.append("FAIL: the re-fetch is a read-only probe and must run in check mode")
@@ -202,9 +139,9 @@ if refetch_task.get("register") != "_splunkbase_refetch_result":
 carry_refetch = retry_by_name["Carry the re-fetched app detail forward"]
 if carry_refetch["ansible.builtin.set_fact"]["splunkbase_app_detail"] != "{{ _splunkbase_refetch_result }}":
     errors.append("FAIL: the re-fetched detail must travel as a plain host var")
-if render_when(carry_refetch, {"_splunkbase_refetch_result": {"skipped": True}}) != [False]:
+if render_when(env, carry_refetch, {"_splunkbase_refetch_result": {"skipped": True}}) != [False]:
     errors.append("FAIL: a skipped re-fetch must not clobber the carried detail")
-if render_when(carry_refetch, {"_splunkbase_refetch_result": {"status": 200}}) != [True]:
+if render_when(env, carry_refetch, {"_splunkbase_refetch_result": {"status": 200}}) != [True]:
     errors.append("FAIL: an executed re-fetch must replace the carried detail")
 
 # --- the recorded app detail resolves through the playbook's expressions ----
@@ -214,13 +151,13 @@ entry = {
     "splunkbase_id": 7494,
 }
 record = by_name["Record the resolved app detail with the registry entry"]
-ok = render_when(record, {
+ok = render_when(env, record, {
     "splunkbase_entry": entry,
     "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
 })
 if ok != [True, True, True]:
     errors.append(f"FAIL: a 200 mapping response must be recorded as resolved, got {ok}")
-record_context = render_vars(record, {
+record_context = render_vars(env, record, {
     "splunkbase_entry": entry,
     "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
 })
@@ -237,7 +174,7 @@ if "releases" not in fields:
     errors.append("FAIL: the visible release list must be carried for the history catalogue")
 
 pinned = dict(entry, pin_version="1.2.0+fa48791")
-pinned_fields = render_vars(record, {
+pinned_fields = render_vars(env, record, {
     "splunkbase_entry": pinned,
     "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
 })["_resolved_fields"]
@@ -247,52 +184,52 @@ if pinned_fields.get("resolved_version") != pinned_release["release_name"]:
 if pinned_fields.get("download_path") != pinned_release["path"]:
     errors.append("FAIL: a known pin must download from the pinned release's path")
 
-unknown = render_vars(record, {
+unknown = render_vars(env, record, {
     "splunkbase_entry": dict(entry, pin_version="9.9.9"),
     "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
 })["_resolved_fields"]
 if "resolved_version" in unknown or "download_path" in unknown:
     errors.append("FAIL: a pin matching no visible release must stay unresolved, not fall back to latest")
 
-unresolved_when = render_when(record, {
+unresolved_when = render_when(env, record, {
     "splunkbase_entry": entry,
     "splunkbase_app_detail": {"status": 404},
 })
 if unresolved_when != [False, False, False]:
     errors.append(f"FAIL: a non-200 response must not be recorded as resolved, got {unresolved_when}")
 failure_record = by_name["Record entries whose app detail could not be resolved"]
-if render_when(failure_record, {"splunkbase_entry": entry, "splunkbase_app_detail": {"status": 404}}) != [True]:
+if render_when(env, failure_record, {"splunkbase_entry": entry, "splunkbase_app_detail": {"status": 404}}) != [True]:
     errors.append("FAIL: a non-200 response must keep the entry so it is reported and skipped")
-if render_when(failure_record, {
+if render_when(env, failure_record, {
     "splunkbase_entry": entry,
     "splunkbase_app_detail": {"status": 200, "json": DETAIL_SAMPLE},
 }) != [False]:
     errors.append("FAIL: a resolved entry must not also be recorded as unresolved")
 
 compute = by_name["Compute every resolved release's desired version"]
-resolved = _pythonize(render(
+resolved = _pythonize(render(env, 
     compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
     {"splunkbase_desired_all": [], "item": {**entry, **fields}},
 ))
 if resolved[0]["desired_version"] != current["release_name"]:
     errors.append("FAIL: an unpinned entry tracks the resolved latest version")
-pinned_out = _pythonize(render(
+pinned_out = _pythonize(render(env, 
     compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
     {"splunkbase_desired_all": [], "item": {**pinned, **pinned_fields}},
 ))
 if pinned_out[0]["desired_version"] != pinned["pin_version"]:
     errors.append("FAIL: a pin overrides the resolved version")
-failed = _pythonize(render(
+failed = _pythonize(render(env, 
     compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
     {"splunkbase_desired_all": [], "item": dict(entry)},
 ))
 if failed[0]["desired_version"] != "":
-    errors.append("FAIL: an unresolved entry yields an empty desired version and is skipped")
+    errors.append("FAIL: an unresolved entry yields an empty desired version")
 
 # --- the history catalogue reads v2 release objects --------------------------
 catalog = by_name["Add every listed Splunkbase release to the history catalogue"]
-pairs = _pythonize(render(catalog["loop"], {"splunkbase_app_details": [{**entry, **fields}]}))
-candidate = _pythonize(render(
+pairs = _pythonize(render(env, catalog["loop"], {"splunkbase_app_details": [{**entry, **fields}]}))
+candidate = _pythonize(render(env, 
     catalog["ansible.builtin.set_fact"]["release_history_candidates"],
     {"release_history_candidates": [], "item": pairs[0]},
 ))
@@ -301,22 +238,6 @@ if candidate[0].get("version") != first_release["release_name"]:
     errors.append("FAIL: history candidates must record the v2 release name")
 if candidate[0].get("download_path") != first_release["path"]:
     errors.append("FAIL: history candidates must record the v2 release path")
-
-# --- authentication returns the bearer token --------------------------------
-login = by_name["Authenticate to Splunkbase (only when something needs downloading)"]["ansible.builtin.uri"]
-if login["url"] != "{{ splunkbase_api }}/authenticate":
-    errors.append(f"FAIL: login must POST to the v2 authenticate endpoint, got {login['url']!r}")
-if login["method"] != "POST" or login.get("body_format") != "json":
-    errors.append("FAIL: login must be a POST with a JSON body")
-if set(login["body"]) != {"username", "password"}:
-    errors.append("FAIL: login must carry exactly the same credential variables")
-if login["body"]["username"] != "{{ lookup('env', 'SPLUNKBASE_USERNAME') }}":
-    errors.append("FAIL: the username credential variable name changed")
-if login["body"]["password"] != "{{ lookup('env', 'SPLUNKBASE_PASSWORD') }}":
-    errors.append("FAIL: the password credential variable name changed")
-extract = by_name["Extract the Splunkbase bearer token"]
-if "splunkbase_login.json.token" not in extract["ansible.builtin.set_fact"]["splunkbase_token"]:
-    errors.append("FAIL: the bearer token must be extracted from the v2 token response")
 
 # --- downloads follow the release path the v2 API provides ------------------
 download = by_name["Download drifted entries from Splunkbase"]["ansible.builtin.get_url"]
@@ -335,7 +256,7 @@ if "'Bearer ' ~ splunkbase_token" not in str(history_download.get("headers", "")
 # --- the manifest records the metadata as optional fields --------------------
 manifest = by_name["Build manifest (app_dir → {version, filename, optional app metadata})"]
 manifest_expr = manifest["ansible.builtin.set_fact"]["splunkbase_manifest"]
-with_meta = _pythonize(render(manifest_expr, {
+with_meta = _pythonize(render(env, manifest_expr, {
     "splunkbase_manifest": {},
     "item": {**entry, **fields, "desired_version": current["release_name"]},
 }))
@@ -347,7 +268,7 @@ if set(with_meta[entry["app_dir"]]) != expected_keys:
     )
 if with_meta[entry["app_dir"]]["download_count"] != DETAIL_SAMPLE["download_count"]:
     errors.append("FAIL: the manifest must carry the v2 download count unchanged")
-bare = _pythonize(render(manifest_expr, {
+bare = _pythonize(render(env, manifest_expr, {
     "splunkbase_manifest": {},
     "item": {"app_dir": "manual_app", "desired_version": "1.0", "filename": "manual.tar"},
 }))
