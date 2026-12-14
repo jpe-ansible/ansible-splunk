@@ -1,0 +1,101 @@
+---
+# Resolve one Splunkbase registry entry against the v2 app detail endpoint.
+#
+# Included once per selected entry by resolve-and-sync.yml. GET /apps/{id}/ is
+# public for published apps and returns the current release, the visible
+# release list, and the app metadata recorded in the manifest (support,
+# is_splunk_built, download_count, rating). App reads are rate limited per
+# client address (~300/minute, ~10,000/day): a 429 response is retried after
+# the Retry-After delay the API reports, at most splunkbase_api_max_retries
+# times — the retry loop is bounded, never free-running, and the waits are
+# capped per attempt and per app by the retry tasks themselves.
+#
+# The detail travels through set_fact, not a bare register: registers inside
+# a looped include are aggregated per loop item (ansible-core), which would
+# leave the retry loop and the record tasks reading a mangled result. The
+# scratch registers here are consumed by the set_fact immediately after.
+#
+# A pinned entry must match a visible release by name; an unknown pin (or an
+# app with no current release, or a release without a download path) stays
+# unresolved so the caller's warning/skip flow handles it.
+- name: Fetch the Splunkbase app detail (v2)
+  ansible.builtin.uri:
+    url: "{{ splunkbase_api }}/apps/{{ splunkbase_entry.splunkbase_id }}/"
+    method: GET
+    return_content: true
+    status_code: [200, 429]
+    timeout: 30
+  check_mode: false
+  register: _splunkbase_fetch_result
+  changed_when: false
+  # A delisted app (404) or transient 5xx registers here and is reported and
+  # skipped below — it must not abort the per-entry loop.
+  failed_when: false
+
+- name: Carry the fetched app detail for the tasks below
+  ansible.builtin.set_fact:
+    splunkbase_app_detail: "{{ _splunkbase_fetch_result }}"
+  changed_when: false
+
+# The retry tasks accumulate the per-app wait total; reset it for this entry
+# so each app gets its own budget (this file is included once per entry).
+- name: Reset the per-app retry wait budget
+  ansible.builtin.set_fact:
+    splunkbase_retry_wait_total: 0
+  changed_when: false
+
+- name: Retry rate-limited app-detail fetches after their Retry-After delay
+  ansible.builtin.include_tasks: resolve-app-detail-retry.yml
+  loop: "{{ range(0, splunkbase_api_max_retries | default(3) | int) | list }}"
+  loop_control:
+    loop_var: splunkbase_rate_limit_attempt
+    label: "app {{ splunkbase_entry.splunkbase_id }} rate-limit retry {{ splunkbase_rate_limit_attempt + 1 }}"
+  when: (splunkbase_app_detail.status | default(0)) == 429
+
+- name: Record the resolved app detail with the registry entry
+  ansible.builtin.set_fact:
+    splunkbase_app_details: >-
+      {{ splunkbase_app_details + [splunkbase_entry | combine(_resolved_fields)] }}
+  vars:
+    _detail: "{{ splunkbase_app_detail.json }}"
+    _current_release: "{{ _detail.release | default({}, true) }}"
+    _pinned_release: >-
+      {{ (_detail.releases | default([], true)
+          | selectattr('release_name', 'defined')
+          | selectattr('release_name', 'equalto', splunkbase_entry.pin_version)
+          | list | first | default({}))
+         if splunkbase_entry.pin_version is defined else {} }}
+    _desired_release: >-
+      {{ _pinned_release
+         if splunkbase_entry.pin_version is defined
+         else _current_release }}
+    _resolved_fields: >-
+      {{ {}
+      | combine({} if _desired_release.release_name is not defined
+                   or _desired_release.path is not defined
+                else {'resolved_version': _desired_release.release_name,
+                      'download_path': _desired_release.path})
+      | combine({} if _detail.releases is not defined
+                else {'releases': _detail.releases})
+      | combine({} if _detail.support is not defined
+                else {'support': _detail.support})
+      | combine({} if _detail.is_splunk_built is not defined
+                else {'is_splunk_built': _detail.is_splunk_built})
+      | combine({} if _detail.download_count is not defined
+                else {'download_count': _detail.download_count})
+      | combine({} if _detail.rating is not defined
+                else {'rating': _detail.rating}) }}
+  when:
+    - (splunkbase_app_detail.status | default(0)) == 200
+    - splunkbase_app_detail.json is defined
+    - splunkbase_app_detail.json is mapping
+  changed_when: false
+
+- name: Record entries whose app detail could not be resolved
+  ansible.builtin.set_fact:
+    splunkbase_app_details: "{{ splunkbase_app_details + [splunkbase_entry] }}"
+  when: >-
+    (splunkbase_app_detail.status | default(0)) != 200
+    or (splunkbase_app_detail.json is not defined)
+    or (splunkbase_app_detail.json is not mapping)
+  changed_when: false

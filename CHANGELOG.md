@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.139.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.138.3...v0.139.0) (2026-12-14)
+
+
+### Features
+
+* **sync:** mirror Splunkbase apps through the v2 API ([#1033](https://github.com/jpe-ansible/ansible-splunk/issues/1033)) ([384e03f](https://github.com/jpe-ansible/ansible-splunk/commit/384e03f62c70e07d3cc17c02d2b331bc4e09edd8))
+
+## [0.138.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.138.2...v0.138.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **splunk_docker:** bound frozen archive uploads ([cc3c6cf](https://github.com/jpe-ansible/ansible-splunk/commit/cc3c6cf043c15093d9b1d96723a502184534ab98))
+* **splunk_docker:** bound frozen-archive uploads and lower their concurrency ([#1030](https://github.com/jpe-ansible/ansible-splunk/issues/1030)) ([cc3c6cf](https://github.com/jpe-ansible/ansible-splunk/commit/cc3c6cf043c15093d9b1d96723a502184534ab98))
+
 ## [0.138.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.138.1...v0.138.2) (2026-12-12)
 
 
