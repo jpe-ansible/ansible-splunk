@@ -6,7 +6,7 @@ Guard the gateway WAN alerts (savedsearches/19-unifi-wan.j2):
    not the alert channel), per result, for the Down / Restored / failover CEF
    signatures, and the webhook allowlist in alert_actions.conf admits that URL
    (Splunk drops a webhook to an unlisted URL without an error).
-2. unifi_wan_down escalates through the shared keystone delivery and fires
+2. unifi_wan_down pages the critical topic and fires
    only on a WAN whose latest Down/Restored event is Down.
 3. index_gap_exempt_report (informational daily report) has one webhook URL
    on the status topic with the ntfy message template query.
@@ -26,6 +26,7 @@ from _render_env import ansible_env
 ROOT = Path(__file__).parent.parent.parent
 DEFAULTS = load_defaults(ROOT)
 NTFY = "https://ntfy.example.test/keystone"
+PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
 
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 env.filters["regex_escape"] = re.escape
@@ -48,11 +49,13 @@ rendered = env.get_template("savedsearches.conf.j2").render(
     splunk_docker_openbao_voter_io_wait_s=DEFAULTS["splunk_docker_openbao_voter_io_wait_s"],
     splunk_docker_alert_ntfy_url=NTFY,
     splunk_docker_alert_ntfy_query=DEFAULTS["splunk_docker_alert_ntfy_query"],
+    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
     splunk_docker_alert_slack_webhook=None,
 )
 actions = env.get_template("alert_actions.conf.j2").render(
     ansible_managed="test",
     splunk_docker_alert_ntfy_url=NTFY,
+    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
     splunk_docker_alert_slack_webhook=None,
 )
 stanzas = {
@@ -109,8 +112,8 @@ if d is None:
     errors.append("FAIL: [unifi_wan_down] not rendered")
 else:
     url = value(d, "action.webhook.param.url") or ""
-    if not url.startswith(NTFY + "?priority=high"):
-        errors.append(f"FAIL: WAN-down state does not escalate to keystone: {url[:80]}")
+    if not url.startswith(PAGE + "?priority=high"):
+        errors.append(f"FAIL: WAN-down state does not page the critical topic: {url[:80]}")
     search = value(d, "search") or ""
     if 'latest(cef_id) as state_id' not in search or 'where state_id="100"' not in search:
         errors.append("FAIL: WAN-down state is not the latest Down/Restored event per WAN")
@@ -118,6 +121,8 @@ else:
 # The keystone URL itself must still be admitted, and nothing else.
 if not any(re.match(p, NTFY + "?priority=high") for p in allowlist):
     errors.append("FAIL: the keystone URL is no longer admitted by the allowlist")
+if not any(re.match(p, PAGE + "?priority=high") for p in allowlist):
+    errors.append("FAIL: the critical page URL is not admitted by the allowlist")
 if any(re.match(p, "https://ntfy.example.test/other?x=1") for p in allowlist):
     errors.append("FAIL: the allowlist admits an unrelated topic")
 
@@ -131,6 +136,6 @@ if __name__ == "__main__":
 
 print(
     "PASS: unifi_wan_transition publishes to the status topic, the exemption "
-    "report uses status delivery, and unifi_wan_down escalates to keystone"
+    "report uses status delivery, and unifi_wan_down pages the critical topic"
 )
 print("\nAll tests passed.")
