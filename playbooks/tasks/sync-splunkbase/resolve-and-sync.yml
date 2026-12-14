@@ -1,18 +1,14 @@
 ---
+- name: Initialize resolved Splunkbase app details
+  ansible.builtin.set_fact:
+    splunkbase_app_details: []
+
 - name: Resolve latest release per Splunkbase entry
-  ansible.builtin.uri:
-    url: "{{ splunkbase_api }}/api/v1/app/{{ item.splunkbase_id }}/release/"
-    method: GET
-    return_content: true
-    status_code: 200
-    timeout: 30
-  check_mode: false
-  register: splunkbase_release_q
+  ansible.builtin.include_tasks: resolve-app-detail.yml
   loop: "{{ splunkbase_entries }}"
   loop_control:
-    label: "app {{ item.splunkbase_id }}"
-  changed_when: false
-  failed_when: false
+    loop_var: splunkbase_entry
+    label: "app {{ splunkbase_entry.splunkbase_id }}"
 
 - name: Initialize the release history catalogue
   ansible.builtin.set_fact:
@@ -21,20 +17,21 @@
 - name: Add every listed Splunkbase release to the history catalogue
   ansible.builtin.set_fact:
     release_history_candidates: >-
-      {{ release_history_candidates + [item.0.item | combine({
-        'version': item.1.name
+      {{ release_history_candidates + [item.0 | combine({
+        'version': item.1.release_name,
+        'download_path': item.1.path
       })] }}
   loop: >-
-    {{ splunkbase_release_q.results
-       | selectattr('status', 'equalto', 200)
-       | selectattr('json', 'defined') | list
-       | subelements('json') }}
+    {{ splunkbase_app_details
+       | selectattr('releases', 'defined') | list
+       | subelements('releases') }}
   loop_control:
-    label: "{{ item.0.item.app_dir }} v{{ item.1.name | default('(unnamed)') }}"
+    label: "{{ item.0.app_dir }} v{{ item.1.release_name | default('(unnamed)') }}"
   when:
     - splunkbase_sync_release_history | bool
     - item.1 is mapping
-    - item.1.name is defined
+    - item.1.release_name is defined
+    - item.1.path is defined
 
 - name: Add every GitHub release asset to the history catalogue
   ansible.builtin.include_tasks: list-github-release-history.yml
@@ -51,21 +48,15 @@
 - name: Compute every resolved release's desired version
   ansible.builtin.set_fact:
     splunkbase_desired_all: >-
-      {{ splunkbase_desired_all + [item.0 | combine({
+      {{ splunkbase_desired_all + [item | combine({
         'desired_version': (
-          item.0.pin_version if item.0.pin_version is defined
-          else (
-            (item.1.content | from_json | first).name
-            if (item.1.status | default(0)) == 200
-               and (item.1.content | default('') | trim)[:1] == '['
-               and (item.1.content | from_json | length) > 0
-            else ''
-          )
+          item.pin_version if item.pin_version is defined
+          else (item.resolved_version if item.resolved_version is defined else '')
         )
       })] }}
-  loop: "{{ splunkbase_entries | zip(splunkbase_release_q.results) | list }}"
+  loop: "{{ splunkbase_app_details }}"
   loop_control:
-    label: "{{ item.0.filename }}"
+    label: "{{ item.filename }}"
 
 - name: Warn about entries whose latest version could not be resolved
   ansible.builtin.debug:

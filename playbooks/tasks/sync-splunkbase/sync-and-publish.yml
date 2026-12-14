@@ -5,9 +5,9 @@
 
 - name: Authenticate to Splunkbase (only when something needs downloading)
   ansible.builtin.uri:
-    url: "{{ splunkbase_api }}/api/account:login/"
+    url: "{{ splunkbase_api }}/authenticate"
     method: POST
-    body_format: form-urlencoded
+    body_format: json
     body:
       username: "{{ lookup('env', 'SPLUNKBASE_USERNAME') }}"
       password: "{{ lookup('env', 'SPLUNKBASE_PASSWORD') }}"
@@ -19,25 +19,21 @@
     or (release_history_to_upload | selectattr('splunkbase_id', 'defined') | list | length > 0)
   no_log: true
 
-- name: Extract Splunkbase session token
+- name: Extract the Splunkbase bearer token
   ansible.builtin.set_fact:
-    splunkbase_token: >-
-      {{ splunkbase_login.content
-         | regex_search('<id>([^<]+)</id>', '\1')
-         | default([], true)
-         | first | default('') }}
+    splunkbase_token: "{{ splunkbase_login.json.token | default('') }}"
   when: >-
     splunkbase_to_sync | length > 0
     or (release_history_to_upload | selectattr('splunkbase_id', 'defined') | list | length > 0)
   no_log: true
 
-- name: Fail if session token not returned
+- name: Fail if the bearer token was not returned
   ansible.builtin.assert:
     that:
       - splunkbase_token is defined
       - splunkbase_token | length > 0
     fail_msg: >-
-      Splunkbase login returned no session token. Check
+      Splunkbase authentication returned no bearer token. Check
       SPLUNKBASE_USERNAME / SPLUNKBASE_PASSWORD.
   when: >-
     splunkbase_to_sync | length > 0
@@ -45,14 +41,14 @@
 
 - name: Download drifted entries from Splunkbase
   ansible.builtin.get_url:
-    url: >-
-      {{ splunkbase_api }}/app/{{ item.splunkbase_id }}/release/{{ item.desired_version }}/download/
+    url: "{{ item.download_path }}"
     dest: "{{ splunkbase_sync_tmpdir }}/{{ item.filename }}"
     headers:
-      X-Auth-Token: "{{ splunkbase_token }}"
+      Authorization: "Bearer {{ splunkbase_token }}"
     force: true
     mode: "0600"
     timeout: 120
+    follow_redirects: all
   loop: "{{ splunkbase_to_sync }}"
   loop_control:
     label: "{{ item.filename }} v{{ item.desired_version }}"
@@ -114,11 +110,10 @@
 - name: Download missing versioned Splunkbase and GitHub releases
   ansible.builtin.uri:
     url: >-
-      {{ item.download_url if item.github_repo is defined else
-         (splunkbase_api ~ '/app/' ~ item.splunkbase_id ~ '/release/' ~ item.version ~ '/download/') }}
+      {{ item.download_url if item.github_repo is defined else item.download_path }}
     method: GET
     headers: >-
-      {{ {'X-Auth-Token': splunkbase_token} if item.splunkbase_id is defined else {} }}
+      {{ {'Authorization': 'Bearer ' ~ splunkbase_token} if item.splunkbase_id is defined else {} }}
     dest: "{{ item.history_temp_path }}"
     return_content: false
     status_code: [200, 403, 404]
@@ -223,11 +218,19 @@
          if splunkbase_manifest_preserve_existing | bool else {} }}
   when: splunkbase_manifest_work_required | bool
 
-- name: Build manifest (app_dir → {version, filename})
+- name: Build manifest (app_dir → {version, filename, optional app metadata})
   ansible.builtin.set_fact:
     splunkbase_manifest: >-
       {{ splunkbase_manifest | default({}) | combine({
-        item.app_dir: {'version': item.desired_version, 'filename': item.filename}
+        item.app_dir: (
+          {'version': item.desired_version, 'filename': item.filename}
+          | combine({} if item.support is not defined else {'support': item.support})
+          | combine({} if item.is_splunk_built is not defined
+                    else {'is_splunk_built': item.is_splunk_built})
+          | combine({} if item.download_count is not defined
+                    else {'download_count': item.download_count})
+          | combine({} if item.rating is not defined else {'rating': item.rating})
+        )
       }) }}
   loop: "{{ splunkbase_manifest_ready | default([]) }}"
   loop_control:
