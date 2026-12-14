@@ -134,20 +134,19 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/
 
 {% include 'savedsearches/19-unifi-wan.j2' %}
 
-{# The object store (RustFS) refuses writes when it loses quorum: every
-   refused write logs "write quorum unavailable" to the OS syslog index.
-   More than splunk_docker_object_store_quorum_min_events of those lines in
-   the lookback window means the store is failing writes -- the state an
-   infrastructure run that publishes to it walks into. Severity 4: it is
-   tracked and reported by [alert_digest_12h], and it does not page. The
-   trailing `| where count > N` is load-bearing: a bare `| stats count` emits
-   one row even when nothing matched, and the alert triggers on result rows
-   (see the mac_windowserver_sustained_cpu comment in 13-mac-health.j2). #}
+{# This non-paging alert must reach the alert topic immediately so a failed
+   object-store write is visible before the next infrastructure run. #}
+{% set object_store_write_quorum_min_events = splunk_docker_object_store_quorum_min_events | default(20) | int %}
+{% set object_store_write_quorum_lookback_minutes = splunk_docker_object_store_quorum_lookback_minutes | default(15) | int %}
 [Object store write quorum lost]
 {{ alert_delivery('Object store write quorum lost', 4) -}}
-description = Alerts when the object store logs more than {{ splunk_docker_object_store_quorum_min_events | default(20) }} write quorum failures in the last {{ splunk_docker_object_store_quorum_lookback_minutes | default(15) }} minutes: the store is refusing writes, so a run that publishes to it will fail.
-search = index=os sourcetype=syslog "write quorum unavailable" | stats count | where count > {{ splunk_docker_object_store_quorum_min_events | default(20) }}
-dispatch.earliest_time = -{{ splunk_docker_object_store_quorum_lookback_minutes | default(15) }}m
+{% if splunk_docker_alert_two_tiers_enabled | default(true) and splunk_docker_alert_ntfy_url %}
+action.webhook = 1
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_alert_ntfy_query }}
+{% endif %}
+description = Alerts when object-store writes report that the write quorum is unavailable more than {{ object_store_write_quorum_min_events }} times in {{ object_store_write_quorum_lookback_minutes }} minutes.
+search = index=os sourcetype=syslog "write quorum unavailable" | stats count | where count > {{ object_store_write_quorum_min_events }}
+dispatch.earliest_time = -{{ object_store_write_quorum_lookback_minutes }}m
 dispatch.latest_time = now
 cron_schedule = 7-59/15 * * * *
 enableSched = 1
