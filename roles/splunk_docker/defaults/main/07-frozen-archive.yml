@@ -99,13 +99,18 @@ splunk_docker_frozen_region: ""
 # target that is reliably fast, where a multi-minute stall is a real fault.
 splunk_docker_frozen_upload_timeout_seconds: 900
 
-# Concurrent transfers, and concurrent parts within a single large file. The
-# offsite endpoint throttles per connection, so this - not the timeout - is what
-# governs archive throughput: measured there at 318 KB/s on one connection
-# versus 1.64 MB/s across eight, with per-connection speed barely moving.
-# Lower it for an on-network target, where one connection is already fast and
-# extra connections only add contention.
-splunk_docker_frozen_upload_concurrency: 8
+# Maximum runtime for one rclone process. A timeout fails the freeze so Splunk
+# keeps the bucket on disk for retry.
+splunk_docker_frozen_bucket_timeout_seconds: 3600
+
+# --transfers limits files uploaded at once, while --s3-upload-concurrency
+# limits parts uploaded at once per file. Separate settings bound the total
+# concurrent part streams under the bandwidth cap.
+splunk_docker_frozen_upload_concurrency: 2
+
+# Concurrent parts per file. This stays independent of file transfers so each
+# limit remains adjustable for the target endpoint.
+splunk_docker_frozen_part_concurrency: 2
 
 # rclone --bwlimit timetable (UTC) for each upload process: 512k from 02:30 to
 # 09:30, 1M on weekdays from 12:00 to 20:00, 2M otherwise. "off" disables it.

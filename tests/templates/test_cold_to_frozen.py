@@ -51,7 +51,9 @@ CONFIG = {
 }
 
 RCLONE_PATH = "/opt/splunk/etc/system/local/bin/rclone"
-CONCURRENCY = 8
+UPLOAD_CONCURRENCY = 3
+PART_CONCURRENCY = 5
+BUCKET_TIMEOUT_SECONDS = 3600
 
 
 def load_module(env_vars=None, config_path=""):
@@ -70,7 +72,9 @@ def load_module(env_vars=None, config_path=""):
         splunk_docker_frozen_config_path=config_path,
         splunk_docker_frozen_rclone_path=RCLONE_PATH,
         splunk_docker_frozen_upload_timeout_seconds=900,
-        splunk_docker_frozen_upload_concurrency=CONCURRENCY,
+        splunk_docker_frozen_bucket_timeout_seconds=BUCKET_TIMEOUT_SECONDS,
+        splunk_docker_frozen_upload_concurrency=UPLOAD_CONCURRENCY,
+        splunk_docker_frozen_part_concurrency=PART_CONCURRENCY,
     )
     module = types.ModuleType("cold_to_frozen")
     module.__dict__["__name__"] = "cold_to_frozen"
@@ -197,10 +201,12 @@ if rclone_env.get("RCLONE_CONFIG_ARCHIVE_ENDPOINT") != CONFIG["SPLUNK_FROZEN_S3_
     errors.append("the endpoint must be passed to rclone through the environment")
 
 argv_calls = []
+argv_kwargs = []
 
 
 def _capture_argv(cmd, **kwargs):
     argv_calls.append(cmd)
+    argv_kwargs.append(kwargs)
 
     class _Result(object):
         returncode = 0
@@ -217,15 +223,29 @@ for secret in (CONFIG["SPLUNK_FROZEN_S3_APP_KEY"], CONFIG["SPLUNK_FROZEN_S3_KEY_
     if secret in flat:
         errors.append("a credential appeared on the rclone command line")
 
+def option_value(command, option):
+    try:
+        return command[command.index(option) + 1]
+    except (ValueError, IndexError):
+        return None
+
+
 # --- Concurrency and config isolation are load-bearing flags ---------------
 #
-# Single-stream upload is what made archiving slower than data arrived: the
-# endpoint throttles per connection. And a stray on-disk rclone config must not
-# be able to redirect the archive somewhere else.
-if CONCURRENCY < 2 or "--transfers" not in flat or "--s3-upload-concurrency" not in flat:
-    errors.append("uploads must run concurrently, got: %r" % flat)
+# File transfers and multipart parts have separate limits. A stray on-disk
+# rclone config must not be able to redirect the archive somewhere else.
+if option_value(argv_calls[0], "--transfers") != str(UPLOAD_CONCURRENCY):
+    errors.append("--transfers must use the file concurrency setting, got: %r" % flat)
+if option_value(argv_calls[0], "--s3-upload-concurrency") != str(PART_CONCURRENCY):
+    errors.append("--s3-upload-concurrency must use the part concurrency setting, got: %r" % flat)
 if "--config" not in flat or os.devnull not in flat:
     errors.append("rclone must be pinned to no on-disk config, got: %r" % flat)
+if option_value(argv_calls[0], "--low-level-retries") != "10":
+    errors.append("rclone must use ten low-level retries, got: %r" % flat)
+if option_value(argv_calls[0], "--s3-max-upload-parts") != "10000":
+    errors.append("rclone must set the multipart upload-parts limit, got: %r" % flat)
+if argv_kwargs[0].get("timeout") != BUCKET_TIMEOUT_SECONDS:
+    errors.append("rclone subprocess must use the bucket timeout, got: %r" % argv_kwargs[0])
 
 # The destination bucket must never be probed for or created. rclone ensures a
 # bucket exists before writing unless told not to, and that needs a create
@@ -237,6 +257,35 @@ if "--s3-no-check-bucket" not in flat:
     errors.append("rclone must not probe for or create the bucket; a scoped "
                   "credential cannot create one and the probe fails the "
                   "upload, got: %r" % flat)
+
+# --- A timed-out upload fails and leaves the bucket on disk -----------------
+timeout_mod = load_module(env_vars=CONFIG)
+timeout_type = timeout_mod.subprocess.TimeoutExpired
+timeout_calls = []
+timeout_logs = []
+
+
+def _timeout_argv(cmd, **kwargs):
+    timeout_calls.append(kwargs)
+    raise timeout_type(cmd, timeout=kwargs["timeout"])
+
+
+timeout_mod.subprocess = types.SimpleNamespace(run=_timeout_argv, PIPE=-1, TimeoutExpired=timeout_type)
+timeout_mod.log = timeout_logs.append
+with tempfile.TemporaryDirectory() as root:
+    timeout_bucket = make_bucket(root, name="db_6_6_0")
+    timeout_rc = run_main(timeout_mod, timeout_bucket)
+    bucket_remains = os.path.isdir(timeout_bucket)
+
+if timeout_rc != 1:
+    errors.append("a timed-out upload must exit non-zero so Splunk keeps the bucket, got %r" % timeout_rc)
+expected_timeout_log = "FAILED: rclone timed out after %d s - bucket left on disk for retry" % BUCKET_TIMEOUT_SECONDS
+if expected_timeout_log not in timeout_logs:
+    errors.append("a timed-out upload must log %r, got: %r" % (expected_timeout_log, timeout_logs))
+if not bucket_remains:
+    errors.append("a timed-out upload must leave the bucket directory on disk")
+if len(timeout_calls) != 1 or timeout_calls[0].get("timeout") != BUCKET_TIMEOUT_SECONDS:
+    errors.append("a timed-out upload must use the configured process timeout, got: %r" % timeout_calls)
 
 # --- Config resolution: environment vs credential file ---------------------
 #
