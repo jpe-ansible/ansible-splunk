@@ -12,6 +12,7 @@ ROOT = Path(__file__).parent.parent.parent
 TEMPLATES = ROOT / "roles/splunk_docker/templates"
 NTFY = "https://ntfy.example.test/keystone"
 DEFAULTS = load_defaults(ROOT)
+PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
 rendered = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(
     **{**DEFAULTS, "splunk_docker_alert_ntfy_url": NTFY}
 )
@@ -74,7 +75,7 @@ else:
         "cron_schedule": "*/15 * * * *",
         "disabled": "0",
         "alert.suppress.period": "24h",
-        "action.webhook.param.url": NTFY + DEFAULTS["splunk_docker_alert_ntfy_query"],
+        "action.webhook.param.url": PAGE + DEFAULTS["splunk_docker_alert_ntfy_query"],
     }.items():
         if tvalue(key) != expected_value:
             errors.append(f"FAIL: ticker {key} expected {expected_value!r}, got {tvalue(key)!r}")

@@ -12,6 +12,7 @@ ROOT = Path(__file__).parent.parent.parent
 DEFAULTS = load_defaults(ROOT)
 TEMPLATES = ROOT / "roles/splunk_docker/templates"
 NTFY = "https://ntfy.example.test/keystone"
+PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
 
 render_values = dict(DEFAULTS)
 render_values["splunk_docker_alert_ntfy_url"] = NTFY
@@ -56,7 +57,7 @@ for key, expected_value in expected.items():
         )
 
 url = value("action.webhook.param.url")
-if not url or not url.startswith(NTFY + "?priority=high&tpl=yes"):
+if not url or not url.startswith(PAGE + "?priority=high&tpl=yes"):
     errors.append(f"FAIL: [syslog_plane_down] has no rendered alert hub destination: {url!r}")
 
 search = value("search") or ""

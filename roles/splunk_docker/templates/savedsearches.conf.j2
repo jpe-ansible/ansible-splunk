@@ -40,7 +40,7 @@
 {% set _ = critical_stanzas.names.append(name) %}
 {% if splunk_docker_alert_ntfy_url %}
 action.webhook = 1
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_alert_ntfy_query }}
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] ~ '/' ~ splunk_docker_alert_ntfy_page_topic }}{{ splunk_docker_alert_ntfy_query }}
 {% endif %}
 {% endif %}
 {% elif splunk_docker_alert_ntfy_url %}
