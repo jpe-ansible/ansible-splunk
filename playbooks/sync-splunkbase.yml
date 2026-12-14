@@ -8,7 +8,9 @@
 # downloadable Splunkbase release and matching GitHub release asset is also
 # stored at app_dir/version/filename. `manifest.json` retains the app_dir ->
 # {version, filename} mapping plus the app metadata the v2 detail provides
-# (support, is_splunk_built, download_count, rating), and lists sorted
+# (a derived support tier beside the raw support, is_splunk_built,
+# download_count, rating, and archive_status fields) and a popularity_rank
+# per app (most downloads = 1 within its tier), and lists sorted
 # versioned releases per app.
 #
 # `pin_version` on an entry overrides resolution (hold back a bad release); a
