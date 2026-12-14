@@ -117,19 +117,24 @@ at `splunkbase_api_retry_max_wait_seconds`, with the per-app total bounded
 by `splunkbase_api_retry_total_cap_seconds`), so the sync never loops or
 waits without a cap. A pin that matches no visible release is
 reported and skipped. Each Splunkbase manifest entry also records the app
-metadata the v2 detail provides as optional fields — `support` (who supports
-the app), `is_splunk_built`, `download_count`, and `rating` (`{count,
-average}`) — omitted when the API response lacks them, so manifest consumers
-can sort by vendor, popularity, or rating.
+metadata the v2 detail provides: a `tier` derived beside the raw fields —
+`splunk` (Splunk-built or Splunk-supported), `developer` (developer- or
+vendor-supported), or `community` (anything else) — plus the raw `support`,
+`is_splunk_built`, `download_count`, `rating` (`{count, average}`), and
+`archive_status` fields. A field the API response lacks is recorded as null,
+so the sync never fails on metadata. Each entry also carries a
+`popularity_rank`: its download position within its own tier (1 = most
+downloads in the tier; ties share a rank; apps without a download count rank
+last), computed over every app in the manifest.
 The historical release backfill is off by default.
 Enable it with `splunkbase_sync_release_history: true` only once the object
 store has room; it stores each available Splunkbase release and each GitHub
 release asset at `<app_dir>/<version-or-tag>/<filename>`, skipping keys that
 already exist. When enabled, the manifest keeps its current `version` and
 `filename` fields and adds a sorted `releases` list from versioned keys. Latest
-Splunkbase objects carry `channel=latest`, `version`, and `splunkbase_id` tags;
-native S3 bucket versioning remains enabled for the stable key. A release asset
-that returns HTTP 403 or 404 is logged and skipped. Run the priority vendor AI
+Splunkbase objects carry `channel=latest`, `version`, `splunkbase_id`, and
+`tier` tags; native S3 bucket versioning remains enabled for the stable key.
+A release asset that returns HTTP 403 or 404 is logged and skipped. Run the priority vendor AI
 scope with `-e splunkbase_update_scope=official_ai`; it updates Python for
 Scientific Computing, Splunk AI Toolkit, MLTK Container, and Splunk AI Assistant
 without replacing unrelated manifest entries.
