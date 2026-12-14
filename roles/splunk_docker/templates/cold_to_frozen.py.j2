@@ -40,11 +40,13 @@ import sys
 CONFIG_PATH = "{{ splunk_docker_frozen_config_path }}"
 RCLONE = "{{ splunk_docker_frozen_rclone_path }}"
 
-# Concurrency, both across files and across the parts of one file. The endpoint
-# throttles per connection, so this is the setting that governs throughput.
-# Lower it for an on-network target, where one connection is already fast and
-# extra connections only add contention.
+# --transfers limits files, while --s3-upload-concurrency limits parts per file.
+# Separate settings bound the total concurrent part streams under the bandwidth cap.
 TRANSFERS = {{ splunk_docker_frozen_upload_concurrency | int }}
+PART_CONCURRENCY = {{ splunk_docker_frozen_part_concurrency | int }}
+
+# Bound each rclone process so a stalled upload leaves the bucket on disk.
+BUCKET_TIMEOUT_SECONDS = {{ splunk_docker_frozen_bucket_timeout_seconds | int }}
 
 # Below this a file is sent whole; above it rclone splits it into concurrent
 # parts. Bucket files run to hundreds of MB, which is the case single-stream
@@ -154,7 +156,9 @@ def run_rclone(args, stdin_data=None):
         "--transfers",
         str(TRANSFERS),
         "--s3-upload-concurrency",
-        str(TRANSFERS),
+        str(PART_CONCURRENCY),
+        "--s3-max-upload-parts",
+        "10000",
         "--s3-upload-cutoff",
         UPLOAD_CUTOFF,
         "--s3-chunk-size",
@@ -171,6 +175,8 @@ def run_rclone(args, stdin_data=None):
         "{{ splunk_docker_frozen_bwlimit }}",
         "--retries",
         "5",
+        "--low-level-retries",
+        "10",
         "--stats",
         "0",
     ] + args
@@ -181,7 +187,10 @@ def run_rclone(args, stdin_data=None):
             input=stdin_data,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            timeout=BUCKET_TIMEOUT_SECONDS,
         )
+    except subprocess.TimeoutExpired:
+        return "rclone timed out after %d s" % BUCKET_TIMEOUT_SECONDS
     except OSError as exc:
         return "cannot run rclone at %s: %s" % (RCLONE, exc)
     if result.returncode != 0:
@@ -262,7 +271,10 @@ def main():
         # Exiting non-zero keeps it on disk, which costs space and re-uploads
         # next pass - the cheap direction. Reporting success here would leave a
         # bucket restore cannot verify.
-        log("FAILED: %s - marker not written, bucket left on disk" % err)
+        if err.startswith("rclone timed out after "):
+            log("FAILED: %s - bucket left on disk for retry" % err)
+        else:
+            log("FAILED: %s - marker not written, bucket left on disk" % err)
         return 1
 
     log("archived %s (%d files)" % (bucket_name, len(files)))
