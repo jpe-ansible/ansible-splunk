@@ -112,8 +112,10 @@ API, v2 (`https://api.splunkbase.splunk.com/api/v2`, override with
 redirects to the file. v2 app reads are rate limited per client address
 (about 300/minute and 10,000/day); a 429 response is retried after the
 `Retry-After` delay the API reports, at most `splunkbase_api_max_retries`
-times (each wait floored at `splunkbase_api_retry_floor_seconds`), so the
-sync never loops without a cap. A pin that matches no visible release is
+times (each wait floored at `splunkbase_api_retry_floor_seconds` and capped
+at `splunkbase_api_retry_max_wait_seconds`, with the per-app total bounded
+by `splunkbase_api_retry_total_cap_seconds`), so the sync never loops or
+waits without a cap. A pin that matches no visible release is
 reported and skipped. Each Splunkbase manifest entry also records the app
 metadata the v2 detail provides as optional fields — `support` (who supports
 the app), `is_splunk_built`, `download_count`, and `rating` (`{count,

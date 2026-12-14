@@ -27,7 +27,7 @@
     "size": 13658543,
     "filename": "unifi-cloud-add-on-for-splunk_1304c5f612.tar.gz",
     "passed_validation": true,
-    "path": "https://splunkbase.splunk.com/app/7494/release/1.3.0+4c5f612/download/",
+    "path": "https://api.splunkbase.splunk.com/api/v2/apps/7494/releases/125922/download/",
     "platform": "independent"
   },
   "releases": [
@@ -38,7 +38,7 @@
       "size": 13658543,
       "filename": "unifi-cloud-add-on-for-splunk_1304c5f612.tar.gz",
       "passed_validation": true,
-      "path": "https://splunkbase.splunk.com/app/7494/release/1.3.0+4c5f612/download/"
+      "path": "https://api.splunkbase.splunk.com/api/v2/apps/7494/releases/125922/download/"
     },
     {
       "release_id": 125880,
@@ -47,7 +47,7 @@
       "size": 13307284,
       "filename": "unifi-cloud-add-on-for-splunk_120fa48791.tar.gz",
       "passed_validation": true,
-      "path": "https://splunkbase.splunk.com/app/7494/release/1.2.0+fa48791/download/"
+      "path": "https://api.splunkbase.splunk.com/api/v2/apps/7494/releases/125880/download/"
     },
     {
       "release_id": 124815,
@@ -56,7 +56,7 @@
       "size": 13083277,
       "filename": "unifi-cloud-add-on-for-splunk_10521b0b11.tar.gz",
       "passed_validation": true,
-      "path": "https://splunkbase.splunk.com/app/7494/release/1.0.5+21b0b11/download/"
+      "path": "https://api.splunkbase.splunk.com/api/v2/apps/7494/releases/124815/download/"
     }
   ]
 }

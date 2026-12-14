@@ -2,12 +2,13 @@
 """The Splunkbase sync speaks the documented v2 API: shape, metadata, capped 429 backoff."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
 import yaml
 
-from _splunkbase_v2_helpers import create_env, _pythonize, render, render_vars, render_when
+from _splunkbase_v2_helpers import create_env, _pythonize, render, render_fact, render_vars, render_when
 
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "playbooks/tasks/sync-splunkbase"
@@ -16,6 +17,10 @@ FIXTURES = Path(__file__).parent / "fixtures"
 DETAIL_SAMPLE = json.loads((FIXTURES / "splunkbase_v2_app_detail.json").read_text())
 THROTTLED_SAMPLE = json.loads((FIXTURES / "splunkbase_v2_rate_limited.json").read_text())
 V2_BASE = "https://api.splunkbase.splunk.com/api/v2"
+# The retired v1 download URL shape and the documented v2 release download
+# path (GET /api/v2/apps/{app_id}/releases/{release_id}/download/).
+V1_DOWNLOAD_PATH = re.compile(r"/app/\d+/release/[^/]+/download/")
+V2_DOWNLOAD_PATH = re.compile(re.escape(V2_BASE) + r"/apps/\d+/releases/[^/]+/download/$")
 SYNC_FILES = [
     PLAYBOOK,
     TASKS / "resolve-and-sync.yml",
@@ -27,7 +32,7 @@ SYNC_FILES = [
     TASKS / "verify-manifest.yml",
 ]
 # Fragments of the retired endpoints and its auth header; none may survive.
-LEGACY_MARKERS = ("api/v1", "account:login", "X-Auth-Token", "'/app/'")
+LEGACY_MARKERS = ("api/v1", "account:login", "X-Auth-Token", "/app/")
 
 errors = []
 
@@ -49,9 +54,21 @@ sync_play = next(play for play in plays
 for field in ("support", "is_splunk_built", "download_count", "rating"):
     if field not in DETAIL_SAMPLE:
         errors.append(f"FAIL: the recorded app detail must carry the {field} metadata field")
-if not (DETAIL_SAMPLE.get("release", {}).get("release_name")
-        and DETAIL_SAMPLE.get("release", {}).get("path")):
-    errors.append("FAIL: the recorded app detail must carry a current release with name and path")
+current_release = DETAIL_SAMPLE.get("release", {})
+if not current_release.get("release_name"):
+    errors.append("FAIL: the recorded app detail must carry a current release name")
+recorded_paths = [current_release.get("path", "")]
+recorded_paths += [r.get("path", "") for r in DETAIL_SAMPLE.get("releases", [])]
+if not recorded_paths or not all(recorded_paths):
+    errors.append("FAIL: the recorded app detail must carry a download path for the current release and every listed release")
+for recorded_path in recorded_paths:
+    if V1_DOWNLOAD_PATH.search(recorded_path):
+        errors.append(f"FAIL: the recorded release must not use the retired v1 download path {recorded_path!r}")
+    elif not V2_DOWNLOAD_PATH.match(recorded_path):
+        errors.append(
+            "FAIL: recorded release downloads must use the documented v2 path "
+            f"/apps/{{id}}/releases/{{release_id}}/download/, got {recorded_path!r}"
+        )
 if THROTTLED_SAMPLE.get("status") != 429 or "Retry-After" not in THROTTLED_SAMPLE.get("headers", {}):
     errors.append("FAIL: the recorded throttled sample must be a 429 with a Retry-After header")
 
@@ -91,28 +108,88 @@ if retry_include.get("when") != "(splunkbase_app_detail.status | default(0)) == 
 
 max_retries = sync_play["vars"].get("splunkbase_api_max_retries")
 floor = sync_play["vars"].get("splunkbase_api_retry_floor_seconds")
+wait_cap = sync_play["vars"].get("splunkbase_api_retry_max_wait_seconds")
+total_cap = sync_play["vars"].get("splunkbase_api_retry_total_cap_seconds")
 if not isinstance(max_retries, int) or max_retries < 1:
     errors.append("FAIL: the retry cap must default to a positive integer")
 if not isinstance(floor, int) or floor <= 0:
     errors.append("FAIL: the retry floor must default to a positive number of seconds")
+if not isinstance(wait_cap, int) or wait_cap <= 0:
+    errors.append("FAIL: the per-wait cap must default to a positive number of seconds")
+if not isinstance(total_cap, int) or total_cap <= 0:
+    errors.append("FAIL: the total-wait cap must default to a positive number of seconds")
 
-wait = by_name["Honor the Retry-After delay from the rate-limited response"]["ansible.builtin.pause"]
-pause_task = retry_by_name["Honor the Retry-After delay from the rate-limited response"]
-if render_when(env, pause_task, {"splunkbase_app_detail": {"status": 200}}) != [False]:
-    errors.append("FAIL: once the fetch resolves, later retry attempts must not wait again")
+reset_budget = by_name["Reset the per-app retry wait budget"]
+if reset_budget["ansible.builtin.set_fact"]["splunkbase_retry_wait_total"] != 0:
+    errors.append("FAIL: the per-app retry wait budget must reset for every entry")
+
+compute_wait = retry_by_name["Compute the capped Retry-After wait for this attempt"]
+wait_expr = compute_wait["ansible.builtin.set_fact"]["splunkbase_retry_wait_seconds"]
 throttled = {"status": 429, "retry_after": THROTTLED_SAMPLE["headers"]["Retry-After"]}
-seconds = _pythonize(render(env, wait["seconds"], {
-    "splunkbase_app_detail": throttled,
+wait_context = {
     "splunkbase_api_retry_floor_seconds": floor,
+    "splunkbase_api_retry_max_wait_seconds": wait_cap,
+}
+seconds = _pythonize(render(env, wait_expr, {
+    "splunkbase_app_detail": throttled,
+    **wait_context,
 }))
 if seconds != int(THROTTLED_SAMPLE["headers"]["Retry-After"]):
     errors.append(f"FAIL: the wait must honor the recorded Retry-After delay, got {seconds!r}")
-unheadered = _pythonize(render(env, wait["seconds"], {
+unheadered = _pythonize(render(env, wait_expr, {
     "splunkbase_app_detail": {"status": 429},
-    "splunkbase_api_retry_floor_seconds": floor,
+    **wait_context,
 }))
 if unheadered != floor:
     errors.append(f"FAIL: a 429 without Retry-After must wait the floor, got {unheadered!r}")
+capped = _pythonize(render(env, wait_expr, {
+    "splunkbase_app_detail": {"status": 429, "retry_after": wait_cap * 60},
+    **wait_context,
+}))
+if capped != wait_cap:
+    errors.append(f"FAIL: a Retry-After above the cap must wait only the cap, got {capped!r}")
+
+budget_guard = retry_by_name["Fail the app when the total retry wait would exceed its bound"]
+over_budget = render_when(env, budget_guard, {
+    "splunkbase_app_detail": {"status": 429},
+    "splunkbase_retry_wait_total": total_cap - floor + 1,
+    "splunkbase_retry_wait_seconds": floor,
+    "splunkbase_api_retry_total_cap_seconds": total_cap,
+})
+if over_budget != [True, True]:
+    errors.append(f"FAIL: a wait that would exceed the total budget must fail the app, got {over_budget}")
+within_budget = render_when(env, budget_guard, {
+    "splunkbase_app_detail": {"status": 429},
+    "splunkbase_retry_wait_total": total_cap - 2 * floor,
+    "splunkbase_retry_wait_seconds": floor,
+    "splunkbase_api_retry_total_cap_seconds": total_cap,
+})
+if within_budget != [True, False]:
+    errors.append(f"FAIL: a wait within the total budget must not fail the app, got {within_budget}")
+if render_when(env, budget_guard, {
+    "splunkbase_app_detail": {"status": 200},
+    "splunkbase_retry_wait_total": total_cap,
+    "splunkbase_retry_wait_seconds": floor,
+    "splunkbase_api_retry_total_cap_seconds": total_cap,
+})[0] is not False:
+    errors.append("FAIL: a resolved fetch must never hit the total-budget guard")
+
+accumulate = retry_by_name["Accumulate the total retry wait for this app"]
+total = render_fact(env, accumulate, {
+    "splunkbase_retry_wait_total": floor,
+    "splunkbase_retry_wait_seconds": floor,
+}, "splunkbase_retry_wait_total")
+if total != 2 * floor:
+    errors.append(f"FAIL: each wait must add to the per-app total, got {total!r}")
+
+pause_task = retry_by_name["Honor the Retry-After delay from the rate-limited response"]
+if render_when(env, pause_task, {"splunkbase_app_detail": {"status": 200}}) != [False]:
+    errors.append("FAIL: once the fetch resolves, later retry attempts must not wait again")
+paused = _pythonize(render(env,
+    pause_task["ansible.builtin.pause"]["seconds"],
+    {"splunkbase_retry_wait_seconds": wait_cap}))
+if paused != wait_cap:
+    errors.append(f"FAIL: the pause must wait the capped computed delay, got {paused!r}")
 
 refetch = by_name["Re-fetch the rate-limited app detail"]
 if refetch["ansible.builtin.uri"]["url"] != fetch["url"]:
@@ -207,19 +284,19 @@ if render_when(env, failure_record, {
     errors.append("FAIL: a resolved entry must not also be recorded as unresolved")
 
 compute = by_name["Compute every resolved release's desired version"]
-resolved = _pythonize(render(env, 
+resolved = _pythonize(render(env,
     compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
     {"splunkbase_desired_all": [], "item": {**entry, **fields}},
 ))
 if resolved[0]["desired_version"] != current["release_name"]:
     errors.append("FAIL: an unpinned entry tracks the resolved latest version")
-pinned_out = _pythonize(render(env, 
+pinned_out = _pythonize(render(env,
     compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
     {"splunkbase_desired_all": [], "item": {**pinned, **pinned_fields}},
 ))
 if pinned_out[0]["desired_version"] != pinned["pin_version"]:
     errors.append("FAIL: a pin overrides the resolved version")
-failed = _pythonize(render(env, 
+failed = _pythonize(render(env,
     compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
     {"splunkbase_desired_all": [], "item": dict(entry)},
 ))
@@ -229,7 +306,7 @@ if failed[0]["desired_version"] != "":
 # --- the history catalogue reads v2 release objects --------------------------
 catalog = by_name["Add every listed Splunkbase release to the history catalogue"]
 pairs = _pythonize(render(env, catalog["loop"], {"splunkbase_app_details": [{**entry, **fields}]}))
-candidate = _pythonize(render(env, 
+candidate = _pythonize(render(env,
     catalog["ansible.builtin.set_fact"]["release_history_candidates"],
     {"release_history_candidates": [], "item": pairs[0]},
 ))
@@ -238,11 +315,24 @@ if candidate[0].get("version") != first_release["release_name"]:
     errors.append("FAIL: history candidates must record the v2 release name")
 if candidate[0].get("download_path") != first_release["path"]:
     errors.append("FAIL: history candidates must record the v2 release path")
+if V1_DOWNLOAD_PATH.search(candidate[0].get("download_path", "")):
+    errors.append("FAIL: history downloads must never request the retired v1 download path")
+if not V2_DOWNLOAD_PATH.match(candidate[0].get("download_path", "")):
+    errors.append("FAIL: history downloads must request the documented v2 release download path")
 
 # --- downloads follow the release path the v2 API provides ------------------
 download = by_name["Download drifted entries from Splunkbase"]["ansible.builtin.get_url"]
 if download["url"] != "{{ item.download_path }}":
     errors.append(f"FAIL: latest downloads must follow the release path, got {download['url']!r}")
+for label, resolved_fields in (("latest", fields), ("pinned", pinned_fields)):
+    requested = resolved_fields.get("download_path", "")
+    if V1_DOWNLOAD_PATH.search(requested):
+        errors.append(f"FAIL: the {label} download must never request the retired v1 download path")
+    if not V2_DOWNLOAD_PATH.match(requested):
+        errors.append(
+            f"FAIL: the {label} download must request the documented v2 release download path, "
+            f"got {requested!r}"
+        )
 if download["headers"] != {"Authorization": "Bearer {{ splunkbase_token }}"}:
     errors.append("FAIL: downloads must carry the token as a bearer Authorization header")
 if download.get("follow_redirects") != "all":
