@@ -158,6 +158,9 @@
       channel: latest
       version: "{{ item.item.desired_version | string | trim }}"
       splunkbase_id: "{{ item.item.splunkbase_id | string }}"
+      # The tier is derived from the v2 app detail for every planned entry;
+      # the fallback only guards the tag value against ever being empty.
+      tier: "{{ item.item.tier | default('community', true) | string }}"
 
 - name: Initialize versioned release object plan
   ansible.builtin.set_fact:
