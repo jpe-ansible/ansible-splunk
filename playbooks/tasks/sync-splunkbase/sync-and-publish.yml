@@ -337,21 +337,19 @@
     - splunkbase_sync_release_history | bool
     - splunkbase_manifest_work_required | bool
 
-# Popularity ranking covers every app in the manifest, including preserved
-# entries from a scoped update. Apps without a numeric download_count rank
-# behind every counted app in their tier (effective count -1); ties share a
-# rank, so the rank is the number of same-tier apps with strictly more
-# downloads plus one.
+# Ranking covers every manifest app, including preserved entries.
+# download_count arrives as a string: digit strings count via | int; empty or
+# non-digit values are unknown (effective count -1), ranked behind counted
+# apps. Ties share a rank: one plus the same-tier apps with strictly more.
 - name: Collect manifest apps for popularity ranking
   ansible.builtin.set_fact:
     splunkbase_popularity_apps: >-
       {{ splunkbase_popularity_apps | default([]) + [{
         'app_dir': item,
         'tier': (splunkbase_manifest[item].tier | default(none)),
-        'downloads': ((splunkbase_manifest[item].download_count
-                       if splunkbase_manifest[item].download_count is defined
-                       and splunkbase_manifest[item].download_count is number
-                       else -1))
+        'downloads': ((splunkbase_manifest[item].get('download_count') | int)
+                      if (splunkbase_manifest[item].get('download_count') | string | trim).isdigit()
+                      else -1)
       }] }}
   loop: "{{ splunkbase_manifest | default({}) | list }}"
   loop_control:

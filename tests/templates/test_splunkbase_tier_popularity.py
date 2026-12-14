@@ -25,16 +25,19 @@ def resolve_detail(overrides=None, drops=()):
     })["_resolved_fields"]
 
 
-# --- the tier maps every support shape onto exactly three values ------------
+# --- the tier maps every documented support value onto one of four values ---
 tier_cases = [
     ({"is_splunk_built": True}, (), "splunk"),
+    ({"is_splunk_built": False, "support": "cisco"}, (), "splunk"),
+    ({"is_splunk_built": False, "support": "CISCO"}, (), "splunk"),
     ({"is_splunk_built": False, "support": "splunk"}, (), "splunk"),
     ({"is_splunk_built": False, "support": "SPLUNK"}, (), "splunk"),
     ({"is_splunk_built": False, "support": "developer"}, (), "developer"),
-    ({"is_splunk_built": False, "support": "vendor"}, (), "developer"),
     ({"is_splunk_built": False, "support": "community"}, (), "community"),
+    ({"is_splunk_built": False, "support": "vendor"}, (), "community"),
     ({"is_splunk_built": False, "support": "unsupported"}, (), "community"),
-    ({}, ("support", "is_splunk_built"), "community"),
+    ({"is_splunk_built": False}, ("support",), "unknown"),
+    ({}, ("support", "is_splunk_built"), "unknown"),
 ]
 for overrides, drops, expected in tier_cases:
     tier = resolve_detail(overrides, drops).get("tier")
@@ -109,14 +112,17 @@ if "item.tier | default('community', true)" not in tagging:
     errors.append("FAIL: the tier tag must use the same value expression as the desired tags")
 
 # --- popularity ranks within each tier, 1 = most downloads -----------------
+# download_count is the string the v2 API returns; "many" is a non-digit
+# value that must rank as unknown.
 manifest = {
-    "splunk_top": {"version": "1.0", "filename": "top.tar", "tier": "splunk", "download_count": 500},
-    "splunk_tie": {"version": "1.0", "filename": "tie.tar", "tier": "splunk", "download_count": 500},
-    "splunk_mid": {"version": "1.0", "filename": "mid.tar", "tier": "splunk", "download_count": 100},
-    "dev_top": {"version": "1.0", "filename": "dev.tar", "tier": "developer", "download_count": 300},
-    "dev_low": {"version": "1.0", "filename": "devlow.tar", "tier": "developer", "download_count": 10},
-    "comm_low": {"version": "1.0", "filename": "com.tar", "tier": "community", "download_count": 20},
+    "splunk_top": {"version": "1.0", "filename": "top.tar", "tier": "splunk", "download_count": "500"},
+    "splunk_tie": {"version": "1.0", "filename": "tie.tar", "tier": "splunk", "download_count": "500"},
+    "splunk_mid": {"version": "1.0", "filename": "mid.tar", "tier": "splunk", "download_count": "100"},
+    "dev_top": {"version": "1.0", "filename": "dev.tar", "tier": "developer", "download_count": "300"},
+    "dev_low": {"version": "1.0", "filename": "devlow.tar", "tier": "developer", "download_count": "10"},
+    "comm_low": {"version": "1.0", "filename": "com.tar", "tier": "community", "download_count": "20"},
     "comm_unknown": {"version": "1.0", "filename": "unknown.tar", "tier": "community", "download_count": None},
+    "comm_bad": {"version": "1.0", "filename": "bad.tar", "tier": "community", "download_count": "many"},
     "legacy_entry": {"version": "1.0", "filename": "legacy.tar"},
 }
 collect = by_name["Collect manifest apps for popularity ranking"]
@@ -136,8 +142,9 @@ for key in manifest:
         "item": key,
     }))
 by_dir = {app["app_dir"]: app for app in apps}
-if by_dir["comm_unknown"]["downloads"] != -1 or by_dir["legacy_entry"]["downloads"] != -1:
-    errors.append("FAIL: apps without a numeric download count must rank behind counted apps")
+if (by_dir["comm_unknown"]["downloads"] != -1 or by_dir["legacy_entry"]["downloads"] != -1
+        or by_dir["comm_bad"]["downloads"] != -1):
+    errors.append("FAIL: apps without a counted download count must rank behind counted apps")
 
 rank_expr = rank["ansible.builtin.set_fact"]["splunkbase_manifest"]
 for app in apps:
@@ -149,7 +156,7 @@ for app in apps:
 expected_ranks = {
     "splunk_top": 1, "splunk_tie": 1, "splunk_mid": 3,
     "dev_top": 1, "dev_low": 2,
-    "comm_low": 1, "comm_unknown": 2,
+    "comm_low": 1, "comm_unknown": 2, "comm_bad": 2,
     "legacy_entry": 1,
 }
 for app_dir, expected in expected_ranks.items():
