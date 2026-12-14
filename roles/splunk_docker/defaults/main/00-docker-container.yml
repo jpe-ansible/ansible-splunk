@@ -51,6 +51,11 @@ splunk_docker_alert_ntfy_url: >-
   {{ ('https://ntfy.' ~ lookup('env', 'PROXMOX_SUBDOMAIN') ~ '/keystone')
      if lookup('env', 'PROXMOX_SUBDOMAIN') else '' }}
 
+# Paging alerts (severity >= splunk_docker_alert_page_min_severity) publish to
+# the hub's critical topic, which also posts to the critical-alerts channel.
+# Same hub as splunk_docker_alert_ntfy_url, only the topic differs.
+splunk_docker_alert_ntfy_page_topic: critical
+
 # Splunk General Terms acceptance string for SPLUNK_GENERAL_TERMS env var.
 # Override in staging to point at non-prod terms acceptance strings if Splunk
 # publishes a new SGT version mid-release cycle.

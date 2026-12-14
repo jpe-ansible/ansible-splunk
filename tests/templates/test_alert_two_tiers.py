@@ -7,7 +7,7 @@ The tier is the severity each stanza already declares, never a name list:
 1. Rendering with the switch off is the rollback: every alert keeps its own
    page and no digest stanza is rendered.
 2. Switch on: every stanza with severity >= splunk_docker_alert_page_min_severity
-   keeps the keystone page (action.webhook = 1, priority=high) and its
+   keeps the critical page (action.webhook = 1, priority=high) and its
    suppression period is at least 24 hours -- a critical alert pages at once
    and at most once per condition per day.
 3. Switch on: every formerly-paging stanza whose severity is below the
@@ -36,6 +36,7 @@ ROOT = Path(__file__).parent.parent.parent
 TEMPLATES = ROOT / "roles/splunk_docker/templates"
 DEFAULTS = load_defaults(ROOT)
 NTFY = "https://ntfy.example.test/keystone"
+PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
 PAGE_MIN = DEFAULTS["splunk_docker_alert_page_min_severity"]
 
 STANZA_RE = re.compile(r"^\[(\S+)\]$(.*?)(?=^\[|\Z)", re.M | re.S)
@@ -96,8 +97,8 @@ for name, body in on_stanzas.items():
         errors.append(f"FAIL: [{name}] severity {severity} lost its page action")
         continue
     url = value(body, "action.webhook.param.url") or ""
-    if not (url.startswith(NTFY) and "priority=high" in url):
-        errors.append(f"FAIL: [{name}] no longer pages the keystone topic: {url[:80]}")
+    if not (url.startswith(PAGE) and "priority=high" in url):
+        errors.append(f"FAIL: [{name}] no longer pages the critical topic: {url[:80]}")
     period = seconds(value(body, "alert.suppress.period"))
     if period is None or period < 86400:
         errors.append(

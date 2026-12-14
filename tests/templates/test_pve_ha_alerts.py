@@ -12,6 +12,7 @@ ROOT = Path(__file__).parent.parent.parent
 DEFAULTS = load_defaults(ROOT)
 TEMPLATES = ROOT / "roles/splunk_docker/templates"
 NTFY = "https://ntfy.example.test/keystone"
+PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
 
 render_values = dict(DEFAULTS)
 render_values["splunk_docker_alert_ntfy_url"] = NTFY
@@ -50,7 +51,7 @@ def check_alert(name, window_minutes, suppress_minutes):
                 f"FAIL: [{name}] {key} expected {expected_value!r}, got {value(body, key)!r}"
             )
     url = value(body, "action.webhook.param.url")
-    if not url or not url.startswith(NTFY + "?priority=high&tpl=yes"):
+    if not url or not url.startswith(PAGE + "?priority=high&tpl=yes"):
         issues.append(f"FAIL: [{name}] has no rendered alert hub destination: {url!r}")
     search = value(body, "search") or ""
     if "{{" in search or "{%" in search:

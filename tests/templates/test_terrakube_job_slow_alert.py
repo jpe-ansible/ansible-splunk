@@ -12,6 +12,7 @@ ROOT = Path(__file__).parent.parent.parent
 DEFAULTS = load_defaults(ROOT)
 TEMPLATES = ROOT / "roles/splunk_docker/templates"
 NTFY = "https://ntfy.example.test/keystone"
+PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
 
 render_values = {**DEFAULTS, "splunk_docker_alert_ntfy_url": NTFY}
 rendered = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(**render_values)
@@ -40,7 +41,7 @@ else:
     for key, expected_value in expected.items():
         if value(key) != expected_value:
             errors.append(f"FAIL: {key} expected {expected_value!r}, got {value(key)!r}")
-    if not (value("action.webhook.param.url") or "").startswith(NTFY):
+    if not (value("action.webhook.param.url") or "").startswith(PAGE):
         errors.append("FAIL: critical alert must deliver to the alert hub webhook")
     search = value("search") or ""
     for fragment in (
