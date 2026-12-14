@@ -97,6 +97,13 @@ if fields.get("download_path") != current["path"]:
 for field in ("support", "is_splunk_built", "download_count", "rating"):
     if fields.get(field) != DETAIL_SAMPLE[field]:
         errors.append(f"FAIL: the {field} metadata must be recorded from the v2 detail")
+if "archive_status" not in fields or fields["archive_status"] is not None:
+    errors.append("FAIL: an archive_status the detail lacks must be recorded as null, not omitted")
+if fields.get("tier") != "developer":
+    errors.append(
+        f"FAIL: support={DETAIL_SAMPLE['support']!r} with is_splunk_built="
+        f"{DETAIL_SAMPLE['is_splunk_built']!r} must derive the developer tier, got {fields.get('tier')!r}"
+    )
 if "releases" not in fields:
     errors.append("FAIL: the visible release list must be carried for the history catalogue")
 
@@ -200,14 +207,19 @@ with_meta = _pythonize(render(env, manifest_expr, {
     "splunkbase_manifest": {},
     "item": {**entry, **fields, "desired_version": current["release_name"]},
 }))
-expected_keys = {"version", "filename", "support", "is_splunk_built", "download_count", "rating"}
+expected_keys = {"version", "filename", "support", "is_splunk_built", "download_count",
+                 "rating", "archive_status", "tier"}
 if set(with_meta[entry["app_dir"]]) != expected_keys:
     errors.append(
-        f"FAIL: a resolved entry publishes version, filename, and the four metadata fields, "
+        f"FAIL: a resolved entry publishes version, filename, the tier, and the metadata fields, "
         f"got {sorted(with_meta[entry['app_dir']])}"
     )
 if with_meta[entry["app_dir"]]["download_count"] != DETAIL_SAMPLE["download_count"]:
     errors.append("FAIL: the manifest must carry the v2 download count unchanged")
+if with_meta[entry["app_dir"]]["archive_status"] is not None:
+    errors.append("FAIL: the manifest must carry a missing archive_status as null")
+if with_meta[entry["app_dir"]]["tier"] != "developer":
+    errors.append("FAIL: the manifest must carry the derived support tier")
 bare = _pythonize(render(env, manifest_expr, {
     "splunkbase_manifest": {},
     "item": {"app_dir": "manual_app", "desired_version": "1.0", "filename": "manual.tar"},

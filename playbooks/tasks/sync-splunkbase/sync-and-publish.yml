@@ -81,7 +81,8 @@
       - "{{ {'TagSet': [
              {'Key': 'channel', 'Value': 'latest'},
              {'Key': 'version', 'Value': item.desired_version | string | trim},
-             {'Key': 'splunkbase_id', 'Value': item.splunkbase_id | string}]} | to_json }}"
+             {'Key': 'splunkbase_id', 'Value': item.splunkbase_id | string},
+             {'Key': 'tier', 'Value': item.tier | default('community', true) | string}]} | to_json }}"
   environment: "{{ s3_env }}"
   loop: "{{ splunkbase_plan }}"
   loop_control:
@@ -224,12 +225,13 @@
       {{ splunkbase_manifest | default({}) | combine({
         item.app_dir: (
           {'version': item.desired_version, 'filename': item.filename}
-          | combine({} if item.support is not defined else {'support': item.support})
-          | combine({} if item.is_splunk_built is not defined
-                    else {'is_splunk_built': item.is_splunk_built})
-          | combine({} if item.download_count is not defined
-                    else {'download_count': item.download_count})
-          | combine({} if item.rating is not defined else {'rating': item.rating})
+          | combine({} if item.tier is not defined
+                    else {'tier': item.tier,
+                          'support': item.support | default(none),
+                          'is_splunk_built': item.is_splunk_built | default(none),
+                          'download_count': item.download_count | default(none),
+                          'rating': item.rating | default(none),
+                          'archive_status': item.archive_status | default(none)})
         )
       }) }}
   loop: "{{ splunkbase_manifest_ready | default([]) }}"
@@ -334,6 +336,43 @@
   when:
     - splunkbase_sync_release_history | bool
     - splunkbase_manifest_work_required | bool
+
+# Ranking covers every manifest app, including preserved entries.
+# download_count arrives as a string: digit strings count via | int; empty or
+# non-digit values are unknown (effective count -1), ranked behind counted
+# apps. Ties share a rank: one plus the same-tier apps with strictly more.
+- name: Collect manifest apps for popularity ranking
+  ansible.builtin.set_fact:
+    splunkbase_popularity_apps: >-
+      {{ splunkbase_popularity_apps | default([]) + [{
+        'app_dir': item,
+        'tier': (splunkbase_manifest[item].tier | default(none)),
+        'downloads': ((splunkbase_manifest[item].get('download_count') | int)
+                      if (splunkbase_manifest[item].get('download_count') | string | trim).isdigit()
+                      else -1)
+      }] }}
+  loop: "{{ splunkbase_manifest | default({}) | list }}"
+  loop_control:
+    label: "{{ item }}"
+  when: splunkbase_manifest_work_required | bool
+  changed_when: false
+
+- name: Record popularity rank in the manifest (1 = most downloads within its tier)
+  ansible.builtin.set_fact:
+    splunkbase_manifest: >-
+      {{ splunkbase_manifest | combine({item.app_dir:
+        (splunkbase_manifest[item.app_dir] | combine({
+          'popularity_rank': 1 + (splunkbase_popularity_apps
+            | selectattr('tier', 'equalto', item.tier)
+            | selectattr('downloads', 'gt', item.downloads)
+            | list | length)
+        }))
+      }) }}
+  loop: "{{ splunkbase_popularity_apps | default([]) }}"
+  loop_control:
+    label: "{{ item.app_dir }}"
+  when: splunkbase_manifest_work_required | bool
+  changed_when: false
 
 - name: Initialize published manifest comparison
   ansible.builtin.set_fact:
