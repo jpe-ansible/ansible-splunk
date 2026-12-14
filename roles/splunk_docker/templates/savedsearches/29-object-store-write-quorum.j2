@@ -1,0 +1,30 @@
+{# The object store (RustFS) refuses writes when it loses quorum: every
+   refused write logs "write quorum unavailable" to the OS syslog index.
+   More than splunk_docker_object_store_quorum_min_events of those lines in
+   the lookback window means the store is failing writes -- the state an
+   infrastructure run that publishes to it walks into. Severity 5: the store
+   refusing writes blocks every infrastructure run, so this pages instead of
+   waiting for [alert_digest_12h]. The trailing `| where count > N` is
+   load-bearing: a bare `| stats count` emits one row even when nothing
+   matched, and the alert triggers on result rows (see the
+   mac_windowserver_sustained_cpu comment in 13-mac-health.j2). #}
+{% set object_store_write_quorum_min_events = splunk_docker_object_store_quorum_min_events | default(20) | int %}
+{% set object_store_write_quorum_lookback_minutes = splunk_docker_object_store_quorum_lookback_minutes | default(15) | int %}
+[Object store write quorum lost]
+{{ alert_delivery('Object store write quorum lost', 5) -}}
+description = Pages when the object store logs more than {{ object_store_write_quorum_min_events }} write quorum failures in the last {{ object_store_write_quorum_lookback_minutes }} minutes: the store is refusing writes, which blocks every infrastructure run that publishes to it.
+search = index=os sourcetype=syslog "write quorum unavailable" | stats count | where count > {{ object_store_write_quorum_min_events }}
+dispatch.earliest_time = -{{ object_store_write_quorum_lookback_minutes }}m
+dispatch.latest_time = now
+cron_schedule = 7-59/15 * * * *
+enableSched = 1
+is_visible = 1
+disabled = 0
+alert.severity = 5
+alert.suppress = 1
+alert.suppress.period = {{ alert_page_suppress_period(5, '1h') }}
+alert.digest_mode = 0
+alert.track = 1
+counttype = number of events
+relation = greater than
+quantity = 0

@@ -39,7 +39,9 @@ NTFY = "https://ntfy.example.test/keystone"
 PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
 PAGE_MIN = DEFAULTS["splunk_docker_alert_page_min_severity"]
 
-STANZA_RE = re.compile(r"^\[(\S+)\]$(.*?)(?=^\[|\Z)", re.M | re.S)
+# Stanza names may carry spaces ([Object store write quorum lost]), so the
+# header is any text up to the closing bracket on one line, not just \S+.
+STANZA_RE = re.compile(r"^\[([^\]\n]+)\]$(.*?)(?=^\[|\Z)", re.M | re.S)
 BASE = {**DEFAULTS, "splunk_docker_alert_ntfy_url": NTFY}
 
 
