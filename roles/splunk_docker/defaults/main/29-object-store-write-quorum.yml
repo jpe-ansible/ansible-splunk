@@ -1,5 +1,9 @@
 ---
-# Count refused object-store writes over the lookback window. More than this
-# many "write quorum unavailable" lines means infrastructure writes will fail.
+# Object-store write quorum alert. The object store logs "write quorum
+# unavailable" to the OS syslog index for every write it refuses because it
+# lost quorum; more than splunk_docker_object_store_quorum_min_events of those
+# lines inside the lookback window means the store is failing writes, which is
+# what an infrastructure run that publishes to it will hit.
 splunk_docker_object_store_quorum_min_events: 20
+# Window the failure count is taken over.
 splunk_docker_object_store_quorum_lookback_minutes: 15
