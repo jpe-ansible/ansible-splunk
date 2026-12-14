@@ -106,7 +106,20 @@ See [`roles/splunk_docker/files/README.md`](roles/splunk_docker/files/README.md)
 | `sync-splunkbase.yml` | Mirrors current Splunkbase packages, and optionally their release history, to object storage; publishes the manifest |
 
 `sync-splunkbase.yml` keeps the current Splunkbase package at its version-free
-key for the air-gapped host. The historical release backfill is off by default.
+key for the air-gapped host. Resolution and login use the versioned Splunkbase
+API, v2 (`https://api.splunkbase.splunk.com/api/v2`, override with
+`splunkbase_api_url`); downloads follow each release's own path, which
+redirects to the file. v2 app reads are rate limited per client address
+(about 300/minute and 10,000/day); a 429 response is retried after the
+`Retry-After` delay the API reports, at most `splunkbase_api_max_retries`
+times (each wait floored at `splunkbase_api_retry_floor_seconds`), so the
+sync never loops without a cap. A pin that matches no visible release is
+reported and skipped. Each Splunkbase manifest entry also records the app
+metadata the v2 detail provides as optional fields — `support` (who supports
+the app), `is_splunk_built`, `download_count`, and `rating` (`{count,
+average}`) — omitted when the API response lacks them, so manifest consumers
+can sort by vendor, popularity, or rating.
+The historical release backfill is off by default.
 Enable it with `splunkbase_sync_release_history: true` only once the object
 store has room; it stores each available Splunkbase release and each GitHub
 release asset at `<app_dir>/<version-or-tag>/<filename>`, skipping keys that

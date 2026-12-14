@@ -29,9 +29,14 @@ PROBES = {
         "Query object-storage bucket versioning",
     ],
     "playbooks/tasks/sync-splunkbase/resolve-and-sync.yml": [
-        "Resolve latest release per Splunkbase entry",
         "Query current object-storage version tag for each entry",
         "Check whether each versioned release object already exists",
+    ],
+    "playbooks/tasks/sync-splunkbase/resolve-app-detail.yml": [
+        "Fetch the Splunkbase app detail (v2)",
+    ],
+    "playbooks/tasks/sync-splunkbase/resolve-app-detail-retry.yml": [
+        "Re-fetch the rate-limited app detail",
     ],
     "playbooks/tasks/sync-splunkbase/sync-and-publish.yml": [
         "Query versioned object keys for every mirrored app",

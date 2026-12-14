@@ -1,0 +1,42 @@
+---
+# One bounded retry of a rate-limited (HTTP 429) v2 app-detail fetch.
+#
+# Included by resolve-app-detail.yml in a range(0, splunkbase_api_max_retries)
+# loop: that loop is the hard cap — the sync never retries without a bound.
+# `when` on a looped include is evaluated once up front, so the stop-when-
+# resolved decision lives on the tasks below, which are re-evaluated on every
+# attempt: once the last fetch no longer reports 429, the remaining attempts
+# no-op. Each attempt waits the Retry-After delay the API reported, floored
+# at splunkbase_api_retry_floor_seconds so a missing header still backs off.
+# The re-fetch registers into a scratch var and carries it forward via
+# set_fact — registers inside a looped include are aggregated per loop item
+# (ansible-core), which would mangle the result for the record tasks.
+- name: Honor the Retry-After delay from the rate-limited response
+  ansible.builtin.pause:
+    seconds: "{{ [splunkbase_app_detail.retry_after | default(0) | int,
+                  splunkbase_api_retry_floor_seconds | default(30) | int] | max }}"
+  when: (splunkbase_app_detail.status | default(0)) == 429
+  changed_when: false
+
+- name: Re-fetch the rate-limited app detail
+  ansible.builtin.uri:
+    url: "{{ splunkbase_api }}/apps/{{ splunkbase_entry.splunkbase_id }}/"
+    method: GET
+    return_content: true
+    status_code: [200, 429]
+    timeout: 30
+  check_mode: false
+  register: _splunkbase_refetch_result
+  changed_when: false
+  # Same fail-soft registration as the initial fetch: whatever the retry
+  # returns, the caller records and reports it instead of aborting the loop.
+  failed_when: false
+  when: (splunkbase_app_detail.status | default(0)) == 429
+
+- name: Carry the re-fetched app detail forward
+  ansible.builtin.set_fact:
+    splunkbase_app_detail: "{{ _splunkbase_refetch_result }}"
+  # A skipped re-fetch registers a skipped result; carrying it would clobber
+  # the resolved detail. Only an actual re-fetch replaces the carried value.
+  when: not (_splunkbase_refetch_result.skipped | default(false))
+  changed_when: false

@@ -1,13 +1,19 @@
 ---
 # Splunkbase/GitHub release sync — mirrors latest stable packages, optional release history, and manifest
 #
-# Splunkbase entries resolve the latest release from the public API and keep the
-# version-free object key consumed by the air-gapped Splunk VM. When enabled,
-# every downloadable Splunkbase release and matching GitHub release asset is
-# also stored at app_dir/version/filename. `manifest.json` retains the app_dir
-# -> {version, filename} mapping and lists sorted versioned releases per app.
+# Splunkbase entries resolve the latest release from the versioned public API
+# (v2, https://api.splunkbase.splunk.com/api/v2) and keep the version-free
+# object key consumed by the air-gapped Splunk VM. Downloads use each v2
+# release's own path, which redirects to the file. When enabled, every
+# downloadable Splunkbase release and matching GitHub release asset is also
+# stored at app_dir/version/filename. `manifest.json` retains the app_dir ->
+# {version, filename} mapping plus the app metadata the v2 detail provides
+# (support, is_splunk_built, download_count, rating), and lists sorted
+# versioned releases per app.
 #
-# `pin_version` on an entry overrides resolution (hold back a bad release).
+# `pin_version` on an entry overrides resolution (hold back a bad release); a
+# pin must match a visible release, otherwise the entry is reported and
+# skipped.
 #
 # Idempotent: skips download when the bucket `version` tag already matches the
 # resolved latest. Fail-soft: if Splunkbase is unreachable, the whole resolve/sync
@@ -15,8 +21,13 @@
 # deploy can still proceed. This playbook also runs as an in-flow pre-play of
 # site.yml; it stays usable standalone for manual/scheduled syncs.
 #
+# Rate limits: v2 app reads are limited per client address (~300/minute,
+# ~10,000/day). A 429 response is retried after the Retry-After delay the API
+# reports, at most splunkbase_api_max_retries times (floored at
+# splunkbase_api_retry_floor_seconds) — never an unbounded loop.
+#
 # Credentials (environment):
-#   SPLUNKBASE_USERNAME      / SPLUNKBASE_PASSWORD          — Splunkbase account (download only)
+#   SPLUNKBASE_USERNAME      / SPLUNKBASE_PASSWORD          — Splunk.com account (login returns the bearer token; download only)
 #   OBJECT_STORAGE_ROOT_USER / OBJECT_STORAGE_ROOT_PASSWORD — object-storage bucket write auth
 #
 # Usage:
@@ -38,8 +49,15 @@
   # Splunkbase itself is unreachable.
   tags: [splunkbase]
   vars:
-    splunkbase_api: "{{ splunkbase_api_url | default('https://splunkbase.splunk.com') }}"
+    # Versioned Splunkbase API root; all reads and the authenticate call hang
+    # off it. Override splunkbase_api_url to pin or redirect the API.
+    splunkbase_api: "{{ splunkbase_api_url | default('https://api.splunkbase.splunk.com/api/v2') }}"
     splunkbase_sync_tmpdir: /tmp/splunkbase-sync
+    # Splunkbase v2 app reads are rate limited per client address (~300/min,
+    # ~10,000/day). A 429 is retried after the Retry-After delay the API
+    # reports (at least this floor), at most this many times.
+    splunkbase_api_max_retries: 3
+    splunkbase_api_retry_floor_seconds: 30
     # The backfill uploads every historical release, so enable it only after the object store has room for it.
     splunkbase_sync_release_history: false
     object_storage_bucket: splunk-addons
