@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.141.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.140.0...v0.141.0) (2026-12-14)
+
+
+### Features
+
+* **alerts:** page when a Terrakube job stays pending or running for 5 minutes ([#1039](https://github.com/jpe-ansible/ansible-splunk/issues/1039)) ([a051746](https://github.com/jpe-ansible/ansible-splunk/commit/a05174698b97f9798bae8eeab1618cafb2c1e43e))
+
 ## [0.140.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.139.0...v0.140.0) (2026-12-14)
 
 
