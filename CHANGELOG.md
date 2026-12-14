@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.140.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.139.0...v0.140.0) (2026-12-14)
+
+
+### Features
+
+* **sync:** record Splunkbase support tier and popularity in the mirror manifest ([#1037](https://github.com/jpe-ansible/ansible-splunk/issues/1037)) ([76e31e5](https://github.com/jpe-ansible/ansible-splunk/commit/76e31e551207647fb4d4b71b784258fc9f87daf1))
+
 ## [0.139.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.138.3...v0.139.0) (2026-12-14)
 
 
