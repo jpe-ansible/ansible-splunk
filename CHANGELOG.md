@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.142.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.141.0...v0.142.0) (2026-12-14)
+
+
+### Features
+
+* **alerting:** page severity-5 alerts to the hub critical topic ([#1041](https://github.com/jpe-ansible/ansible-splunk/issues/1041)) ([8e571e8](https://github.com/jpe-ansible/ansible-splunk/commit/8e571e8d9dede0898fa7935a9126cd9d32cbb3dd))
+
 ## [0.141.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.140.0...v0.141.0) (2026-12-14)
 
 
