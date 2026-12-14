@@ -118,11 +118,12 @@ by `splunkbase_api_retry_total_cap_seconds`), so the sync never loops or
 waits without a cap. A pin that matches no visible release is
 reported and skipped. Each Splunkbase manifest entry also records the app
 metadata the v2 detail provides: a `tier` derived beside the raw fields —
-`splunk` (Splunk-built, or support `cisco` or `splunk`), `developer`
-(support `developer`), `community` (`community` and any other value), or
-`unknown` (support absent) — plus the raw `support`, `is_splunk_built`,
-`download_count`, `rating` (`{count, average}`), and `archive_status`
-fields. A field the API response lacks is recorded as null, so the sync
+`splunk` (Splunk-built, or support `cisco`, `premium`, or `splunk`),
+`developer` (support `developer`), `community` (support `community`,
+`not_supported`, or any other value), or `unknown` (support absent) — plus
+the raw `support`, `is_splunk_built`, `download_count`, `rating`
+(`{count, average}`), and `archive_status` fields. A field the API response
+lacks is recorded as null, so the sync
 never fails on metadata. Each entry also carries a `popularity_rank`: its
 download position within its own tier (1 = most downloads in the tier; ties
 share a rank; apps whose download count is missing or not a digit string

@@ -6,9 +6,10 @@
 # release list, and the app metadata recorded in the manifest (support,
 # is_splunk_built, download_count, rating, archive_status). A support tier is
 # derived beside the raw fields, mapping every documented support value:
-# `splunk` when the app is Splunk-built or its support is `cisco` or `splunk`,
-# `developer` when its support is `developer`, `community` for `community` and
-# any other value, `unknown` when the response lacks support. A metadata field
+# `splunk` when the app is Splunk-built or its support is `cisco`, `premium`,
+# or `splunk`, `developer` when its support is `developer`, `community` for
+# `community`, `not_supported`, and any other value, `unknown` when the
+# response lacks support. A metadata field
 # the response lacks is recorded as null — the sync never fails on metadata.
 #
 # App reads are rate limited per client address (~300/minute, ~10,000/day):
@@ -91,9 +92,11 @@
                  'archive_status': _detail.archive_status | default(none),
                  'tier': (
                    'splunk' if (_detail.is_splunk_built | default(false))
-                              or ((_detail.support | default('', true) | lower) in ['cisco', 'splunk'])
+                              or ((_detail.support | default('', true) | lower) in ['cisco', 'premium', 'splunk'])
                    else 'developer'
                    if (_detail.support | default('', true) | lower) == 'developer'
+                   else 'community'
+                   if (_detail.support | default('', true) | lower) in ['community', 'not_supported']
                    else 'unknown'
                    if (_detail.support | default('', true) | lower | length) == 0
                    else 'community')}) }}
