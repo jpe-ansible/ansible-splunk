@@ -2,14 +2,12 @@
 name: CI Fix (OpenHands)
 
 # Thin caller for JacobPEvans/.github-ai. A failed CI Gate on a pull request
-# branch starts cc-ci-fix. The label openhands:fix, or Run workflow with a pull
-# request number, starts openhands-pr-fix on that pull request.
+# branch starts cc-ci-fix. Run workflow with a pull request number starts
+# openhands-pr-fix on that pull request.
 on:
   workflow_run:
     workflows: ["CI Gate"] # the required merge gate (lint + Molecule Test)
     types: [completed]
-  pull_request_target:
-    types: [labeled]
   workflow_dispatch:
     inputs:
       pr:
@@ -48,17 +46,13 @@ jobs:
       ci_structure: "CI Gate aggregates required checks: lint/validation and Molecule Test integration tests."
 
   pr-fix:
-    # The label path runs only for a branch of this repository; the workflow itself never checks out code before its own checks.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request_target' && github.event.label.name == 'openhands:fix' &&
-      github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
     uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
     secrets: inherit
     with:
-      pr: ${{ github.event.pull_request.number || fromJSON(inputs.pr || '0') }}
+      pr: ${{ fromJSON(inputs.pr || '0') }}
       manual: true
       time_limit_minutes: ${{ fromJSON(inputs.time_limit_minutes || '0') }}
       model: ${{ inputs.model || 'review-local' }}
