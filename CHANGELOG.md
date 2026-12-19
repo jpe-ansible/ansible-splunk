@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.143.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.143.0...v0.143.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ci:** drop the label trigger the event policy blocks ([#1046](https://github.com/jpe-ansible/ansible-splunk/issues/1046)) ([1f567b0](https://github.com/jpe-ansible/ansible-splunk/commit/1f567b088f9f7fb70c71725e74e60c7b9f4b5214))
+
 ## [0.143.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.142.1...v0.143.0) (2026-12-19)
 
 
