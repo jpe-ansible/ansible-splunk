@@ -1,6 +1,15 @@
 ---
 # Indexes to create
 splunk_docker_indexes_core:
+  # agent_evals: per-eval-case results from the nightly eval run (agent, model,
+  # case id, pass, latency, run id, mode) — one HEC event per case from a
+  # scheduled nightly job, a few hundred events a day, searched by a daily
+  # report. Low volume; keeps the shared default size and retention, like the
+  # ansible/semaphore entries. Its HEC token is derived per index like every
+  # other entry here, so no secret has to be provisioned for the sender.
+  - name: agent_evals
+    max_size_mb: "{{ splunk_docker_index_default_max_size_mb }}"
+    frozen_time_secs: "{{ splunk_docker_index_default_frozen_time_secs }}"
   # agentgateway: one index per AI Docker service/vendor, not a shared
   # catch-all — each of the 7 below carries genuinely different data from a
   # different product, the same reasoning as one object-storage bucket per
