@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.143.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.142.1...v0.143.0) (2026-12-19)
+
+
+### Features
+
+* **agent:** opencode-qwen run j-4ebbc35a4aa864b2 ([0b77e14](https://github.com/jpe-ansible/ansible-splunk/commit/0b77e14d3ae30e2356fa13b94685c763ba011d95))
+* **indexes:** add agent_evals index ([#1047](https://github.com/jpe-ansible/ansible-splunk/issues/1047)) ([0b77e14](https://github.com/jpe-ansible/ansible-splunk/commit/0b77e14d3ae30e2356fa13b94685c763ba011d95))
+
 ## [0.142.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.142.0...v0.142.1) (2026-12-19)
 
 
