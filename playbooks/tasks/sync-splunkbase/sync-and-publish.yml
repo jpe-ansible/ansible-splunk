@@ -309,7 +309,7 @@
         'releases': (
           (item.stdout | default('[]', true) | from_json | default([], true)
            | select('match', history_object_pattern)
-           | map('regex_replace', history_version_pattern, '\\1')
+           | map('regex_replace', history_version_pattern, '\1')
            | unique | sort | list)
         )
       }] }}

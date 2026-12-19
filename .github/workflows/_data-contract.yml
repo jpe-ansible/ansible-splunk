@@ -100,6 +100,11 @@ jobs:
           python3 tests/verify_volume_capacity/test_overcommit.py
           python3 tests/verify_volume_capacity/test_mount_resolution.py
 
+      - name: Verify the Jinja backslash escapes
+        run: |
+          uv pip install --system -r tests/templates/requirements.txt
+          python3 tests/test_jinja_backslash_escapes.py
+
       - name: Run run-ansible shim contract tests
         run: |
           python3 -m unittest discover -s tests/run_ansible -v
