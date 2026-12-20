@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.144.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.143.2...v0.144.0) (2026-12-20)
+
+
+### Features
+
+* **splunk_docker:** enable the agent-eval report and its index ([#1053](https://github.com/jpe-ansible/ansible-splunk/issues/1053)) ([9387d31](https://github.com/jpe-ansible/ansible-splunk/commit/9387d311f457e694e0d16ac5294b8813d04bff83))
+
 ## [0.143.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.143.1...v0.143.2) (2026-12-19)
 
 
