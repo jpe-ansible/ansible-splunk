@@ -31,6 +31,10 @@
     - always
 
   roles:
+    - role: dryvist.homelab.apt_cache_client
+      tags:
+        - apt_proxy
+        - apt_cache_client
     - role: splunk_host_guard
 
 # Configure NTP time synchronization BEFORE deploying Splunk. Splunk's
