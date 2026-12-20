@@ -10,10 +10,11 @@ renders a same-app local/savedsearches.conf that switches the [default]
 delivery to the hub webhook and, for the app's own scheduled reports (the
 stanzas whose body sets action.zammad = 0), turns the inherited webhook back
 off -- a report with no alert condition would otherwise post to the hub on
-every scheduled run. The report list is parsed from the INSTALLED file at
-converge time, so this test runs the same parse over a fixture that copies
-the app's file shape. It also pins the wiring: the include lives in
-tasks/main.yml directly after the "Install apps and add-ons" include (which
+every scheduled run. The agent-evals report is excluded from that list and
+gets its own YouTrack webhook override. The report list is parsed from the
+installed file at converge time, so this test runs the same parse over a
+fixture that copies the app's file shape. It also pins the wiring: the include
+lives in tasks/main.yml directly after the "Install apps and add-ons" include (which
 deletes the whole app directory on every version upgrade, wiping an overlay
 rendered earlier), and the slurp and render tasks live in the included
 tasks/homelab_alerts_delivery.yml with the deployment contract below.
@@ -37,13 +38,18 @@ MAIN_TASKS = ROOT / "roles/splunk_docker/tasks/main.yml"
 DELIVERY_TASKS = ROOT / "roles/splunk_docker/tasks/homelab_alerts_delivery.yml"
 DELIVERY_INCLUDE = "Deliver splunk-homelab-alerts detectors through the hub webhook"
 TEMPLATE_FILE = "homelab_alerts_app_delivery.conf.j2"
+MACRO_TEMPLATE_FILE = "homelab_alerts_app_macros.conf.j2"
 OVERLAY_DEST_SUFFIX = "apps/splunk-homelab-alerts/local/savedsearches.conf"
+MACRO_DEST_SUFFIX = "apps/splunk-homelab-alerts/local/macros.conf"
 NTFY = "https://ntfy.example.test/keystone"
+WEB_BASE = "https://splunk.example.test"
 
 # The overlay parses the installed app config with Ansible's regex filters;
 # register Python-re equivalents so the bare-Jinja test environment renders
 # the template with the same expressions Ansible will run.
 env = ansible_env(TEMPLATES)
+env.filters["comment"] = lambda text: f"# {text}"
+env.filters["regex_escape"] = re.escape
 env.filters["regex_findall"] = lambda value, pattern: re.findall(pattern, value)
 env.filters["regex_search"] = lambda value, pattern: re.search(pattern, value)
 
@@ -51,8 +57,8 @@ DEFAULTS = load_defaults(ROOT)
 QUERY = DEFAULTS["splunk_docker_alert_ntfy_query"]
 
 # Shaped like the app's default/savedsearches.conf: a [default] stanza
-# enabling Zammad for everything, one detector inheriting it, and one
-# scheduled report opting out with an explicit action.zammad = 0.
+# enabling Zammad for everything, one detector inheriting it, and two
+# scheduled reports opting out with explicit action.zammad = 0.
 FIXTURE_APP_CONF = (
     "# Delivery defaults for every saved search in THIS app.\n"
     "#\n"
@@ -71,6 +77,11 @@ FIXTURE_APP_CONF = (
     "action.zammad = 0\n"
     "cron_schedule = 5 * * * *\n"
     "disabled = 0\n"
+    "\n"
+    "[agent_evals_daily_report]\n"
+    "action.webhook = 0\n"
+    "action.webhook.param.url =\n"
+    "action.zammad = 0\n"
 )
 
 errors = []
@@ -119,6 +130,66 @@ elif value(report_body, "action.webhook") != "0":
     errors.append(f"FAIL: the report must disable the webhook (got {value(report_body, 'action.webhook')!r})")
 if stanza_body(rendered, "HomelabAlert - hermes errors") is not None:
     errors.append("FAIL: a detector without action.zammad = 0 got a per-stanza overlay entry")
+
+# The app-owned agent-evals search has a packaged no-webhook default. Its
+# same-app local stanza enables exactly one webhook and derives the youtrack
+# topic URL from the same variables as the deployment alert URL.
+agent_body = stanza_body(rendered, "agent_evals_daily_report")
+youtrack_query = QUERY.replace("priority=high", "priority=default").rsplit("&m=", 1)[0]
+expected_youtrack_url = NTFY.rsplit("/", 1)[0] + "/youtrack" + youtrack_query + "&m=%7B%7B.result.message%7D%7D"
+if agent_body is None:
+    errors.append("FAIL: [agent_evals_daily_report] local override did not render")
+else:
+    if value(agent_body, "action.webhook") != "1":
+        errors.append("FAIL: [agent_evals_daily_report] local override does not enable the webhook")
+    if value(agent_body, "action.webhook.param.url") != expected_youtrack_url:
+        errors.append(
+            "FAIL: [agent_evals_daily_report] local URL is not derived from the hub variables "
+            f"(got {value(agent_body, 'action.webhook.param.url')!r})"
+        )
+    if len(re.findall(r"^action\.webhook(?:\.param\.url)? =", agent_body, re.M)) != 2:
+        errors.append("FAIL: [agent_evals_daily_report] has duplicate or incomplete webhook keys")
+    if len(re.findall(r"^\[agent_evals_daily_report\]$", rendered, re.M)) != 1:
+        errors.append("FAIL: [agent_evals_daily_report] local stanza is emitted more than once")
+
+macro_rendered = env.get_template(MACRO_TEMPLATE_FILE).render(splunk_docker_web_base_url=WEB_BASE)
+macro_body = stanza_body(macro_rendered, "agent_evals_web_base")
+if macro_body is None:
+    errors.append("FAIL: [agent_evals_web_base] local macro override did not render")
+elif value(macro_body, "definition") != f'"{WEB_BASE}"':
+    errors.append("FAIL: [agent_evals_web_base] definition is not the supplied Splunk Web base URL")
+
+# Hostnames are supplied as variables. Template/default sources must not carry
+# this fixture or another concrete Splunk hostname.
+defaults_source = (ROOT / "roles/splunk_docker/defaults/main/00-docker-container.yml").read_text()
+delivery_source = (TEMPLATES / TEMPLATE_FILE).read_text()
+macro_source = (TEMPLATES / MACRO_TEMPLATE_FILE).read_text()
+if "PROXMOX_SUBDOMAIN" not in defaults_source or "splunk_docker_web_base_url" not in defaults_source:
+    errors.append("FAIL: Splunk Web base URL is not derived from PROXMOX_SUBDOMAIN")
+for source_name, source in (("delivery", delivery_source), ("macro", macro_source), ("defaults", defaults_source)):
+    if WEB_BASE in source or NTFY in source:
+        errors.append(f"FAIL: {source_name} source contains a concrete hostname/URL literal")
+literal_hosts = re.findall(
+    r"https?://(?:[a-z0-9-]+\.)+[a-z0-9-]+",
+    "\n".join((delivery_source, macro_source, defaults_source)),
+    re.IGNORECASE,
+)
+if literal_hosts:
+    errors.append(f"FAIL: app override sources contain hostname literals: {literal_hosts!r}")
+if "splunk_docker_web_base_url" not in macro_source:
+    errors.append("FAIL: macros.conf template does not use splunk_docker_web_base_url")
+
+actions = env.get_template("alert_actions.conf.j2").render(
+    ansible_managed="test",
+    splunk_docker_alert_ntfy_url=NTFY,
+    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
+    splunk_docker_alert_slack_webhook=None,
+)
+youtrack_allowlist = re.search(r"^allowlist\.ntfy_youtrack = (.*)$", actions, re.M)
+if youtrack_allowlist is None:
+    errors.append("FAIL: alert_actions.conf lost allowlist.ntfy_youtrack")
+elif not re.match(youtrack_allowlist.group(1), expected_youtrack_url):
+    errors.append("FAIL: allowlist.ntfy_youtrack does not admit the rendered agent-evals URL")
 
 # The hub fanout replaces Zammad entirely: no direct-Zammad URL key, and no
 # token anywhere in the rendered file.
@@ -178,6 +249,25 @@ if "Restart Splunk container" not in (overlay or {}).get("notify", []):
 if "alerting" not in (overlay or {}).get("tags", []):
     errors.append("FAIL: the overlay task is not tagged alerting")
 
+macro_overlay = by_name.get("Render the splunk-homelab-alerts agent-evals macro override")
+macro_task = (macro_overlay or {}).get("ansible.builtin.template", {})
+if macro_task.get("src") != MACRO_TEMPLATE_FILE:
+    errors.append(f"FAIL: the macro task does not render {MACRO_TEMPLATE_FILE}")
+if not (TEMPLATES / MACRO_TEMPLATE_FILE).exists():
+    errors.append(f"FAIL: {MACRO_TEMPLATE_FILE} does not exist")
+if not macro_task.get("dest", "").endswith(MACRO_DEST_SUFFIX):
+    errors.append(f"FAIL: the macro override is not rendered to {MACRO_DEST_SUFFIX}")
+if macro_task.get("mode") != "0644":
+    errors.append("FAIL: the macro override file mode is not 0644")
+if "Restart Splunk container" not in (macro_overlay or {}).get("notify", []):
+    errors.append("FAIL: the macro task does not notify Restart Splunk container")
+if "alerting" not in (macro_overlay or {}).get("tags", []):
+    errors.append("FAIL: the macro task is not tagged alerting")
+if "splunk_docker_homelab_alerts_app_savedsearches.content is defined" not in str(
+    (macro_overlay or {}).get("when", "")
+):
+    errors.append("FAIL: the macro task runs without the app-install slurp gate")
+
 if errors:
     for err in errors:
         print(err)
@@ -185,5 +275,6 @@ if errors:
 
 print("PASS: splunk-homelab-alerts [default] delivers to the hub webhook with the packaged "
       "Zammad action off, scheduled reports opt out per stanza, the empty-URL guard holds, "
-      "and the overlay renders after the app install")
+      "agent-evals overrides use variable-built URLs, the allowlist admits youtrack, and the "
+      "overlays render after the app install")
 print("\nAll tests passed.")

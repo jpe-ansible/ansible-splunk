@@ -31,6 +31,9 @@ splunk_docker_indexes_core:
   - name: ansible
     max_size_mb: "{{ splunk_docker_index_default_max_size_mb }}"
     frozen_time_secs: "{{ splunk_docker_index_default_frozen_time_secs }}"
+    # Cribl's ansible output also carries eval events stamped with
+    # index=agent_evals, so this token must be allowed to write there.
+    extra_hec_indexes: [agent_evals]
   # claude: highest-volume index on this instance; sized at double the shared
   # default, matching _internal.
   - name: claude

@@ -51,6 +51,12 @@ splunk_docker_alert_ntfy_url: >-
   {{ ('https://ntfy.' ~ lookup('env', 'PROXMOX_SUBDOMAIN') ~ '/keystone')
      if lookup('env', 'PROXMOX_SUBDOMAIN') else '' }}
 
+# Splunk Web base used by saved-search links. The ingress name comes from the
+# same PROXMOX_SUBDOMAIN source as the alert hub and management endpoints.
+splunk_docker_web_base_url: >-
+  {{ ('https://splunk.' ~ lookup('env', 'PROXMOX_SUBDOMAIN'))
+     if lookup('env', 'PROXMOX_SUBDOMAIN') else '' }}
+
 # Paging alerts (severity >= splunk_docker_alert_page_min_severity) publish to
 # the hub's critical topic, which also posts to the critical-alerts channel.
 # Same hub as splunk_docker_alert_ntfy_url, only the topic differs.

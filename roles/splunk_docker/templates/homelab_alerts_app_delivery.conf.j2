@@ -22,8 +22,8 @@
    same run.
 #}
 {% set report_stanzas = [] %}
-{% for stanza_name, stanza_body in splunk_docker_homelab_alerts_app_conf | regex_findall('(?ms)^\[([^\]\n]+)\][ \t]*$(.*?)(?=^\[|\Z)') %}
-{% if stanza_body | regex_search('(?m)^[ \t]*action\.zammad[ \t]*=[ \t]*0[ \t]*$') %}
+{% for stanza_name, stanza_body in splunk_docker_homelab_alerts_app_conf | regex_findall('(?ms)^\\[([^\\]\\n]+)\\][ \\t]*$(.*?)(?=^\\[|\\Z)') %}
+{% if stanza_name != 'agent_evals_daily_report' and stanza_body | regex_search('(?m)^[ \\t]*action\\.zammad[ \\t]*=[ \\t]*0[ \\t]*$') %}
 {% set _ = report_stanzas.append(stanza_name) %}
 {% endif %}
 {% endfor %}
@@ -32,6 +32,13 @@ action.zammad = 0
 {% if splunk_docker_alert_ntfy_url %}
 action.webhook = 1
 action.webhook.param.url = {{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_alert_ntfy_query }}
+{% endif %}
+{% if splunk_docker_alert_ntfy_url %}
+{% set youtrack_query = (splunk_docker_alert_ntfy_query | replace('priority=high', 'priority=default')).rsplit('&m=', 1)[0] ~ '&m=%7B%7B.result.message%7D%7D' %}
+
+[agent_evals_daily_report]
+action.webhook = 1
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/youtrack{{ youtrack_query }}
 {% endif %}
 {% for stanza_name in report_stanzas %}
 
