@@ -51,3 +51,14 @@
   when: splunk_docker_homelab_alerts_app_savedsearches.content is defined
   notify: Restart Splunk container
   tags: [alerting]
+
+- name: Render the splunk-homelab-alerts agent-evals macro override
+  ansible.builtin.template:
+    src: homelab_alerts_app_macros.conf.j2
+    dest: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/local/macros.conf"
+    owner: "{{ splunk_docker_user }}"
+    group: "{{ splunk_docker_group }}"
+    mode: '0644'
+  when: splunk_docker_homelab_alerts_app_savedsearches.content is defined
+  notify: Restart Splunk container
+  tags: [alerting]

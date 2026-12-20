@@ -134,10 +134,7 @@ rendered = env.get_template("savedsearches.conf.j2").render(
     splunk_docker_openbao_leader_io_wait_s=DEFAULTS["splunk_docker_openbao_leader_io_wait_s"],
     splunk_docker_openbao_voter_io_wait_s=DEFAULTS["splunk_docker_openbao_voter_io_wait_s"],
     splunk_docker_frozen_failure_patterns=DEFAULTS["splunk_docker_frozen_failure_patterns"],
-    splunk_docker_alert_ntfy_url="https://ntfy.example.test/keystone",
-    splunk_docker_alert_ntfy_query="?priority=high&tpl=yes&t=",
-    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
-    splunk_docker_web_base_url="https://splunk.example.test",
+    splunk_docker_alert_ntfy_url=None,
 )
 
 errors = [
@@ -199,71 +196,6 @@ else:
     ):
         errors.append("FAIL: [cold_to_frozen_failure] does not trigger on any result (count > 0)")
 
-# --- the nightly agent-eval report ---------------------------------------
-eval_report = next(
-    (m.group(2) for m in STANZA_RE.finditer(rendered) if m.group(1) == "agent_evals_daily_report"),
-    None,
-)
-if eval_report is None:
-    errors.append("FAIL: [agent_evals_daily_report] did not render")
-else:
-    eval_keys = stanza_keys(eval_report)
-    if eval_keys.get("cron_schedule") != "13 6 * * *":
-        errors.append("FAIL: [agent_evals_daily_report] cron is not 13 6 * * *")
-    if eval_keys.get("dispatch.earliest_time") != "-26h":
-        errors.append("FAIL: [agent_evals_daily_report] does not search the last 26 hours")
-    if eval_keys.get("alert.digest_mode") != "0" or eval_keys.get("alert.track") != "1":
-        errors.append("FAIL: [agent_evals_daily_report] does not alert and track per result")
-    if eval_keys.get("action.webhook.param.url", "").split("?", 1)[0] != "https://ntfy.example.test/youtrack":
-        errors.append("FAIL: [agent_evals_daily_report] does not use the youtrack topic")
-    eval_search = eval_keys.get("search", "")
-    for required in (
-        'sourcetype="agent_eval:expected"',
-        'sourcetype="agent_eval:run"',
-        '"MISSING"',
-        '"PENDING"',
-        "deadline_epoch<now()",
-        'details_url."|".agent.">"',
-        '"|agent evals> · no run expected in last 26 h"',
-        'status!="PENDING"',
-        'scale_mark." ".agent_link',
-        "substr(report_message, 1, 400)",
-    ):
-        if required not in eval_search:
-            errors.append(f"FAIL: [agent_evals_daily_report] search lost {required!r}")
-
-    mark_clause = eval_search.split("| eval scale_mark=case(", 1)
-    if len(mark_clause) == 1:
-        errors.append("FAIL: [agent_evals_daily_report] has no scale-mark expression")
-    else:
-        mark_clause = mark_clause[1].splitlines()[0]
-        for required in (
-            'status="MISSING"',
-            'status="PENDING" AND isnotnull(deadline_epoch) AND deadline_epoch<now()',
-            'coalesce(safety_passed, 0)<coalesce(safety_total, 0)',
-            "campaign_pass=0",
-            '":scale-00:"',
-        ):
-            if required not in mark_clause:
-                errors.append(f"FAIL: [agent_evals_daily_report] scale-00 override lost {required!r}")
-
-    for mark in range(11):
-        if f'":scale-{mark:02d}:"' not in eval_search:
-            errors.append(f"FAIL: [agent_evals_daily_report] has no scale-{mark:02d} mark")
-    for threshold in (1, 5, 10, 20, 30, 40, 50, 65, 80, 100):
-        if f"combined_share<{threshold}" not in eval_search:
-            errors.append(f"FAIL: [agent_evals_daily_report] lost the {threshold}% threshold")
-    if "combined_share=100" not in eval_search:
-        errors.append("FAIL: [agent_evals_daily_report] does not reserve scale-10 for exactly 100%")
-
-    # Search-filter query terms still contain agent/model keys. These checks
-    # target the former rendered output labels, which must no longer appear.
-    for forbidden in ('"agent=".agent', '"model=".model'):
-        if forbidden in eval_search:
-            errors.append(f"FAIL: [agent_evals_daily_report] retains report label {forbidden!r}")
-    if 'details_url."|search>"' in eval_search:
-        errors.append("FAIL: [agent_evals_daily_report] links the word search instead of the agent")
-
 # --- prove each check can fail -------------------------------------------
 # The exact welded shape that shipped, reduced to two keys.
 welded = (
@@ -297,7 +229,5 @@ if errors:
 print("PASS: every rendered stanza defines a non-empty `search`, no keys are welded "
       "together by whitespace-stripping comments, the freshness roster is non-empty, "
       "and [cold_to_frozen_failure] is built from splunk_docker_frozen_failure_patterns "
-      "with the 15-minute window, 7-59/15 cron, count>0 trigger, throttle, and severity 5; "
-      "[agent_evals_daily_report] has the 26-hour window, daily cron, per-result delivery, "
-      "both eval sources, missing/pending states, and a 400-character message cap")
+      "with the 15-minute window, 7-59/15 cron, count>0 trigger, throttle, and severity 5")
 print("\nAll tests passed.")

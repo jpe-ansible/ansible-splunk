@@ -136,10 +136,12 @@ else:
 extra_indexes = [
     {"name": "ai"},
     {"name": "unifi", "extra_hec_indexes": ["firewall"]},
+    {"name": "ansible", "extra_hec_indexes": ["agent_evals"]},
 ]
 extra_tokens = {
     "ai":    "aaaaaaaa-0000-5000-8000-000000000001",
     "unifi": "ffffffff-0000-5000-8000-000000000006",
+    "ansible": "eeeeeeee-0000-5000-8000-000000000007",
 }
 result_extra = template.render(
     splunk_docker_indexes=extra_indexes, splunk_docker_hec_token_values=extra_tokens
@@ -151,6 +153,23 @@ if "index = unifi" not in result_extra:
     extra_errors.append("  default 'index = unifi' missing from extra_hec_indexes stanza")
 if "indexes = ai\n" not in result_extra:
     extra_errors.append("  index without extra_hec_indexes lost its single-index allowlist")
+ansible_header = "[http://ansible]\n"
+if ansible_header not in result_extra:
+    extra_errors.append("  ansible HEC token stanza was not rendered")
+else:
+    ansible_stanza = result_extra.partition(ansible_header)[2].split("\n\n", 1)[0]
+    ansible_indexes = [
+        line for line in ansible_stanza.splitlines() if line.startswith("indexes = ")
+    ]
+    if f"token = {extra_tokens['ansible']}" not in ansible_stanza:
+        extra_errors.append("  ansible HEC token value was not rendered")
+    if "index = ansible" not in ansible_stanza:
+        extra_errors.append("  ansible token's default index changed")
+    if ansible_indexes != ["indexes = ansible,agent_evals"]:
+        extra_errors.append(
+            "  ansible token's allowed indexes are not exactly ansible,agent_evals: "
+            f"{ansible_indexes!r}"
+        )
 if extra_errors:
     errors.append("FAIL: extra_hec_indexes rendering errors:\n" + "\n".join(extra_errors))
 else:
@@ -305,6 +324,26 @@ elif missing_stanzas:
     errors.append(f"FAIL: canonical indexes missing HEC stanzas: {missing_stanzas}")
 else:
     print(f"PASS: all {len(canonical_names)} canonical indexes render HEC stanzas, including github_actions")
+
+ansible_header = "[http://ansible]\n"
+if ansible_header not in canonical_result:
+    errors.append("FAIL: canonical ansible HEC token stanza is missing")
+else:
+    ansible_stanza = canonical_result.partition(ansible_header)[2].split("\n\n", 1)[0]
+    ansible_indexes = [
+        line for line in ansible_stanza.splitlines() if line.startswith("indexes = ")
+    ]
+    if f"token = {canonical_tokens['ansible']}" not in ansible_stanza:
+        errors.append("FAIL: canonical ansible HEC token value is missing")
+    if "index = ansible" not in ansible_stanza:
+        errors.append("FAIL: canonical ansible HEC token's default index changed")
+    if ansible_indexes != ["indexes = ansible,agent_evals"]:
+        errors.append(
+            "FAIL: canonical ansible HEC token's allowed indexes are not exactly "
+            f"ansible,agent_evals: {ansible_indexes!r}"
+        )
+    else:
+        print("PASS: canonical ansible HEC token allows only ansible and agent_evals")
 
 if errors:
     print()

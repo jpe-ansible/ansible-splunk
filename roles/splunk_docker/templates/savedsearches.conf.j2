@@ -72,15 +72,6 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/
 {% endif %}
 {% endset %}
 
-{# The YouTrack topic has its own activity route and keeps default priority. #}
-{% set youtrack_delivery %}
-{% if splunk_docker_alert_ntfy_url %}
-{% set youtrack_query = (splunk_docker_alert_ntfy_query | replace('priority=high', 'priority=default')).rsplit('&m=', 1)[0] ~ '&m=%7B%7B.result.message%7D%7D' %}
-action.webhook = 1
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/youtrack{{ youtrack_query }}
-{% endif %}
-{% endset %}
-
 {% include 'savedsearches/01-macos-edge.j2' %}
 
 {% include 'savedsearches/02-llm-pipeline.j2' %}
@@ -140,8 +131,6 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/
 {% include 'savedsearches/27-frozen-failure.j2' %}
 
 {% include 'savedsearches/28-terrakube-job-slow.j2' %}
-
-{% include 'savedsearches/29-agent-evals-report.j2' %}
 
 {% include 'savedsearches/19-unifi-wan.j2' %}
 {% if splunk_docker_alert_two_tiers_enabled | default(true) %}
