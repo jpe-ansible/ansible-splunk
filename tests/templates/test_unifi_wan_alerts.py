@@ -27,6 +27,7 @@ ROOT = Path(__file__).parent.parent.parent
 DEFAULTS = load_defaults(ROOT)
 NTFY = "https://ntfy.example.test/keystone"
 PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
+YOUTRACK = NTFY.rsplit("/", 1)[0] + "/youtrack"
 
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 env.filters["regex_escape"] = re.escape
@@ -51,6 +52,7 @@ rendered = env.get_template("savedsearches.conf.j2").render(
     splunk_docker_alert_ntfy_query=DEFAULTS["splunk_docker_alert_ntfy_query"],
     splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
     splunk_docker_alert_slack_webhook=None,
+    splunk_docker_web_base_url="https://splunk.example.test",
 )
 actions = env.get_template("alert_actions.conf.j2").render(
     ansible_managed="test",
@@ -83,6 +85,21 @@ def test_index_gap_exempt_report_uses_status_delivery():
     assert url.startswith(status_topic), f"exempt report is not on the status topic: {url[:80]}"
     assert "/status" in url
     assert "tpl=yes" in url, "exempt report URL is missing the ntfy template query parameter tpl=yes"
+
+
+def test_agent_eval_report_uses_youtrack_delivery():
+    report = stanzas.get("agent_evals_daily_report")
+    assert report is not None, "[agent_evals_daily_report] not rendered"
+    url = value(report, "action.webhook.param.url") or ""
+    assert url.startswith(YOUTRACK + "?priority=default&tpl=yes&t="), (
+        f"agent eval report is not on the youtrack topic: {url[:80]}"
+    )
+    assert url.endswith("&m=%7B%7B.result.message%7D%7D"), (
+        "agent eval report does not deliver the formatted message field directly"
+    )
+    assert any(re.match(pattern, YOUTRACK + "?priority=default&tpl=yes") for pattern in allowlist), (
+        "the youtrack topic URL is not admitted by the webhook allowlist"
+    )
 
 
 errors = []
@@ -133,6 +150,7 @@ if errors:
 
 if __name__ == "__main__":
     test_index_gap_exempt_report_uses_status_delivery()
+    test_agent_eval_report_uses_youtrack_delivery()
 
 print(
     "PASS: unifi_wan_transition publishes to the status topic, the exemption "
