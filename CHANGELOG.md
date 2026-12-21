@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.144.4](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.3...v0.144.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* **splunk_docker:** pull images through the registry cache ([#1065](https://github.com/jpe-ansible/ansible-splunk/issues/1065)) ([161f1ae](https://github.com/jpe-ansible/ansible-splunk/commit/161f1ae497ee3c7569be7fe18ab178c89282de65))
+
 ## [0.144.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.2...v0.144.3) (2026-12-21)
 
 
