@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.144.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.1...v0.144.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ntp:** use the inventory nodes as time servers by default ([#1061](https://github.com/jpe-ansible/ansible-splunk/issues/1061)) ([cc3252a](https://github.com/jpe-ansible/ansible-splunk/commit/cc3252a734b8054855d71b898ebdbea8d5f5d75d))
+
 ## [0.144.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.0...v0.144.1) (2026-12-20)
 
 
