@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.144.5](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.4...v0.144.5) (2026-12-21)
+
+
+### Bug Fixes
+
+* **splunk:** pin the JDBC driver checksum ([#1068](https://github.com/jpe-ansible/ansible-splunk/issues/1068)) ([911540d](https://github.com/jpe-ansible/ansible-splunk/commit/911540d46c7d8db94edc2ffc269e4f9eafa1cbde))
+* **splunk:** retry the image pull while the cache fills ([#1067](https://github.com/jpe-ansible/ansible-splunk/issues/1067)) ([c49f929](https://github.com/jpe-ansible/ansible-splunk/commit/c49f929a2a22ea65b443b28f63d722180111bc05))
+
 ## [0.144.4](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.3...v0.144.4) (2026-12-21)
 
 
