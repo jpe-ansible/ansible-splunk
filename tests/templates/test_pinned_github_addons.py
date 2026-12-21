@@ -48,8 +48,15 @@ if "rejectattr('pin_version', 'defined')" not in latest["loop"]:
     errors.append("FAIL: the releases/latest install still takes pinned entries")
 
 pinned = tasks["Install pinned GitHub-release add-ons"]
-if "releases/download/{{ item.pin_version }}/" not in pinned["ansible.builtin.unarchive"]["src"]:
+download = tasks["Download pinned GitHub-release add-ons to the controller"]
+if "releases/download/{{ item.pin_version }}/" not in download["ansible.builtin.get_url"]["url"]:
     errors.append("FAIL: the pinned install does not download the pinned tag")
+if download.get("delegate_to") != "localhost" or pinned["ansible.builtin.unarchive"].get("remote_src"):
+    errors.append("FAIL: the Splunk guest has no internet access, so the controller must download the release")
+if download["ansible.builtin.get_url"]["dest"] != pinned["ansible.builtin.unarchive"]["src"]:
+    errors.append("FAIL: the pinned install does not unpack the downloaded file")
+if download["loop"] != pinned["loop"]:
+    errors.append("FAIL: the download and the install cover different add-ons")
 if "creates" in pinned["ansible.builtin.unarchive"]:
     errors.append("FAIL: the pinned install has a creates guard, so a new tag would never install")
 
