@@ -46,6 +46,9 @@
   no_log: true
   delegate_to: localhost
   become: false
+  # vault_login needs hvac, which the controller installs beside Ansible.
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
   # Read-path credential mint, and it must run under --check too. Skipped, the
   # dry run fails on an undefined token rather than validating anything, which
   # makes --check useless for exactly the config most worth checking first.
