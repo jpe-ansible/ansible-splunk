@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.144.7](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.6...v0.144.7) (2026-12-21)
+
+
+### Bug Fixes
+
+* **splunk:** download pinned add-ons on the controller ([#1072](https://github.com/jpe-ansible/ansible-splunk/issues/1072)) ([39914f8](https://github.com/jpe-ansible/ansible-splunk/commit/39914f83e7e652d4600593cf3459db7018344c6a))
+
 ## [0.144.6](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.5...v0.144.6) (2026-12-21)
 
 
