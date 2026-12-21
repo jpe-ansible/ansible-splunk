@@ -219,11 +219,17 @@
 # the image already on disk, the pull was skipped, and the converge went green
 # on the old build. state: present is already idempotent against a pinned tag --
 # it pulls that exact tag when missing and does nothing when it is there.
+# The registry cache answers only once it holds the whole image, which takes
+# longer than Docker waits, so the first pull of a new tag needs retries.
 - name: Pull Splunk Docker image
   community.docker.docker_image:
     name: "{{ splunk_docker_image }}"
     source: pull
     state: present
+  register: splunk_docker_image_pull
+  until: splunk_docker_image_pull is succeeded
+  retries: 10
+  delay: 30
 
 - name: Start Splunk container with docker-compose
   community.docker.docker_compose_v2:
