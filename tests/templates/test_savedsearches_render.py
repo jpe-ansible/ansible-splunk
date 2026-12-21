@@ -117,6 +117,17 @@ def swallowed_keys(text):
     return out
 
 
+def stray_lines(text):
+    """Rendered lines that are not a stanza, a key, a comment, a continuation or blank."""
+    out, continued = [], False
+    for line in text.splitlines():
+        if not continued and line.strip() and not line.startswith("#"):
+            if not (KEY_RE.match(line) or STANZA_RE.match(line)):
+                out.append(line)
+        continued = line.rstrip().endswith("\\")
+    return out
+
+
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 rendered = env.get_template("savedsearches.conf.j2").render(
     splunk_docker_ansible_converge_host_count=DEFAULTS["splunk_docker_ansible_converge_host_count"],
@@ -143,6 +154,7 @@ errors = [
     for name in missing_search(rendered)
 ]
 errors += [f"FAIL: welded keys — {hit}" for hit in swallowed_keys(rendered)]
+errors += [f"FAIL: line is not Splunk config — {line!r}" for line in stray_lines(rendered)]
 
 # The roster must be non-empty, or the freshness report renders a valid search
 # over nothing and returns zero rows for a second, unrelated reason.
@@ -208,6 +220,10 @@ if "fixture_welded" not in missing_search(welded):
         "FAIL: regression case — the welded description/search shape that "
         "reached production was not reported as missing a search"
     )
+stray = "[fixture_stray]\nsearch = | makeresults\n   and a leaked comment tail. #}\n"
+if stray_lines(stray) != ["   and a leaked comment tail. #}"]:
+    errors.append("FAIL: regression case — a leaked comment line was not reported")
+
 if not swallowed_keys(welded):
     errors.append(
         "FAIL: regression case — the welded description/search shape was not "
