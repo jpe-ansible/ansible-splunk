@@ -31,17 +31,10 @@ playbook in the `roles:` block — no Galaxy install needed:
 
 ## Usage
 
-`playbooks/site.yml` wires `ntp_servers` from `PROXMOX_NTP_SERVERS` and
-runs the role on the Splunk VM:
-
-```yaml
-- role: ntp
-  vars:
-    ntp_servers: "{{ (lookup('env', 'PROXMOX_NTP_SERVERS') | default('', true)).split(',') | map('trim') | select | list }}"
-```
-
-An empty `PROXMOX_NTP_SERVERS` leaves only the pool fallback, so the role stays
-safe when it is unset.
+`inventory/group_vars/all.yml` sets `ntp_servers` and `playbooks/site.yml` runs
+the role on the Splunk VM. `PROXMOX_NTP_SERVERS` wins when it is set; otherwise
+the list is every commissioned node in the published inventory. The pool is only
+the `FallbackNTP=` value.
 
 ### Variables
 

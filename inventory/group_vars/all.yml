@@ -7,12 +7,20 @@ ansible_python_interpreter: /usr/bin/python3
 # System configuration
 system_timezone: UTC
 
-# NTP: point systemd-timesyncd at the self-hosted Proxmox stratum-2 servers
-# when PROXMOX_NTP_SERVERS is set (comma-separated bare IPs/hostnames).
-# The ntp role renders these as timesyncd NTP= (bare host list — it strips any
-# trailing options), with the Debian public pool as FallbackNTP=. Empty value
-# leaves only the pool fallback, so the role stays safe when it is unset.
+# NTP: point systemd-timesyncd at the self-hosted Proxmox stratum-2 servers.
+# PROXMOX_NTP_SERVERS (comma-separated bare IPs/hostnames) wins when it is set;
+# otherwise the list is every commissioned node in the published inventory.
+# The ntp role renders these as timesyncd NTP= (bare host list), with the Debian
+# public pool as FallbackNTP=.
 # Splunk _time correlation depends on accurate clocks.
 ntp_servers: >-
-  {{ lookup('env', 'PROXMOX_NTP_SERVERS')
-     | split(',') | map('trim') | reject('equalto', '') | list }}
+  {%- set servers = lookup('env', 'PROXMOX_NTP_SERVERS')
+     | split(',') | map('trim') | reject('equalto', '') | list -%}
+  {%- if servers | length == 0 -%}
+  {%- for node in (tofu_data.nodes | default({})) | dict2items -%}
+  {%- if node.value.commissioned | default(true) -%}
+  {%- set _ = servers.append((node.value.role | default(node.key, true)) ~ '.' ~ tofu_data.domain) -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {%- endif -%}
+  {{ servers }}
