@@ -122,7 +122,7 @@ def stray_lines(text):
     out, continued = [], False
     for line in text.splitlines():
         if not continued and line.strip() and not line.startswith("#"):
-            if not (KEY_RE.match(line) or re.match(r"^\[\S+\]$", line)):
+            if not (KEY_RE.match(line) or STANZA_RE.match(line)):
                 out.append(line)
         continued = line.rstrip().endswith("\\")
     return out
@@ -220,6 +220,10 @@ if "fixture_welded" not in missing_search(welded):
         "FAIL: regression case — the welded description/search shape that "
         "reached production was not reported as missing a search"
     )
+stray = "[fixture_stray]\nsearch = | makeresults\n   and a leaked comment tail. #}\n"
+if stray_lines(stray) != ["   and a leaked comment tail. #}"]:
+    errors.append("FAIL: regression case — a leaked comment line was not reported")
+
 if not swallowed_keys(welded):
     errors.append(
         "FAIL: regression case — the welded description/search shape was not "
