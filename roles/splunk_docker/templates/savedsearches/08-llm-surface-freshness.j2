@@ -8,22 +8,17 @@
 --------------------------------------------------------------------------- #}
 [llm_surface_freshness]
 description = Most-recent-event age per LLM/agent observability surface. age_hours = NEVER means the index has never received a single event, which is a different failure from "went quiet" and must not be reported as a missing row.
-{# NOTE: plain {# #}, never {#- -#}. The whitespace-stripping form eats the
-   newline on BOTH sides of this comment, which welds `description = ...` and
-   `search = ...` into a single line. Splunk then reads the whole search as
-   part of the description, leaves `search` undefined, and the report runs to
-   HTTP 200 with zero rows — it does not error. That shipped and reached the
-   live instance; see the deployed-value assertion in
-   tests/templates/test_savedsearches_render.py.
+{# Keep this comment free of whitespace-control dashes and of any nested
+   comment delimiter. Dashes weld `description` and `search` into one line; a
+   nested closing delimiter ends the comment early and writes the rest of it
+   into the live config.
 
    The makeresults/mvexpand/join shape is load-bearing and is NOT equivalent to
    a bare `tstats latest(_time) by index`. tstats returns NO ROW AT ALL for an
    index that has never received an event, so the surface most in need of
    attention is precisely the one that silently vanishes from the output. The
    left join against a synthesized roster keeps every surface on the report and
-   renders the never-populated ones as NEVER. The since-removed index=otel was
-   in exactly this state — a missing row that read as "nothing to see here",
-   and it stayed invisible until this report was built. #}
+   renders the never-populated ones as NEVER. #}
 search = | makeresults | eval surface="{{ splunk_docker_llm_freshness_indexes | join(',') }}" \
   | makemv delim="," surface | mvexpand surface \
   | join type=left surface [| tstats latest(_time) as last_seen WHERE index IN ({{ splunk_docker_llm_freshness_indexes | join(',') }}) by index | rename index as surface] \
