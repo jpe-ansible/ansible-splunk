@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.144.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.2...v0.144.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **splunk_docker:** run the archive login with the controller Python ([#1063](https://github.com/jpe-ansible/ansible-splunk/issues/1063)) ([91d6773](https://github.com/jpe-ansible/ansible-splunk/commit/91d67731d65d8923f46025cca8ab58306e04a5dc))
+
 ## [0.144.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.1...v0.144.2) (2026-12-21)
 
 
