@@ -48,6 +48,7 @@
   ansible.builtin.get_url:
     url: "{{ mssql_jar_url }}"
     dest: "{{ drivers_dir }}/{{ mssql_jar }}"
+    checksum: "sha256:{{ splunk_docker_mssql_driver_sha256 }}"
     owner: "{{ splunk_docker_user }}"
     group: "{{ splunk_docker_group }}"
     mode: '0644'
