@@ -62,9 +62,9 @@
     state: started
     enabled: true
 
-# Daemon-level log caps: covers containers the daemon starts outside compose,
+# Registry cache and log caps. The caps cover containers the daemon starts outside compose,
 # where the compose template's per-service logging block never applies.
-- name: Configure Docker daemon log caps
+- name: Configure the Docker daemon
   ansible.builtin.include_tasks:
     file: docker_daemon.yml
     apply:

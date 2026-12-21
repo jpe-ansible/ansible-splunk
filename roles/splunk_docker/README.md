@@ -43,6 +43,7 @@ See `defaults/main/` for all variables (one topic per file). Key variables:
 | `splunk_docker_log_max_file` | `3` | Maximum number of log files per container |
 | `splunk_docker_daemon_log_max_size` | `50m` | Daemon-level per-log-file size cap in `/etc/docker/daemon.json` |
 | `splunk_docker_daemon_log_max_file` | `5` | Daemon-level log-file count cap in `/etc/docker/daemon.json` |
+| `splunk_docker_registry_cache` | from inventory | `host:port` of the registry cache Docker pulls through; empty leaves `registry-mirrors` alone |
 
 Use `--tags docker_daemon` to apply only the Docker daemon log-cap changes without a full converge, for example after changing
 `splunk_docker_daemon_log_max_size` or `splunk_docker_daemon_log_max_file`. The role also runs its Splunk readiness wait; see

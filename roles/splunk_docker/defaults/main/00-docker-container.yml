@@ -37,6 +37,18 @@ splunk_docker_log_max_file: 3
 splunk_docker_daemon_log_max_size: "50m"
 splunk_docker_daemon_log_max_file: 5
 
+# host:port of the estate's pull-through registry cache, taken from the
+# container tagged `registry`. The Splunk VM has no internet route, so its
+# Docker daemon pulls images through this cache. Empty when none is declared,
+# which leaves any registry-mirrors already in daemon.json alone.
+splunk_docker_registry_cache: >-
+  {%- set _data = tofu_data | default({}) -%}
+  {%- set _cache = (_data.containers | default({})).values() | selectattr('tags', 'defined')
+      | selectattr('tags', 'contains', 'registry') | first | default({}) -%}
+  {{ (_cache.reserved_ip | default(_cache.ip, true)) ~ ':'
+     ~ (((_data.constants | default({})).service_ports | default({})).registry | default(5000))
+     if _cache else '' }}
+
 # Splunk credentials - set in playbook vars
 splunk_docker_password: ""
 
