@@ -39,8 +39,8 @@
 
 # Configure NTP time synchronization BEFORE deploying Splunk. Splunk's
 # _time correlation depends on accurate clocks; points at the Proxmox
-# hosts (stratum-2 servers managed by ansible-proxmox) when
-# PROXMOX_NTP_SERVERS is set, falls back to Debian public pool when not.
+# hosts (stratum-2 servers managed by ansible-proxmox): PROXMOX_NTP_SERVERS
+# when set, otherwise the commissioned nodes in the inventory.
 - name: Configure NTP time synchronization
   hosts: splunk
   become: true
