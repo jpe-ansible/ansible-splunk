@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Features
 
 * alert when a search of the alert apps ends with an error ([#1085](https://github.com/jpe-ansible/ansible-splunk/issues/1085)) ([8e3e6b0](https://github.com/jpe-ansible/ansible-splunk/commit/8e3e6b09c369fb4561304200cf213e18806fb2d0))
+* send severity 5 alerts of the packaged app to the critical topic ([#1088](https://github.com/jpe-ansible/ansible-splunk/issues/1088)) ([c94f4ec](https://github.com/jpe-ansible/ansible-splunk/commit/c94f4ec9367a01f449fbd49a480d99a739e51ac7))
 
 
 ### Bug Fixes
