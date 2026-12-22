@@ -3,4 +3,6 @@
 # at which [mac_launchd_respawn_loop] alerts.
 splunk_docker_launchd_respawn_threshold: 20
 # launchd service labels [mac_launchd_respawn_loop] does not count. An empty list counts every label.
-splunk_docker_launchd_respawn_exemptions: []
+# distnoted runs one short-lived agent per login session, so macOS itself starts it in bursts.
+splunk_docker_launchd_respawn_exemptions:
+  - com.apple.distnoted.xpc.agent
