@@ -1,0 +1,40 @@
+- repo_url: github/gh-stack
+  name: gh-stack
+  host: github.com
+  resolved_commit: 2a49e6751238633db504655d8a8eba3e433e827d
+  resolved_ref: 2a49e6751238633db504655d8a8eba3e433e827d
+  version: unknown
+  virtual_path: skills/gh-stack
+  is_virtual: true
+  depth: 3
+  resolved_by: jpe-ai-agents/agent-skills
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/gh-stack
+  - .agents/skills/gh-stack/LICENSE
+  - .agents/skills/gh-stack/SKILL.md
+  - .agents/skills/gh-stack/references/commands.md
+  - .agents/skills/gh-stack/references/stack-design.md
+  - .agents/skills/gh-stack/references/troubleshooting.md
+  - .claude/skills/gh-stack
+  - .claude/skills/gh-stack/LICENSE
+  - .claude/skills/gh-stack/SKILL.md
+  - .claude/skills/gh-stack/references/commands.md
+  - .claude/skills/gh-stack/references/stack-design.md
+  - .claude/skills/gh-stack/references/troubleshooting.md
+  deployed_file_hashes:
+    .agents/skills/gh-stack/LICENSE: sha256:2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7
+    .agents/skills/gh-stack/SKILL.md: sha256:909ca0dc20d644f8ce2d1a5e0c266d71aa93d2ecac366e505d14d1e8e45795dd
+    .agents/skills/gh-stack/references/commands.md: sha256:f10d076868780913dc5f1ea26333dbdfc91c1a3c41e45fbc6a24fd6cba0b6929
+    .agents/skills/gh-stack/references/stack-design.md: sha256:4a61e3065ce61a5d129a30f5dcbebe73bfde250e34c382277facdc31d2c4e5ce
+    .agents/skills/gh-stack/references/troubleshooting.md: sha256:1a85094e2398f0d28b4e861f2af6e5a81e0553a0f44ddb51eb3dc6585b48e7f3
+    .claude/skills/gh-stack/LICENSE: sha256:2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7
+    .claude/skills/gh-stack/SKILL.md: sha256:909ca0dc20d644f8ce2d1a5e0c266d71aa93d2ecac366e505d14d1e8e45795dd
+    .claude/skills/gh-stack/references/commands.md: sha256:f10d076868780913dc5f1ea26333dbdfc91c1a3c41e45fbc6a24fd6cba0b6929
+    .claude/skills/gh-stack/references/stack-design.md: sha256:4a61e3065ce61a5d129a30f5dcbebe73bfde250e34c382277facdc31d2c4e5ce
+    .claude/skills/gh-stack/references/troubleshooting.md: sha256:1a85094e2398f0d28b4e861f2af6e5a81e0553a0f44ddb51eb3dc6585b48e7f3
+  content_hash: sha256:3918cf119d2ab4c7a8d5e2e7b8dcb8f7bcdc67d94eabb41677b32fa8f924ca49
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7

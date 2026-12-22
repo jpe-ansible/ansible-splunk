@@ -1,0 +1,225 @@
+- kind: project-relative
+  target: codex
+  value: .agents/skills/search-performance-optimizer/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/search-performance-optimizer
+  active_owner: splunk/splunk-agent-skills/skills/search-performance-optimizer
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: codex
+  value: .agents/skills/search-performance-optimizer/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/search-performance-optimizer
+  active_owner: splunk/splunk-agent-skills/skills/search-performance-optimizer
+  content_hash: sha256:bcb907fffaeb9574e5881099af2d5a8d380a11be1abd8b99871a6c330ebbd2d8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/search-performance-optimizer/agents/openai.yaml
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/search-performance-optimizer
+  active_owner: splunk/splunk-agent-skills/skills/search-performance-optimizer
+  content_hash: sha256:06ad97367e512f0a2541b31895d3d71a10e5c1e955831e6b196890950d8ee1c9
+- kind: project-relative
+  target: codex
+  value: .agents/skills/search-performance-optimizer/references/evidence-and-decisions.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/search-performance-optimizer
+  active_owner: splunk/splunk-agent-skills/skills/search-performance-optimizer
+  content_hash: sha256:123ae43374aae5a79e63b30b02d2ac3e1cfa6ff1d0d9fb131449fc705ebbbe12
+- kind: project-relative
+  target: codex
+  value: .agents/skills/search-performance-optimizer/references/public-guidance.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/search-performance-optimizer
+  active_owner: splunk/splunk-agent-skills/skills/search-performance-optimizer
+  content_hash: sha256:b85d53668288900e908fbd1db750dd965d0d7ca1e229a3b4645569b1f821c2d0
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:c04964cf9c20ea89450ffb20cd7feff705ce1de23071480c8f29d3f65c87431f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/agents/openai.yaml
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:2d35a4a7b23676f09125fa3fea2369fdb3803ecc706cc8ef9a082d7d5f3dd3ed
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/app-anatomy.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:d7b4d1faef43a1075df2a6bfe99f427feffa4da79b7ce35dd4cc979eae5a9e7f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/community.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:c51b6039a5d4b2565a92fd6950ceaf0b74480c44e05afdeee7a66e2d1dadec2c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/debugging.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:f877372ec8da15f66f0157ec1eb7dbaf74d5405d9fe06342b1c200a7ae678050
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/dev-loop.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:5f78cdb499987874774450b5fc4a1acc86e632fafe4a6385c2c19da9f62533d3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/doc-urls.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:7a8d6a12bf5b1a77dc3211e98257472b6d068e243ccc168528e9266761559b92
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/exporting.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:413862557c5db8f502e8d8e13a53082f15d870b20ba1aa9ca30e7955270a88c8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/ext-custom-viz.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:fc70724b6fa679a433ddde118d30c81c9507931e30073af90e4c61571ccc0a40
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/ext-dashboards.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:32c5451668de7c8fb71d75e733d52b56ab62b49bed20f6da2a766d60c516d46b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/ext-modular-inputs.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:c66079c1fdec099956682c04a3908bdf7ff2459956b8755d2027bd75d4235169
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/ext-rest-endpoints.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:828b10aa2a9d4ef895495919af3c288abdf0717a78130c92762909cb2aac0f83
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/ext-search-commands.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:d38eb07cc97e7a6ebde1c6f5453c76e5fd6ed671f07b66634a62f5cb6e8f892a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/interview.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:27fd4b6adab59300ce01f462090abc383531858ee63778581b344d813c82219c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/llm-agents.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:3afd15b5386aa67e7286e10edf463e30dbc684c1b10f120df5df50bdc7582525
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/security.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:598759b7ac9659977659a4b907cc666c4216ca6b00314e54241eb45a8b97143d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/splunk-app-builder/references/versions-and-setup.md
+  runtime: null
+  scope: project
+  owners:
+  - splunk/splunk-agent-skills/skills/splunk-app-builder
+  active_owner: splunk/splunk-agent-skills/skills/splunk-app-builder
+  content_hash: sha256:fad2f52fe62f5ff16aa6b0dd15192d7f5797a073b47eb1d3ac1652d4882ab851
+- kind: project-relative
+  target: codex
+  value: .agents/skills/sync-inventory
+  runtime: null
+  scope: project
+  owners:
+  - jpe-ai-agents/agent-skills/packages/homelab
+  active_owner: jpe-ai-agents/agent-skills/packages/homelab
+  content_hash: null

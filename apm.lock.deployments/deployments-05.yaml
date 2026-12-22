@@ -1,0 +1,18 @@
+- kind: project-relative
+  target: codex
+  value: .agents/skills/sync-inventory/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - jpe-ai-agents/agent-skills/packages/homelab
+  active_owner: jpe-ai-agents/agent-skills/packages/homelab
+  content_hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+- kind: project-relative
+  target: codex
+  value: .agents/skills/sync-inventory/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - jpe-ai-agents/agent-skills/packages/homelab
+  active_owner: jpe-ai-agents/agent-skills/packages/homelab
+  content_hash: sha256:bd8fbdccb4aa8459eaf330893efd84ad5dc86baa4ae24a9753394275065a44e4

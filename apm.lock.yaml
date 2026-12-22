@@ -3,3 +3,5 @@ apm_version: 1.0.0
 manifest_targets:
 - claude
 - codex
+# dependencies and deployments moved to apm.lock.dependencies/ and
+# apm.lock.deployments/ to keep this file under the per-file token budget.
