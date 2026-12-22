@@ -20,7 +20,7 @@ import yaml
 
 ROOT = Path(__file__).parent.parent.parent
 REGISTRY = ROOT / "roles/splunk_docker/vars/addons.yml"
-TASKS = ROOT / "roles/splunk_docker/tasks/apps.yml"
+TASKS = [ROOT / "roles/splunk_docker/tasks" / name for name in ("apps.yml", "apps_github_pinned.yml")]
 
 errors = []
 
@@ -41,7 +41,7 @@ annotation = "# renovate: datasource=github-releases depName=JacobPEvans/splunk-
 if not re.search(rf"^\s*{re.escape(annotation)}\n\s*pin_version:", registry_text, re.M):
     errors.append("FAIL: pin_version lacks the Renovate annotation on the line above it")
 
-tasks = {t["name"]: t for t in yaml.safe_load(TASKS.read_text())}
+tasks = {t["name"]: t for path in TASKS for t in yaml.safe_load(path.read_text())}
 
 latest = tasks["Install Splunk add-ons from GitHub Releases"]
 if "rejectattr('pin_version', 'defined')" not in latest["loop"]:
