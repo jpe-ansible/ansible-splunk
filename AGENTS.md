@@ -1,6 +1,3 @@
----
-skill-groups: [core, review, observability]
----
 # ansible-splunk - AI Agent Documentation
 
 Ansible automation for Splunk deployment on a Proxmox VM.

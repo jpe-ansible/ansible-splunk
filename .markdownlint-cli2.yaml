@@ -22,3 +22,4 @@ ignores:
   - ".github/workflows/*.md"
   - ".github/aw/**"
   - ".claude/**"
+  - ".agents/skills/**"

@@ -5,6 +5,9 @@ ignore: |
   .venv/
   .git/
   .github/aw/
+  .agents/skills/
+  .claude/skills/
+  apm.lock.yaml
   .github/workflows/*.lock.yml
   .github/workflows/agentics-maintenance.yml
 
