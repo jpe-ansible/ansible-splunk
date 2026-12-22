@@ -2,14 +2,16 @@
    running) for splunk_docker_terrakube_job_slow_minutes or more. The API logs a
    status line for every active job on each scheduler pass, so a job whose
    lines stopped more than 10 minutes ago is treated as finished and is not
-   reported. One page per job per day. Zero rows means no job is slow, so the
-   search has no silence fallback; elapsed time is measured from the search's
+   reported. Slow jobs that overlap, or start within 10 minutes of the last one,
+   are one backlog. A backlog pages once: its first job is the suppression key,
+   and the page lists every job that is slow at that moment. Zero rows means no
+   job is slow, so the search has no silence fallback; elapsed time is measured from the search's
    end (addinfo info_max_time). #}
 {% set terrakube_job_slow_minutes = splunk_docker_terrakube_job_slow_minutes | default(5) | int %}
 [terrakube_job_slow]
 {{ alert_delivery('terrakube_job_slow', 5) -}}
-description = Pages when a Terrakube job has been pending, queued or running for {{ terrakube_job_slow_minutes }} minutes or more.
-search = index=os "terrakube-api" "Updating last status for workspace" | rex field=_raw "workspace (?<workspace>\S+) to (?<status>\w+) \(job (?<job>\d+) is" | stats min(_time) as since max(_time) as last_seen by job workspace status | eventstats max(last_seen) as job_last by job | addinfo | where last_seen=job_last AND status IN ("pending","queue","running") AND info_max_time-job_last<600 AND info_max_time-since>={{ terrakube_job_slow_minutes * 60 }} | eval minutes=round((info_max_time-since)/60) | table job workspace status minutes
+description = Pages once per backlog when Terrakube jobs have been pending, queued or running for {{ terrakube_job_slow_minutes }} minutes or more, and lists them.
+search = index=os "terrakube-api" "Updating last status for workspace" | rex field=_raw "workspace (?<workspace>\S+) to (?<status>\w+) \(job (?<job>\d+) is" | stats min(_time) as since max(_time) as last_seen by job workspace status | eventstats max(last_seen) as job_last by job | addinfo | where (last_seen-since>={{ terrakube_job_slow_minutes * 60 }} OR (last_seen=job_last AND info_max_time-job_last<600 AND info_max_time-since>={{ terrakube_job_slow_minutes * 60 }})) AND status IN ("pending","queue","running") | sort 0 since | streamstats current=f max(last_seen) as earlier_end | eval starts=if(isnull(earlier_end) OR since>earlier_end+600, 1, 0) | streamstats sum(starts) as backlog_number | eventstats min(job) as backlog by backlog_number | where last_seen=job_last AND info_max_time-job_last<600 AND info_max_time-since>={{ terrakube_job_slow_minutes * 60 }} | eval minutes=round((info_max_time-since)/60), slow=job." ".workspace." ".status." ".minutes." min" | stats max(minutes) as minutes dc(job) as slow_jobs values(slow) as slow by backlog | eval slow=mvjoin(slow, ", ")
 dispatch.earliest_time = -6h
 dispatch.latest_time = now
 cron_schedule = 1-59/3 * * * *
@@ -20,7 +22,7 @@ alert.severity = 5
 alert.suppress = 1
 alert.suppress.period = 24h
 alert.digest_mode = 0
-alert.suppress.fields = job
+alert.suppress.fields = backlog
 alert.track = 1
 counttype = number of events
 relation = greater than

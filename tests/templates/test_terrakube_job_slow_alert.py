@@ -35,7 +35,7 @@ else:
         "alert.severity": "5",
         "alert.suppress": "1",
         "alert.suppress.period": "24h",
-        "alert.suppress.fields": "job",
+        "alert.suppress.fields": "backlog",
         "action.webhook": "1",
     }
     for key, expected_value in expected.items():
@@ -49,6 +49,7 @@ else:
         'status IN ("pending","queue","running")',
         "info_max_time-job_last<600",
         f"info_max_time-since>={seconds}",
+        "eventstats min(job) as backlog by backlog_number",
     ):
         if fragment not in search:
             errors.append(f"FAIL: search is missing {fragment!r}")
