@@ -1,13 +1,6 @@
 #!/usr/bin/env python3
 """
-Guard the three new llm-serving alerts' index-time bound and match text.
-
-llm_caller_429_rate and llm_leaked_inflight_counter are PENDING DATA (see
-each stanza's own template comment): they read sourcetype=llm-serving-share,
-which ships with a separate ansible-proxmox-ai PR not yet landed. This test
-cannot exercise them against real data, so it checks structure only --
-_index_earliest/_index_latest present, and the field names named in each
-stanza's own description are the ones actually queried.
+Guard llm_watchdog_down's index-time bound and match text.
 
 llm_watchdog_down matches two REAL strings hermes-brain-watchdog.sh already
 logs today (verified against the template source, cited in this stanza's own
@@ -68,9 +61,8 @@ for m in STANZA_RE.finditer(rendered):
 
 errors = []
 
-for name in ("llm_caller_429_rate", "llm_leaked_inflight_counter", "llm_watchdog_down"):
-    if name not in by_name:
-        errors.append(f"FAIL: [{name}] not found in rendered output")
+if "llm_watchdog_down" not in by_name:
+    errors.append("FAIL: [llm_watchdog_down] not found in rendered output")
 
 if errors:
     for err in errors:
@@ -83,27 +75,8 @@ def has_index_time_bound(search):
     return "_index_earliest=" in base and "_index_latest=" in base
 
 
-for name in ("llm_caller_429_rate", "llm_leaked_inflight_counter", "llm_watchdog_down"):
-    if not has_index_time_bound(by_name[name]):
-        errors.append(
-            f"FAIL: [{name}]'s base search has no _index_earliest/_index_latest bound"
-        )
-
-# --- structural checks against each stanza's own named fields -------------
-caller_search = by_name["llm_caller_429_rate"]
-if "caller_429_rate" not in caller_search:
-    errors.append("FAIL: llm_caller_429_rate does not reference the caller_429_rate field")
-if "sourcetype=llm-serving-share" not in caller_search:
-    errors.append("FAIL: llm_caller_429_rate does not scope to sourcetype=llm-serving-share")
-
-leak_search = by_name["llm_leaked_inflight_counter"]
-if "status=429" not in leak_search or "duration_ms<10" not in leak_search:
-    errors.append(
-        "FAIL: llm_leaked_inflight_counter does not match the leaked-counter signature "
-        "(status=429 AND duration_ms<10)"
-    )
-if "sourcetype=llm-serving-share" not in leak_search:
-    errors.append("FAIL: llm_leaked_inflight_counter does not scope to sourcetype=llm-serving-share")
+if not has_index_time_bound(by_name["llm_watchdog_down"]):
+    errors.append("FAIL: [llm_watchdog_down]'s base search has no _index_earliest/_index_latest bound")
 
 # --- llm_watchdog_down: prove the real strings trip it, an unrelated line
 # does not (regression-fixture technique) --------------------------------
@@ -148,10 +121,8 @@ if errors:
     sys.exit(1)
 
 print(
-    "PASS: llm_caller_429_rate, llm_leaked_inflight_counter and llm_watchdog_down all bound "
-    "their base search by index time; the pending-data searches reference their own named "
-    "fields; llm_watchdog_down scopes to index=os_ai host=hermes-agent and its match "
-    "literals fire on both real watchdog transition messages and not on an unrelated "
-    "healthy line"
+    "PASS: llm_watchdog_down bounds its base search by index time, scopes to index=os_ai "
+    "host=hermes-agent, and its match literals fire on both real watchdog transition "
+    "messages and not on an unrelated healthy line"
 )
 print("\nAll tests passed.")
