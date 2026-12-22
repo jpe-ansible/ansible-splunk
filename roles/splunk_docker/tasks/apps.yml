@@ -255,43 +255,9 @@
     label: "{{ item.app_dir }} {{ item.pin_version }}"
   register: splunk_docker_github_pinned_marker
 
-# The Splunk guest has no internet access, so the controller downloads the release.
-- name: Download pinned GitHub-release add-ons to the controller
-  ansible.builtin.get_url:
-    url: "https://github.com/{{ item.github_repo }}/releases/download/{{ item.pin_version }}/{{ item.filename }}"
-    dest: "/tmp/{{ item.pin_version }}-{{ item.filename }}"
-    mode: '0644'
-  delegate_to: localhost
-  become: false
-  loop: "{{ splunk_docker_github_pinned_marker.results | rejectattr('stat.exists') | map(attribute='item') | list }}"
-  loop_control:
-    label: "{{ item.app_dir }} {{ item.pin_version }}"
-  ignore_errors: true  # noqa: ignore-errors  # the install below reports the add-on as failed
-
-- name: Install pinned GitHub-release add-ons
-  ansible.builtin.unarchive:
-    src: "/tmp/{{ item.pin_version }}-{{ item.filename }}"
-    dest: "{{ splunk_docker_etc_dir }}/apps/"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-  loop: "{{ splunk_docker_github_pinned_marker.results | rejectattr('stat.exists') | map(attribute='item') | list }}"
-  loop_control:
-    label: "{{ item.app_dir }} {{ item.pin_version }}"
-  register: splunk_docker_github_pinned_install
-  ignore_errors: true  # noqa: ignore-errors  # fail-soft: config handlers must still flush
-  notify: Restart Splunk container
-
-# A failed download must not record a marker, or the next run would never retry.
-- name: Record the release marker of pinned GitHub-release add-ons
-  ansible.builtin.copy:
-    content: ""
-    dest: "{{ splunk_docker_etc_dir }}/apps/{{ item.item.app_dir }}/.release-{{ item.item.pin_version }}"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0644'
-  loop: "{{ splunk_docker_github_pinned_install.results | default([]) | rejectattr('failed') | list }}"
-  loop_control:
-    label: "{{ item.item.app_dir }} {{ item.item.pin_version }}"
+- name: Include tasks for pinned GitHub-release add-ons
+  ansible.builtin.import_tasks:
+    file: apps_github_pinned.yml
 
 # Surface exactly which add-ons failed (from the registered loop results) and why the
 # converge is proceeding anyway, so a broken download is loud but non-fatal.
