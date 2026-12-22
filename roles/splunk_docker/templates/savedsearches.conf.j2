@@ -132,6 +132,8 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/
 
 {% include 'savedsearches/28-terrakube-job-slow.j2' %}
 
+{% include 'savedsearches/29-failing-searches.j2' %}
+
 {% include 'savedsearches/19-unifi-wan.j2' %}
 {% if splunk_docker_alert_two_tiers_enabled | default(true) %}
 
