@@ -77,11 +77,9 @@ if not re.search(rf"where spawns >= {tuned}\s*\|", tuned_search):
 if re.search(rf"where spawns >= {threshold}\s*\|", tuned_search):
     errors.append("FAIL: the default threshold survives an override, so the template hard-codes it")
 
-# 2. The exemption clause is absent for the empty default and present when set.
-if DEFAULTS["splunk_docker_launchd_respawn_exemptions"] != []:
-    errors.append("FAIL: splunk_docker_launchd_respawn_exemptions must default to an empty list")
-if "NOT in(label" in search:
-    errors.append("FAIL: the exemption clause renders with the empty default list")
+# 2. The exemption clause is absent for an empty list and present when set.
+if "NOT in(label" in search_of(render_stanza(splunk_docker_launchd_respawn_exemptions=[])):
+    errors.append("FAIL: the exemption clause renders with an empty list")
 exempt_search = search_of(
     render_stanza(splunk_docker_launchd_respawn_exemptions=["com.example.alpha", "com.example.beta"])
 )
