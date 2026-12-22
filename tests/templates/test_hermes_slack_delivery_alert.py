@@ -84,6 +84,11 @@ else:
         if fragment not in tsearch:
             errors.append(f"FAIL: ticker search is missing {fragment!r}")
 
+failed_jobs = re.search(r"^\[hermes_delivery_slo_violation\]$.*?^search = (.*?)$", rendered, re.M | re.S)
+for fragment in ('index=hermes "cron.scheduler" "failed:"', "values(hermes_job) as jobs by host", "where jobs_failed >= 2"):
+    if not failed_jobs or fragment not in failed_jobs.group(1):
+        errors.append(f"FAIL: job failure search is missing {fragment!r}")
+
 if errors:
     print("\n".join(errors))
     sys.exit(1)

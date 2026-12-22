@@ -12,8 +12,7 @@ stanza's own description are the ones actually queried.
 llm_watchdog_down matches two REAL strings hermes-brain-watchdog.sh already
 logs today (verified against the template source, cited in this stanza's own
 comment): "brain unreachable" and "brain UNSTABLE ... still flapping",
-routed at index=os_ai host=hermes-agent per this repo's own
-05-hermes-delivery-slo.j2. This test proves both trip the search and an
+in index=hermes. This test proves both trip the search and an
 unrelated line does not, the same technique test_gap_detector.py uses.
 
 Run from repo root:
@@ -108,9 +107,9 @@ if "sourcetype=llm-serving-share" not in leak_search:
 # --- llm_watchdog_down: prove the real strings trip it, an unrelated line
 # does not (regression-fixture technique) --------------------------------
 watchdog_search = by_name["llm_watchdog_down"]
-if "index=os_ai" not in watchdog_search or "host=hermes-agent" not in watchdog_search:
+if "index=hermes" not in watchdog_search:
     errors.append(
-        "FAIL: llm_watchdog_down does not scope to index=os_ai host=hermes-agent"
+        "FAIL: llm_watchdog_down does not scope to index=hermes"
     )
 literal_match = re.search(r'\("([^"]+)" OR "([^"]+)"\)', watchdog_search)
 if not literal_match:
@@ -150,7 +149,7 @@ if errors:
 print(
     "PASS: llm_caller_429_rate, llm_leaked_inflight_counter and llm_watchdog_down all bound "
     "their base search by index time; the pending-data searches reference their own named "
-    "fields; llm_watchdog_down scopes to index=os_ai host=hermes-agent and its match "
+    "fields; llm_watchdog_down scopes to index=hermes and its match "
     "literals fire on both real watchdog transition messages and not on an unrelated "
     "healthy line"
 )

@@ -1,36 +1,14 @@
 {# ---------------------------------------------------------------------------
-   Hermes delivery SLO (INC-17088).
+   Hermes job failures, read from the scheduler's own log lines.
 
-   User SLO: Hermes must deliver >=1 USEFUL Slack work-product per hour. Prior
-   health checks validated scheduler/probe LIVENESS, not delivered output, so a
-   ~18h effective outage (2026-07-19) read green while every hourly message was
-   a cron-failure notice.
-
-   Signal reality (verified in Splunk): SUCCESSFUL Hermes cron deliveries are
-   SILENT in host=hermes-agent syslog — only failures log
-   (`cron.scheduler: Job '<name>' failed: ...`) plus Slack `delivery error`
-   lines. So a positive "confirmed-delivery age" is not measurable from syslog
-   alone (that would need the Slack channel ingested into Splunk — a follow-up).
-   host=hermes-agent syslog moved from index=os to index=os_ai in the same
-   Cribl reclassify that orphaned the LiteLLM router detectors above — this
-   search follows it there. The cron.scheduler phrase itself is unchanged and
-   still real (64 historical matches, all pre-reclassify); it has simply had
-   nothing to say since 2026-07-21, which is the SLO being met, not a broken
-   signal.
-   This detector therefore keys on the FAILURE signal and fires only when BOTH
-   hourly useful jobs (splunk-digest, homelab-ai-fabric-status) have failed
-   within the window (distinct-job count >= 2) — i.e. no useful message could
-   have been delivered that hour. A single failing job stays quiet because the
-   other hourly job's success (silent) still satisfies the SLO.
-
-   Covers the "jobs fire but fail" SLO-violation mode. The "fleet paused/silent"
-   mode is covered by the brain-watchdog sustained-flap escalation in
-   ansible-proxmox-ai (PR #60). Together they monitor the SLO.
+   A successful job logs nothing, so the signal is the failure line
+   `cron.scheduler: Job '<name>' failed: ...`. One failing job stays quiet; two
+   different jobs failing on one host within 90 minutes point at a shared cause.
 --------------------------------------------------------------------------- #}
 [hermes_delivery_slo_violation]
 {{ alert_delivery('hermes_delivery_slo_violation', 4) -}}
-description = Fires when BOTH hourly Hermes work-product jobs (splunk-digest, homelab-ai-fabric-status) have failed within 90 minutes — no useful Slack message could have been delivered that hour, violating the >=1-useful-message-per-hour SLO. Successful deliveries are silent in syslog, so this uses the double-failure signal (dc(job) >= 2); the paused/flapping mode is covered by the ansible-proxmox-ai brain-watchdog sustained-flap alert. INC-17088.
-search = index=os_ai host=hermes-agent "cron.scheduler" failed ("splunk-digest" OR "homelab-ai-fabric-status") | rex "Job '(?<hermes_job>splunk-digest|homelab-ai-fabric-status)' failed" | stats dc(hermes_job) as jobs_failed values(hermes_job) as jobs | where jobs_failed >= 2
+description = Fires when two or more different Hermes jobs failed on one host within 90 minutes.
+search = index=hermes "cron.scheduler" "failed:" | rex "Job '(?<hermes_job>[^']+)' failed" | stats dc(hermes_job) as jobs_failed values(hermes_job) as jobs by host | where jobs_failed >= 2
 dispatch.earliest_time = -90m
 dispatch.latest_time = now
 cron_schedule = */15 * * * *
@@ -40,6 +18,8 @@ disabled = 0
 alert.severity = 4
 alert.suppress = 1
 alert.suppress.period = 24h
+alert.digest_mode = 0
+alert.suppress.fields = host
 alert.track = 1
 counttype = number of events
 relation = greater than

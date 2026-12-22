@@ -134,14 +134,12 @@ quantity = 0
    part; this must not add a second, differently-tuned debounce on top, so it
    alerts on any single occurrence of either message rather than aggregating.
 
-   Routed at index=os_ai host=hermes-agent, matching this repo's own
-   05-hermes-delivery-slo.j2, which records that host=hermes-agent syslog
-   lands in index=os_ai.
+   The Hermes guests' own log lines are in index=hermes.
 --------------------------------------------------------------------------- #}
 [llm_watchdog_down]
 {{ alert_delivery('llm_watchdog_down', 5) -}}
-description = Fires on either hermes-brain-watchdog.sh transition message from host=hermes-agent -- "brain unreachable" (down) or "brain UNSTABLE ... still flapping" (sustained flap). The script already debounces and coalesces flaps itself; this adds no second debounce, only a downstream alert on its own output.
-search = index=os_ai host=hermes-agent _index_earliest=-15m _index_latest=now ("brain unreachable" OR "brain UNSTABLE") | stats count by host
+description = Fires on either hermes-brain-watchdog.sh transition message of a Hermes guest -- "brain unreachable" (down) or "brain UNSTABLE ... still flapping" (sustained flap). The script already debounces and coalesces flaps itself; this adds no second debounce, only a downstream alert on its own output.
+search = index=hermes source=hermes-brain-watchdog _index_earliest=-15m _index_latest=now ("brain unreachable" OR "brain UNSTABLE") | stats count by host
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
