@@ -1,0 +1,9 @@
+---
+name: ansible-splunk
+version: 0.1.0
+description: Agent skills for this repository.
+targets: [claude, codex]
+dependencies:
+  apm:
+    - jpe-splunk/agent-skills/packages/splunk#v0
+    - jpe-ai-agents/agent-skills/packages/homelab#v0

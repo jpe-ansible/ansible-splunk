@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.146.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.146.0...v0.146.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* count only kernel lines in the ZFS stall alert ([#1093](https://github.com/jpe-ansible/ansible-splunk/issues/1093)) ([ec857bf](https://github.com/jpe-ansible/ansible-splunk/commit/ec857bfe8ecc0b6aa5943dfe61f1940b8dcc46b6))
+
+## [0.146.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.145.0...v0.146.0) (2026-12-22)
+
+
+### Features
+
+* **ai:** install this repository's skills with Agent Package Manager ([#1077](https://github.com/jpe-ansible/ansible-splunk/issues/1077)) ([465cf9c](https://github.com/jpe-ansible/ansible-splunk/commit/465cf9c65a550f4d1a9a35677e11e7d0f380cab3))
+* keep the rawdata of frozen buckets in a local folder ([#1091](https://github.com/jpe-ansible/ansible-splunk/issues/1091)) ([3488fe6](https://github.com/jpe-ansible/ansible-splunk/commit/3488fe6bdeea93df48a0acf05cd91bfe6b10c917))
+
+
+### Bug Fixes
+
+* **deps:** use splunk-homelab-alerts v0.35.2 ([#1090](https://github.com/jpe-ansible/ansible-splunk/issues/1090)) ([8cd3379](https://github.com/jpe-ansible/ansible-splunk/commit/8cd3379959abc6fbbe5f038ef7d2cce273fced51))
+
 ## [0.145.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.144.9...v0.145.0) (2026-12-22)
 
 

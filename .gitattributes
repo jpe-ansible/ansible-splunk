@@ -1,1 +1,4 @@
 .github/workflows/*.lock.yml linguist-generated=true merge=ours
+# apm: generated-marking off
+.agents/skills/** linguist-generated
+.claude/skills/** linguist-generated

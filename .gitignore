@@ -141,3 +141,10 @@ AGENTS.local.md
 # not source — and without these entries they sit untracked and committable.
 /roles/inventory_resolve/
 /roles/splunk.splunk/
+
+# Agent Package Manager: its download cache is local. The skills it installs are
+# committed, also where a personal ignore file hides these folders.
+apm_modules/
+!.agents/
+!.agents/skills/
+!.claude/skills/
