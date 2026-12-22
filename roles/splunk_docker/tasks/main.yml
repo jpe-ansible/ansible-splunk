@@ -270,6 +270,13 @@
 - name: Install apps and add-ons
   ansible.builtin.include_tasks: apps.yml
 
+- name: Remove retired apps
+  ansible.builtin.file:
+    path: "{{ splunk_docker_etc_dir }}/apps/{{ item }}"
+    state: absent
+  loop: "{{ splunk_docker_retired_apps | default([]) | difference(splunk_docker_addons | map(attribute='app_dir')) }}"
+  notify: Restart Splunk container
+
 - name: Enforce Splunk outbound opt-outs
   ansible.builtin.include_tasks: configure_outbound_opt_outs.yml
 
