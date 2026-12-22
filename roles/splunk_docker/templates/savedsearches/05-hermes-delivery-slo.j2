@@ -1,30 +1,3 @@
-{# ---------------------------------------------------------------------------
-   Hermes job failures, read from the scheduler's own log lines.
-
-   A successful job logs nothing, so the signal is the failure line
-   `cron.scheduler: Job '<name>' failed: ...`. One failing job stays quiet; two
-   different jobs failing on one host within 90 minutes point at a shared cause.
---------------------------------------------------------------------------- #}
-[hermes_delivery_slo_violation]
-{{ alert_delivery('hermes_delivery_slo_violation', 4) -}}
-description = Fires when two or more different Hermes jobs failed on one host within 90 minutes.
-search = index=hermes "cron.scheduler" "failed:" | rex "Job '(?<hermes_job>[^']+)' failed" | stats dc(hermes_job) as jobs_failed values(hermes_job) as jobs by host | where jobs_failed >= 2
-dispatch.earliest_time = -90m
-dispatch.latest_time = now
-cron_schedule = */15 * * * *
-enableSched = 1
-is_visible = 1
-disabled = 0
-alert.severity = 4
-alert.suppress = 1
-alert.suppress.period = 24h
-alert.digest_mode = 0
-alert.suppress.fields = host
-alert.track = 1
-counttype = number of events
-relation = greater than
-quantity = 0
-
 [hermes_cron_ticker_silent]
 {{ alert_delivery('hermes_cron_ticker_silent', 5) -}}
 description = Alerts when the Hermes gateway's in-process cron ticker has logged nothing for 75 minutes. The gateway ticks every profile's jobs, and hourly jobs always run, so silence means the gateway is down or its ticker has stopped.
