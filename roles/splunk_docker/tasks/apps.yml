@@ -35,6 +35,13 @@
     group: "{{ splunk_docker_group }}"
     mode: '0755'
 
+- name: Remove retired apps
+  ansible.builtin.file:
+    path: "{{ splunk_docker_etc_dir }}/apps/{{ item }}"
+    state: absent
+  loop: "{{ splunk_docker_retired_apps | difference(splunk_docker_addons | map(attribute='app_dir')) }}"
+  notify: Restart Splunk container
+
 # --- object-storage-sourced apps: version-aware install/upgrade ---
 
 - name: Build the object-storage-sourced add-on list

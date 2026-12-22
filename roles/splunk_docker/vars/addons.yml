@@ -118,3 +118,8 @@ splunk_docker_addons:
     github_repo: JacobPEvans/splunk-homelab-dashboards
     # renovate: datasource=github-releases depName=JacobPEvans/splunk-homelab-dashboards
     pin_version: "v0.2.0"
+
+# App directories this role removes. An entry that is also declared above stays installed.
+splunk_docker_retired_apps:
+  - VisiCore_App_for_AI_Observability
+  - VisiCore_TA_AI_Observability
