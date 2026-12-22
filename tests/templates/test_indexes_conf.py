@@ -253,12 +253,20 @@ else:
     print("PASS: a configured dir cannot override the archive script")
 
 frozen_dir_only = render(FROZEN_INDEXES, splunk_docker_frozen_dir="/opt/splunk/frozen")
-if "coldToFrozenDir = /opt/splunk/frozen" not in frozen_dir_only:
+if "coldToFrozenDir = /opt/splunk/frozen/idx_a\n" not in frozen_dir_only:
     errors.append("FAIL: coldToFrozenDir not emitted when set with archive disabled")
 elif "coldToFrozenScript" in frozen_dir_only:
     errors.append("FAIL: coldToFrozenScript emitted while the archive is disabled")
 else:
     print("PASS: dir-only configuration emits coldToFrozenDir alone")
+
+# A metric bucket's rawdata journal is emptied, so its rawdata alone cannot be restored.
+if "coldToFrozenDir" in render(
+    [{**FROZEN_INDEXES[0], "datatype": "metric"}], splunk_docker_frozen_dir="/opt/splunk/frozen"
+):
+    errors.append("FAIL: coldToFrozenDir emitted for a metric index")
+else:
+    print("PASS: metric indexes get no frozen dir")
 
 # Test: Splunk's own indexes are bound to the hot/warm volume.
 #

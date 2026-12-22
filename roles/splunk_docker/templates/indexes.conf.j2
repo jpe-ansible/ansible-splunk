@@ -53,11 +53,14 @@ frozenTimePeriodInSecs = {{ index.frozen_time_secs }}
   coldToFrozenDir and coldToFrozenScript are mutually exclusive, and Splunk
   silently prefers the Dir form when both appear — which would disable the
   upload with no error anywhere. Render exactly one, never both.
+  The Dir form keeps only each bucket's rawdata, which 'splunk rebuild' turns
+  back into a full bucket. Metric buckets have an emptied rawdata journal and
+  cannot be rebuilt from it, so they age out.
 #}
 {% if splunk_docker_frozen_archive_enabled %}
 coldToFrozenScript = "{{ splunk_docker_frozen_script_path }}"
-{% elif splunk_docker_frozen_dir %}
-coldToFrozenDir = {{ splunk_docker_frozen_dir }}
+{% elif splunk_docker_frozen_dir and (index.datatype | default('event')) != 'metric' %}
+coldToFrozenDir = {{ splunk_docker_frozen_dir }}/{{ index.name }}
 {% endif %}
 {% if (index.datatype | default('event')) == 'metric' %}
 datatype = metric

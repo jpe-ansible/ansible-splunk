@@ -55,8 +55,8 @@ splunk_docker_frozen_rclone_path: "{{ splunk_docker_frozen_bin_dir }}/rclone"
 # must never be changed independently.
 splunk_docker_rclone_version: "1.74.4"
 splunk_docker_rclone_zip_sha256: "fe435e0c36228e7c2f116a8701f01127bb1f694005fc11d1f27186c8bca4115d"
-# Left empty deliberately. Setting it alongside the script would take priority
-# and silently turn archiving back into local-only retention.
+# Local folder for frozen event buckets, one subfolder per index, rawdata only.
+# Used when splunk_docker_frozen_archive_enabled is false.
 splunk_docker_frozen_dir: ""
 
 # The archive credential is read at converge time from BAO_ADDR and

@@ -135,6 +135,12 @@ python3 -c "import uuid; print(uuid.uuid5(uuid.UUID('$HEC_NAMESPACE'), 'splunk-h
 
 ## Frozen Archive
 
+Two ways to keep a bucket that ages out:
+
+- **Local folder:** set `splunk_docker_frozen_dir`. Splunk itself moves the bucket's `rawdata` to `<dir>/<index>/`.
+  `splunk rebuild <bucket>` makes the search files again. Metric indexes are not kept, because their `rawdata` is empty.
+- **Upload script:** set `splunk_docker_frozen_archive_enabled` to `true`. It takes precedence over the folder.
+
 When `splunk_docker_frozen_archive_enabled` is `true`, Splunk archives each bucket it ages out instead of deleting it.
 Splunk calls `coldToFrozenScript` (`splunk_docker_frozen_script_path`). The script runs `rclone copy` of the bucket
 directory to an S3-compatible bucket, under the prefix `<index>/<bucket>/`.

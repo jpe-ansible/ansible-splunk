@@ -167,22 +167,11 @@ splunk_docker_manage_mcp_rotator: true
 # BAO_ADDR/BAO_TOKEN.
 splunk_docker_token_publish_openbao: true
 
-# Archive frozen buckets rather than deleting them.
-#
-# Splunk's default when a bucket ages out is deletion. That was inert here for
-# an accidental reason — the per-index quotas were larger than the disk holding
-# them, so nothing could ever bind and nothing ever froze. It stops being inert
-# the moment a volume cap is set, and at that point "reclaim space" and "lose
-# data" become the same action.
-#
-# So this is switched on FIRST and independently, well before any cap. Enabled
-# with no caps set it changes nothing observable: nothing is freezing yet. That
-# is the point — it is in place and proven before it is needed.
-#
-# The upload path was verified end to end against the real endpoint: a bucket
-# archived, restored, and compared byte for byte. Restore procedure is in the
-# runbooks under "Splunk frozen buckets".
-splunk_docker_frozen_archive_enabled: true
+# Archive frozen buckets rather than deleting them: Splunk moves each event
+# bucket's rawdata into <dir>/<index> on the cold disk when it ages out.
+# Restore: copy the bucket into the index's thaweddb and run 'splunk rebuild'.
+splunk_docker_frozen_archive_enabled: false
+splunk_docker_frozen_dir: /opt/splunk/cold/frozen
 
 # Volume ceilings, sized against the real filesystems on this host:
 #   hot_warm -> 442G device at /opt/splunk/var/lib/splunk (nested in the 196G /opt/splunk/var mount)
