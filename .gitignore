@@ -148,4 +148,3 @@ apm_modules/
 !.agents/
 !.agents/skills/
 !.claude/skills/
-!/.mcp.json

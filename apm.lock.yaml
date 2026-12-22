@@ -7,9 +7,9 @@ dependencies:
 - repo_url: jpe-ai-agents/agent-skills
   name: homelab
   host: github.com
-  resolved_commit: ea7e023103bff6d83704f5cfb5fb824398cb8605
+  resolved_commit: 9ae04c5637a25e3ac27c76f363da53b96b511424
   resolved_ref: v0
-  version: 0.1.0
+  version: 0.1.1
   virtual_path: packages/homelab
   is_virtual: true
   package_type: apm_package
@@ -45,7 +45,7 @@ dependencies:
     .claude/skills/proxmox-cluster-ops/SKILL.md: sha256:6796a16fb73fbe93f7cfa1c818f9381ac99407154f4a8260e5921713b14a8eeb
     .claude/skills/sync-inventory/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
     .claude/skills/sync-inventory/SKILL.md: sha256:bd8fbdccb4aa8459eaf330893efd84ad5dc86baa4ae24a9753394275065a44e4
-  content_hash: sha256:39933ea0ca6cd2235b9d341b55f06928b1c18b643d3485707ca61600b0599aec
+  content_hash: sha256:fabf960a746fe089ce860ae9411dbe733b5efa61600373364bf6408e167e9d9c
   declared_license: Apache-2.0
   carried_licenses:
   - path: .apm/skills/orchestrate-infra/LICENSE
@@ -63,13 +63,13 @@ dependencies:
 - repo_url: jpe-splunk/agent-skills
   name: splunk
   host: github.com
-  resolved_commit: 9c38c5fd2507617ef9ee72cb1415ea7a55668f16
+  resolved_commit: 29a72164a01f58632073d3bed7b0caf354be3667
   resolved_ref: v0
-  version: 0.1.0
+  version: 0.1.1
   virtual_path: packages/splunk
   is_virtual: true
   package_type: apm_package
-  content_hash: sha256:23d8da95e495f42a4bf250822b2772ecbf4e96c07d3587e6591b30873ecb7b22
+  content_hash: sha256:5a3500cdf4ee2d621ab0e6b36fa0d12efdfc99e36b926bd1ebc5e3e40c2be6b4
   declared_license: Apache-2.0
   carried_licenses:
   - path: LICENSE
@@ -78,9 +78,9 @@ dependencies:
 - repo_url: jpe-ai-agents/agent-skills
   name: core
   host: github.com
-  resolved_commit: ea7e023103bff6d83704f5cfb5fb824398cb8605
+  resolved_commit: 9ae04c5637a25e3ac27c76f363da53b96b511424
   resolved_ref: v0
-  version: 0.1.0
+  version: 0.1.1
   virtual_path: packages/core
   is_virtual: true
   depth: 2
@@ -108,7 +108,7 @@ dependencies:
     .claude/skills/pr-stacks/SKILL.md: sha256:2e7ccdfc3669867b752c3458f2a2c5e8b97d2fbc83178c52248a7394a2bbb066
     .claude/skills/pre-commit-architecture/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
     .claude/skills/pre-commit-architecture/SKILL.md: sha256:2f68deb91e12864aa86b55c7cee2f034592dc88f9104fda62c4d026408acc025
-  content_hash: sha256:80362fb61c65758fe6f50f13387d3d485807abad71bddeeabdc4145765a78610
+  content_hash: sha256:c1b671df563db2ed1e38c560d52536cca9a6e2581481b4b02aa21f1821073973
   declared_license: Apache-2.0
   carried_licenses:
   - path: .apm/skills/pr-stacks/LICENSE
@@ -1247,36 +1247,3 @@ deployments:
   - jpe-ai-agents/agent-skills/packages/homelab
   active_owner: jpe-ai-agents/agent-skills/packages/homelab
   content_hash: sha256:bd8fbdccb4aa8459eaf330893efd84ad5dc86baa4ae24a9753394275065a44e4
-- kind: uri
-  target: mcp
-  value: splunkbase
-  runtime: claude
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:c6e9de4b57754409450e019727a0bbafae3e98fb5834817b440c9478e1f20f3f
-- kind: uri
-  target: mcp
-  value: splunkbase
-  runtime: codex
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:84f529d5a58e59c54deccfef41061c92d8e198b087396e6522eba0c641270b1c
-mcp_servers:
-- splunkbase
-mcp_configs:
-  splunkbase:
-    name: splunkbase
-    transport: http
-    registry: false
-    url: https://api.splunkbase.splunk.com/mcp
-mcp_target_servers:
-  claude:
-  - splunkbase
-  codex:
-  - splunkbase
-mcp_config_provenance:
-  splunkbase: homelab

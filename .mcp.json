@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "splunkbase": {
-      "type": "http",
-      "url": "https://api.splunkbase.splunk.com/mcp"
-    }
-  }
-}
