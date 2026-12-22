@@ -73,6 +73,11 @@ FIXTURE_APP_CONF = (
     "search = index=hermes ...\n"
     "disabled = 0\n"
     "\n"
+    "[HomelabAlert - job runs too long]\n"
+    "search = index=semaphore ...\n"
+    "alert.severity = 5\n"
+    "disabled = 0\n"
+    "\n"
     "[hermes_cron_delivered_run_rate]\n"
     "action.zammad = 0\n"
     "cron_schedule = 5 * * * *\n"
@@ -92,6 +97,9 @@ def render(url):
         splunk_docker_homelab_alerts_app_conf=FIXTURE_APP_CONF,
         splunk_docker_alert_ntfy_url=url,
         splunk_docker_alert_ntfy_query=QUERY,
+        splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
+        splunk_docker_alert_page_min_severity=DEFAULTS["splunk_docker_alert_page_min_severity"],
+        splunk_docker_alert_two_tiers_enabled=DEFAULTS["splunk_docker_alert_two_tiers_enabled"],
     )
 
 
@@ -130,6 +138,11 @@ elif value(report_body, "action.webhook") != "0":
     errors.append(f"FAIL: the report must disable the webhook (got {value(report_body, 'action.webhook')!r})")
 if stanza_body(rendered, "HomelabAlert - hermes errors") is not None:
     errors.append("FAIL: a detector without action.zammad = 0 got a per-stanza overlay entry")
+
+# A detector at the page severity goes to the critical topic, still through the hub.
+page_url = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"] + QUERY
+if value(stanza_body(rendered, "HomelabAlert - job runs too long"), "action.webhook.param.url") != page_url:
+    errors.append("FAIL: a severity 5 detector is not delivered to the critical topic")
 
 # The app-owned agent-evals search has a packaged no-webhook default. Its
 # same-app local stanza enables exactly one webhook and derives the youtrack

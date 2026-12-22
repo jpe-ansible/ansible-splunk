@@ -17,14 +17,21 @@
    file at converge time: a hand-maintained copy here would drift from the
    packaged app on its next release.
 
+   A detector whose severity reaches splunk_docker_alert_page_min_severity
+   goes to the critical topic of the hub, the same rule as the alert_delivery
+   macro in savedsearches.conf.j2.
+
    Rendered AFTER tasks/apps.yml: that task deletes the whole app directory
    on every version upgrade, so an overlay written earlier is wiped in the
    same run.
 #}
 {% set report_stanzas = [] %}
+{% set critical_stanzas = [] %}
 {% for stanza_name, stanza_body in splunk_docker_homelab_alerts_app_conf | regex_findall('(?ms)^\\[([^\\]\\n]+)\\][ \\t]*$(.*?)(?=^\\[|\\Z)') %}
 {% if stanza_name != 'agent_evals_daily_report' and stanza_body | regex_search('(?m)^[ \\t]*action\\.zammad[ \\t]*=[ \\t]*0[ \\t]*$') %}
 {% set _ = report_stanzas.append(stanza_name) %}
+{% elif (stanza_body | regex_findall('(?m)^[ \\t]*alert\\.severity[ \\t]*=[ \\t]*(\\d+)') + ['0']) | first | int >= splunk_docker_alert_page_min_severity | int %}
+{% set _ = critical_stanzas.append(stanza_name) %}
 {% endif %}
 {% endfor %}
 [default]
@@ -39,6 +46,13 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_al
 [agent_evals_daily_report]
 action.webhook = 1
 action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/youtrack{{ youtrack_query }}
+{% endif %}
+{% if splunk_docker_alert_ntfy_url and splunk_docker_alert_two_tiers_enabled %}
+{% for stanza_name in critical_stanzas %}
+
+[{{ stanza_name }}]
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] ~ '/' ~ splunk_docker_alert_ntfy_page_topic }}{{ splunk_docker_alert_ntfy_query }}
+{% endfor %}
 {% endif %}
 {% for stanza_name in report_stanzas %}
 
