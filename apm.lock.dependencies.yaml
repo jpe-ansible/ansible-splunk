@@ -1,0 +1,325 @@
+dependencies:
+- repo_url: jpe-ai-agents/agent-skills
+  name: homelab
+  host: github.com
+  resolved_commit: 9ae04c5637a25e3ac27c76f363da53b96b511424
+  resolved_ref: v0
+  version: 0.1.1
+  virtual_path: packages/homelab
+  is_virtual: true
+  package_type: apm_package
+  deployed_files:
+  - .agents/skills/orchestrate-infra
+  - .agents/skills/orchestrate-infra/LICENSE
+  - .agents/skills/orchestrate-infra/SKILL.md
+  - .agents/skills/proxmox-cluster-ops
+  - .agents/skills/proxmox-cluster-ops/LICENSE
+  - .agents/skills/proxmox-cluster-ops/SKILL.md
+  - .agents/skills/sync-inventory
+  - .agents/skills/sync-inventory/LICENSE
+  - .agents/skills/sync-inventory/SKILL.md
+  - .claude/skills/orchestrate-infra
+  - .claude/skills/orchestrate-infra/LICENSE
+  - .claude/skills/orchestrate-infra/SKILL.md
+  - .claude/skills/proxmox-cluster-ops
+  - .claude/skills/proxmox-cluster-ops/LICENSE
+  - .claude/skills/proxmox-cluster-ops/SKILL.md
+  - .claude/skills/sync-inventory
+  - .claude/skills/sync-inventory/LICENSE
+  - .claude/skills/sync-inventory/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/orchestrate-infra/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .agents/skills/orchestrate-infra/SKILL.md: sha256:49033665d087e22b6dd03c7e16359606c31f8d0105990e734a0b93a8e43adb5a
+    .agents/skills/proxmox-cluster-ops/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .agents/skills/proxmox-cluster-ops/SKILL.md: sha256:6796a16fb73fbe93f7cfa1c818f9381ac99407154f4a8260e5921713b14a8eeb
+    .agents/skills/sync-inventory/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .agents/skills/sync-inventory/SKILL.md: sha256:bd8fbdccb4aa8459eaf330893efd84ad5dc86baa4ae24a9753394275065a44e4
+    .claude/skills/orchestrate-infra/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .claude/skills/orchestrate-infra/SKILL.md: sha256:49033665d087e22b6dd03c7e16359606c31f8d0105990e734a0b93a8e43adb5a
+    .claude/skills/proxmox-cluster-ops/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .claude/skills/proxmox-cluster-ops/SKILL.md: sha256:6796a16fb73fbe93f7cfa1c818f9381ac99407154f4a8260e5921713b14a8eeb
+    .claude/skills/sync-inventory/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .claude/skills/sync-inventory/SKILL.md: sha256:bd8fbdccb4aa8459eaf330893efd84ad5dc86baa4ae24a9753394275065a44e4
+  content_hash: sha256:fabf960a746fe089ce860ae9411dbe733b5efa61600373364bf6408e167e9d9c
+  declared_license: Apache-2.0
+  carried_licenses:
+  - path: .apm/skills/orchestrate-infra/LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  - path: .apm/skills/proxmox-cluster-ops/LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  - path: .apm/skills/sync-inventory/LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+- repo_url: jpe-splunk/agent-skills
+  name: splunk
+  host: github.com
+  resolved_commit: 29a72164a01f58632073d3bed7b0caf354be3667
+  resolved_ref: v0
+  version: 0.1.1
+  virtual_path: packages/splunk
+  is_virtual: true
+  package_type: apm_package
+  content_hash: sha256:5a3500cdf4ee2d621ab0e6b36fa0d12efdfc99e36b926bd1ebc5e3e40c2be6b4
+  declared_license: Apache-2.0
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+- repo_url: jpe-ai-agents/agent-skills
+  name: core
+  host: github.com
+  resolved_commit: 9ae04c5637a25e3ac27c76f363da53b96b511424
+  resolved_ref: v0
+  version: 0.1.1
+  virtual_path: packages/core
+  is_virtual: true
+  depth: 2
+  resolved_by: jpe-ai-agents/agent-skills
+  package_type: apm_package
+  deployed_files:
+  - .agents/skills/pr-stacks
+  - .agents/skills/pr-stacks/LICENSE
+  - .agents/skills/pr-stacks/SKILL.md
+  - .agents/skills/pre-commit-architecture
+  - .agents/skills/pre-commit-architecture/LICENSE
+  - .agents/skills/pre-commit-architecture/SKILL.md
+  - .claude/skills/pr-stacks
+  - .claude/skills/pr-stacks/LICENSE
+  - .claude/skills/pr-stacks/SKILL.md
+  - .claude/skills/pre-commit-architecture
+  - .claude/skills/pre-commit-architecture/LICENSE
+  - .claude/skills/pre-commit-architecture/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/pr-stacks/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .agents/skills/pr-stacks/SKILL.md: sha256:2e7ccdfc3669867b752c3458f2a2c5e8b97d2fbc83178c52248a7394a2bbb066
+    .agents/skills/pre-commit-architecture/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .agents/skills/pre-commit-architecture/SKILL.md: sha256:2f68deb91e12864aa86b55c7cee2f034592dc88f9104fda62c4d026408acc025
+    .claude/skills/pr-stacks/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .claude/skills/pr-stacks/SKILL.md: sha256:2e7ccdfc3669867b752c3458f2a2c5e8b97d2fbc83178c52248a7394a2bbb066
+    .claude/skills/pre-commit-architecture/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .claude/skills/pre-commit-architecture/SKILL.md: sha256:2f68deb91e12864aa86b55c7cee2f034592dc88f9104fda62c4d026408acc025
+  content_hash: sha256:c1b671df563db2ed1e38c560d52536cca9a6e2581481b4b02aa21f1821073973
+  declared_license: Apache-2.0
+  carried_licenses:
+  - path: .apm/skills/pr-stacks/LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  - path: .apm/skills/pre-commit-architecture/LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+- repo_url: splunk/splunk-agent-skills
+  name: splunk-app-builder
+  host: github.com
+  resolved_commit: 0b73ff991dffaf4e47d3107afb250c22b9f2da0c
+  resolved_ref: 0b73ff991dffaf4e47d3107afb250c22b9f2da0c
+  version: unknown
+  virtual_path: skills/splunk-app-builder
+  is_virtual: true
+  depth: 2
+  resolved_by: jpe-splunk/agent-skills
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/splunk-app-builder
+  - .agents/skills/splunk-app-builder/LICENSE
+  - .agents/skills/splunk-app-builder/SKILL.md
+  - .agents/skills/splunk-app-builder/agents/openai.yaml
+  - .agents/skills/splunk-app-builder/references/app-anatomy.md
+  - .agents/skills/splunk-app-builder/references/community.md
+  - .agents/skills/splunk-app-builder/references/debugging.md
+  - .agents/skills/splunk-app-builder/references/dev-loop.md
+  - .agents/skills/splunk-app-builder/references/doc-urls.md
+  - .agents/skills/splunk-app-builder/references/exporting.md
+  - .agents/skills/splunk-app-builder/references/ext-custom-viz.md
+  - .agents/skills/splunk-app-builder/references/ext-dashboards.md
+  - .agents/skills/splunk-app-builder/references/ext-modular-inputs.md
+  - .agents/skills/splunk-app-builder/references/ext-rest-endpoints.md
+  - .agents/skills/splunk-app-builder/references/ext-search-commands.md
+  - .agents/skills/splunk-app-builder/references/interview.md
+  - .agents/skills/splunk-app-builder/references/llm-agents.md
+  - .agents/skills/splunk-app-builder/references/security.md
+  - .agents/skills/splunk-app-builder/references/versions-and-setup.md
+  - .claude/skills/splunk-app-builder
+  - .claude/skills/splunk-app-builder/LICENSE
+  - .claude/skills/splunk-app-builder/SKILL.md
+  - .claude/skills/splunk-app-builder/agents/openai.yaml
+  - .claude/skills/splunk-app-builder/references/app-anatomy.md
+  - .claude/skills/splunk-app-builder/references/community.md
+  - .claude/skills/splunk-app-builder/references/debugging.md
+  - .claude/skills/splunk-app-builder/references/dev-loop.md
+  - .claude/skills/splunk-app-builder/references/doc-urls.md
+  - .claude/skills/splunk-app-builder/references/exporting.md
+  - .claude/skills/splunk-app-builder/references/ext-custom-viz.md
+  - .claude/skills/splunk-app-builder/references/ext-dashboards.md
+  - .claude/skills/splunk-app-builder/references/ext-modular-inputs.md
+  - .claude/skills/splunk-app-builder/references/ext-rest-endpoints.md
+  - .claude/skills/splunk-app-builder/references/ext-search-commands.md
+  - .claude/skills/splunk-app-builder/references/interview.md
+  - .claude/skills/splunk-app-builder/references/llm-agents.md
+  - .claude/skills/splunk-app-builder/references/security.md
+  - .claude/skills/splunk-app-builder/references/versions-and-setup.md
+  deployed_file_hashes:
+    .agents/skills/splunk-app-builder/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .agents/skills/splunk-app-builder/SKILL.md: sha256:c04964cf9c20ea89450ffb20cd7feff705ce1de23071480c8f29d3f65c87431f
+    .agents/skills/splunk-app-builder/agents/openai.yaml: sha256:2d35a4a7b23676f09125fa3fea2369fdb3803ecc706cc8ef9a082d7d5f3dd3ed
+    .agents/skills/splunk-app-builder/references/app-anatomy.md: sha256:d7b4d1faef43a1075df2a6bfe99f427feffa4da79b7ce35dd4cc979eae5a9e7f
+    .agents/skills/splunk-app-builder/references/community.md: sha256:c51b6039a5d4b2565a92fd6950ceaf0b74480c44e05afdeee7a66e2d1dadec2c
+    .agents/skills/splunk-app-builder/references/debugging.md: sha256:f877372ec8da15f66f0157ec1eb7dbaf74d5405d9fe06342b1c200a7ae678050
+    .agents/skills/splunk-app-builder/references/dev-loop.md: sha256:5f78cdb499987874774450b5fc4a1acc86e632fafe4a6385c2c19da9f62533d3
+    .agents/skills/splunk-app-builder/references/doc-urls.md: sha256:7a8d6a12bf5b1a77dc3211e98257472b6d068e243ccc168528e9266761559b92
+    .agents/skills/splunk-app-builder/references/exporting.md: sha256:413862557c5db8f502e8d8e13a53082f15d870b20ba1aa9ca30e7955270a88c8
+    .agents/skills/splunk-app-builder/references/ext-custom-viz.md: sha256:fc70724b6fa679a433ddde118d30c81c9507931e30073af90e4c61571ccc0a40
+    .agents/skills/splunk-app-builder/references/ext-dashboards.md: sha256:32c5451668de7c8fb71d75e733d52b56ab62b49bed20f6da2a766d60c516d46b
+    .agents/skills/splunk-app-builder/references/ext-modular-inputs.md: sha256:c66079c1fdec099956682c04a3908bdf7ff2459956b8755d2027bd75d4235169
+    .agents/skills/splunk-app-builder/references/ext-rest-endpoints.md: sha256:828b10aa2a9d4ef895495919af3c288abdf0717a78130c92762909cb2aac0f83
+    .agents/skills/splunk-app-builder/references/ext-search-commands.md: sha256:d38eb07cc97e7a6ebde1c6f5453c76e5fd6ed671f07b66634a62f5cb6e8f892a
+    .agents/skills/splunk-app-builder/references/interview.md: sha256:27fd4b6adab59300ce01f462090abc383531858ee63778581b344d813c82219c
+    .agents/skills/splunk-app-builder/references/llm-agents.md: sha256:3afd15b5386aa67e7286e10edf463e30dbc684c1b10f120df5df50bdc7582525
+    .agents/skills/splunk-app-builder/references/security.md: sha256:598759b7ac9659977659a4b907cc666c4216ca6b00314e54241eb45a8b97143d
+    .agents/skills/splunk-app-builder/references/versions-and-setup.md: sha256:fad2f52fe62f5ff16aa6b0dd15192d7f5797a073b47eb1d3ac1652d4882ab851
+    .claude/skills/splunk-app-builder/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .claude/skills/splunk-app-builder/SKILL.md: sha256:c04964cf9c20ea89450ffb20cd7feff705ce1de23071480c8f29d3f65c87431f
+    .claude/skills/splunk-app-builder/agents/openai.yaml: sha256:2d35a4a7b23676f09125fa3fea2369fdb3803ecc706cc8ef9a082d7d5f3dd3ed
+    .claude/skills/splunk-app-builder/references/app-anatomy.md: sha256:d7b4d1faef43a1075df2a6bfe99f427feffa4da79b7ce35dd4cc979eae5a9e7f
+    .claude/skills/splunk-app-builder/references/community.md: sha256:c51b6039a5d4b2565a92fd6950ceaf0b74480c44e05afdeee7a66e2d1dadec2c
+    .claude/skills/splunk-app-builder/references/debugging.md: sha256:f877372ec8da15f66f0157ec1eb7dbaf74d5405d9fe06342b1c200a7ae678050
+    .claude/skills/splunk-app-builder/references/dev-loop.md: sha256:5f78cdb499987874774450b5fc4a1acc86e632fafe4a6385c2c19da9f62533d3
+    .claude/skills/splunk-app-builder/references/doc-urls.md: sha256:7a8d6a12bf5b1a77dc3211e98257472b6d068e243ccc168528e9266761559b92
+    .claude/skills/splunk-app-builder/references/exporting.md: sha256:413862557c5db8f502e8d8e13a53082f15d870b20ba1aa9ca30e7955270a88c8
+    .claude/skills/splunk-app-builder/references/ext-custom-viz.md: sha256:fc70724b6fa679a433ddde118d30c81c9507931e30073af90e4c61571ccc0a40
+    .claude/skills/splunk-app-builder/references/ext-dashboards.md: sha256:32c5451668de7c8fb71d75e733d52b56ab62b49bed20f6da2a766d60c516d46b
+    .claude/skills/splunk-app-builder/references/ext-modular-inputs.md: sha256:c66079c1fdec099956682c04a3908bdf7ff2459956b8755d2027bd75d4235169
+    .claude/skills/splunk-app-builder/references/ext-rest-endpoints.md: sha256:828b10aa2a9d4ef895495919af3c288abdf0717a78130c92762909cb2aac0f83
+    .claude/skills/splunk-app-builder/references/ext-search-commands.md: sha256:d38eb07cc97e7a6ebde1c6f5453c76e5fd6ed671f07b66634a62f5cb6e8f892a
+    .claude/skills/splunk-app-builder/references/interview.md: sha256:27fd4b6adab59300ce01f462090abc383531858ee63778581b344d813c82219c
+    .claude/skills/splunk-app-builder/references/llm-agents.md: sha256:3afd15b5386aa67e7286e10edf463e30dbc684c1b10f120df5df50bdc7582525
+    .claude/skills/splunk-app-builder/references/security.md: sha256:598759b7ac9659977659a4b907cc666c4216ca6b00314e54241eb45a8b97143d
+    .claude/skills/splunk-app-builder/references/versions-and-setup.md: sha256:fad2f52fe62f5ff16aa6b0dd15192d7f5797a073b47eb1d3ac1652d4882ab851
+  content_hash: sha256:0b8687a19cded0061090b5a301fedc48e29cbb1fb8d970ad6b782cfe70280bb7
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- repo_url: splunk/splunk-agent-skills
+  name: search-performance-optimizer
+  host: github.com
+  resolved_commit: 0b73ff991dffaf4e47d3107afb250c22b9f2da0c
+  resolved_ref: 0b73ff991dffaf4e47d3107afb250c22b9f2da0c
+  version: unknown
+  virtual_path: skills/search-performance-optimizer
+  is_virtual: true
+  depth: 2
+  resolved_by: jpe-splunk/agent-skills
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/search-performance-optimizer
+  - .agents/skills/search-performance-optimizer/LICENSE
+  - .agents/skills/search-performance-optimizer/SKILL.md
+  - .agents/skills/search-performance-optimizer/agents/openai.yaml
+  - .agents/skills/search-performance-optimizer/references/evidence-and-decisions.md
+  - .agents/skills/search-performance-optimizer/references/public-guidance.md
+  - .claude/skills/search-performance-optimizer
+  - .claude/skills/search-performance-optimizer/LICENSE
+  - .claude/skills/search-performance-optimizer/SKILL.md
+  - .claude/skills/search-performance-optimizer/agents/openai.yaml
+  - .claude/skills/search-performance-optimizer/references/evidence-and-decisions.md
+  - .claude/skills/search-performance-optimizer/references/public-guidance.md
+  deployed_file_hashes:
+    .agents/skills/search-performance-optimizer/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .agents/skills/search-performance-optimizer/SKILL.md: sha256:bcb907fffaeb9574e5881099af2d5a8d380a11be1abd8b99871a6c330ebbd2d8
+    .agents/skills/search-performance-optimizer/agents/openai.yaml: sha256:06ad97367e512f0a2541b31895d3d71a10e5c1e955831e6b196890950d8ee1c9
+    .agents/skills/search-performance-optimizer/references/evidence-and-decisions.md: sha256:123ae43374aae5a79e63b30b02d2ac3e1cfa6ff1d0d9fb131449fc705ebbbe12
+    .agents/skills/search-performance-optimizer/references/public-guidance.md: sha256:b85d53668288900e908fbd1db750dd965d0d7ca1e229a3b4645569b1f821c2d0
+    .claude/skills/search-performance-optimizer/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .claude/skills/search-performance-optimizer/SKILL.md: sha256:bcb907fffaeb9574e5881099af2d5a8d380a11be1abd8b99871a6c330ebbd2d8
+    .claude/skills/search-performance-optimizer/agents/openai.yaml: sha256:06ad97367e512f0a2541b31895d3d71a10e5c1e955831e6b196890950d8ee1c9
+    .claude/skills/search-performance-optimizer/references/evidence-and-decisions.md: sha256:123ae43374aae5a79e63b30b02d2ac3e1cfa6ff1d0d9fb131449fc705ebbbe12
+    .claude/skills/search-performance-optimizer/references/public-guidance.md: sha256:b85d53668288900e908fbd1db750dd965d0d7ca1e229a3b4645569b1f821c2d0
+  content_hash: sha256:42824f1bb579ffbc4d52025fddeba56aca9b30cc8031c43d4a2b6ca4894e9764
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- repo_url: splunk/splunk-agent-skills
+  name: field-extraction-and-cim-mapping
+  host: github.com
+  resolved_commit: 0b73ff991dffaf4e47d3107afb250c22b9f2da0c
+  resolved_ref: 0b73ff991dffaf4e47d3107afb250c22b9f2da0c
+  version: unknown
+  virtual_path: skills/field-extraction-and-cim-mapping
+  is_virtual: true
+  depth: 2
+  resolved_by: jpe-splunk/agent-skills
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/field-extraction-and-cim-mapping
+  - .agents/skills/field-extraction-and-cim-mapping/LICENSE
+  - .agents/skills/field-extraction-and-cim-mapping/SKILL.md
+  - .agents/skills/field-extraction-and-cim-mapping/agents/openai.yaml
+  - .agents/skills/field-extraction-and-cim-mapping/references/public-guidance.md
+  - .claude/skills/field-extraction-and-cim-mapping
+  - .claude/skills/field-extraction-and-cim-mapping/LICENSE
+  - .claude/skills/field-extraction-and-cim-mapping/SKILL.md
+  - .claude/skills/field-extraction-and-cim-mapping/agents/openai.yaml
+  - .claude/skills/field-extraction-and-cim-mapping/references/public-guidance.md
+  deployed_file_hashes:
+    .agents/skills/field-extraction-and-cim-mapping/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .agents/skills/field-extraction-and-cim-mapping/SKILL.md: sha256:4af436f6acfdacdb7cf92f833f93e4d70d228bb3ab40f09c4ef560367cfa5548
+    .agents/skills/field-extraction-and-cim-mapping/agents/openai.yaml: sha256:0acfb5e508cf5fb05bd5fb8a2678aed74a3aa952283ad899e628d5c021b98827
+    .agents/skills/field-extraction-and-cim-mapping/references/public-guidance.md: sha256:1cd435227b17ea2e85029af7728f9b4ab3177f6090d19351d80f6a3760e2aaa3
+    .claude/skills/field-extraction-and-cim-mapping/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .claude/skills/field-extraction-and-cim-mapping/SKILL.md: sha256:4af436f6acfdacdb7cf92f833f93e4d70d228bb3ab40f09c4ef560367cfa5548
+    .claude/skills/field-extraction-and-cim-mapping/agents/openai.yaml: sha256:0acfb5e508cf5fb05bd5fb8a2678aed74a3aa952283ad899e628d5c021b98827
+    .claude/skills/field-extraction-and-cim-mapping/references/public-guidance.md: sha256:1cd435227b17ea2e85029af7728f9b4ab3177f6090d19351d80f6a3760e2aaa3
+  content_hash: sha256:f3be282c18c19e9f0ddb5b925dcc7df3c0728788a0a5e9dbd1da6f45d82a6fe8
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- repo_url: github/gh-stack
+  name: gh-stack
+  host: github.com
+  resolved_commit: 2a49e6751238633db504655d8a8eba3e433e827d
+  resolved_ref: 2a49e6751238633db504655d8a8eba3e433e827d
+  version: unknown
+  virtual_path: skills/gh-stack
+  is_virtual: true
+  depth: 3
+  resolved_by: jpe-ai-agents/agent-skills
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/gh-stack
+  - .agents/skills/gh-stack/LICENSE
+  - .agents/skills/gh-stack/SKILL.md
+  - .agents/skills/gh-stack/references/commands.md
+  - .agents/skills/gh-stack/references/stack-design.md
+  - .agents/skills/gh-stack/references/troubleshooting.md
+  - .claude/skills/gh-stack
+  - .claude/skills/gh-stack/LICENSE
+  - .claude/skills/gh-stack/SKILL.md
+  - .claude/skills/gh-stack/references/commands.md
+  - .claude/skills/gh-stack/references/stack-design.md
+  - .claude/skills/gh-stack/references/troubleshooting.md
+  deployed_file_hashes:
+    .agents/skills/gh-stack/LICENSE: sha256:2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7
+    .agents/skills/gh-stack/SKILL.md: sha256:909ca0dc20d644f8ce2d1a5e0c266d71aa93d2ecac366e505d14d1e8e45795dd
+    .agents/skills/gh-stack/references/commands.md: sha256:f10d076868780913dc5f1ea26333dbdfc91c1a3c41e45fbc6a24fd6cba0b6929
+    .agents/skills/gh-stack/references/stack-design.md: sha256:4a61e3065ce61a5d129a30f5dcbebe73bfde250e34c382277facdc31d2c4e5ce
+    .agents/skills/gh-stack/references/troubleshooting.md: sha256:1a85094e2398f0d28b4e861f2af6e5a81e0553a0f44ddb51eb3dc6585b48e7f3
+    .claude/skills/gh-stack/LICENSE: sha256:2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7
+    .claude/skills/gh-stack/SKILL.md: sha256:909ca0dc20d644f8ce2d1a5e0c266d71aa93d2ecac366e505d14d1e8e45795dd
+    .claude/skills/gh-stack/references/commands.md: sha256:f10d076868780913dc5f1ea26333dbdfc91c1a3c41e45fbc6a24fd6cba0b6929
+    .claude/skills/gh-stack/references/stack-design.md: sha256:4a61e3065ce61a5d129a30f5dcbebe73bfde250e34c382277facdc31d2c4e5ce
+    .claude/skills/gh-stack/references/troubleshooting.md: sha256:1a85094e2398f0d28b4e861f2af6e5a81e0553a0f44ddb51eb3dc6585b48e7f3
+  content_hash: sha256:3918cf119d2ab4c7a8d5e2e7b8dcb8f7bcdc67d94eabb41677b32fa8f924ca49
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7
