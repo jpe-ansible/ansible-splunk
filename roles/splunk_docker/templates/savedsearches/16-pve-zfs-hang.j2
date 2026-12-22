@@ -1,11 +1,12 @@
 {# ---------------------------------------------------------------------------
    PVE ZFS I/O-stall detector (index=os): a kernel hung-task warning for
-   ZFS's txg_sync thread (state:D).
+   ZFS's txg_sync thread (state:D). Only kernel lines count, because the
+   alert relay logs the text of every alert into the same index.
 --------------------------------------------------------------------------- #}
 [pve_zfs_io_stall]
 {{ alert_delivery('pve_zfs_io_stall', 5) -}}
 description = Fires on a kernel hung-task warning for ZFS's txg_sync thread (state:D).
-search = index=os "state:D" ("txg_sync" OR "blocked for more than")
+search = index=os process=kernel "state:D" ("txg_sync" OR "blocked for more than") | rex "task:(?<task>\S+)" | stats count AS stalled_lines values(task) AS task BY host
 dispatch.earliest_time = -10m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
