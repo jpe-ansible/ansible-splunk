@@ -21,14 +21,21 @@
    goes to the critical topic of the hub, the same rule as the alert_delivery
    macro in savedsearches.conf.j2.
 
+   The homelab_alert_recovered reports post one row per recovered alert and
+   deliver to the hub -- the _critical one to the critical topic -- with the
+   recovered query, whose white_check_mark tag closes the matching entry.
+
    Rendered AFTER tasks/apps.yml: that task deletes the whole app directory
    on every version upgrade, so an overlay written earlier is wiped in the
    same run.
 #}
 {% set report_stanzas = [] %}
 {% set critical_stanzas = [] %}
+{% set recovered_stanzas = [] %}
 {% for stanza_name, stanza_body in splunk_docker_homelab_alerts_app_conf | regex_findall('(?ms)^\\[([^\\]\\n]+)\\][ \\t]*$(.*?)(?=^\\[|\\Z)') %}
-{% if stanza_name != 'agent_evals_daily_report' and stanza_body | regex_search('(?m)^[ \\t]*action\\.zammad[ \\t]*=[ \\t]*0[ \\t]*$') %}
+{% if stanza_name.startswith('homelab_alert_recovered') %}
+{% set _ = recovered_stanzas.append(stanza_name) %}
+{% elif stanza_name != 'agent_evals_daily_report' and stanza_body | regex_search('(?m)^[ \\t]*action\\.zammad[ \\t]*=[ \\t]*0[ \\t]*$') %}
 {% set _ = report_stanzas.append(stanza_name) %}
 {% elif (stanza_body | regex_findall('(?m)^[ \\t]*alert\\.severity[ \\t]*=[ \\t]*(\\d+)') + ['0']) | first | int >= splunk_docker_alert_page_min_severity | int %}
 {% set _ = critical_stanzas.append(stanza_name) %}
@@ -46,6 +53,21 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_al
 [agent_evals_daily_report]
 action.webhook = 1
 action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/youtrack{{ youtrack_query }}
+{% endif %}
+{% if splunk_docker_alert_ntfy_url %}
+{% for stanza_name in recovered_stanzas %}
+{% set recovered_url = splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] ~ '/' ~ splunk_docker_alert_ntfy_page_topic if stanza_name.endswith('_critical') else splunk_docker_alert_ntfy_url %}
+
+[{{ stanza_name }}]
+action.webhook = 1
+action.webhook.param.url = {{ recovered_url }}{{ splunk_docker_alert_ntfy_recovered_query }}
+{% endfor %}
+{% else %}
+{% for stanza_name in recovered_stanzas %}
+
+[{{ stanza_name }}]
+action.webhook = 0
+{% endfor %}
 {% endif %}
 {% if splunk_docker_alert_ntfy_url and splunk_docker_alert_two_tiers_enabled %}
 {% for stanza_name in critical_stanzas %}
