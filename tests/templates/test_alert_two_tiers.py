@@ -156,7 +156,10 @@ else:
             f"FAIL: [alert_digest_12h] exclusion set drifts from the paging stanzas "
             f"(missing {sorted(missing)}, stale {sorted(stale)})"
         )
-    for fragment in ("stats count as fires by ss_name", "sort -fires", "head 40"):
+    if seconds(value(digest, "alert.suppress.period")) >= 12 * 3600:
+        errors.append("FAIL: [alert_digest_12h] suppresses its own next run: the period must stay below 12h")
+    # The webhook sends only the first result row, so the last stats must collapse all rules into one.
+    for fragment in ("stats count as fires by ss_name", "sort -fires", "head 40", "list(line) as lines | where rules>0"):
         if fragment not in search:
             errors.append(f"FAIL: [alert_digest_12h] search lost {fragment!r}")
 

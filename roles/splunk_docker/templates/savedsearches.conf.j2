@@ -140,13 +140,14 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/
    audit records, leaves out the paging (severity >= threshold) stanzas the
    alert_delivery macro collected above, and posts one status-topic message
    listing each rule that fired with its fire count, most frequent first,
-   capped at 40 lines. Zero rows -> no trigger -> no message. digest_mode
-   keeps every result row in that one message; track stays off so the digest
-   never lists itself. #}
+   capped at 40 lines. The webhook sends only the first result row, so the
+   search joins the lines into one row. Zero rules -> no row -> no message.
+   The suppress period is shorter than the 12h between runs, so the next run
+   always posts. track stays off so the digest never lists itself. #}
 [alert_digest_12h]
 {{ status_delivery -}}
 description = Every 12 hours, one non-paging summary of every non-critical saved search that fired in the window: one line per rule with its fire count, most frequent first, capped at 40 rules. Paging (severity >= splunk_docker_alert_page_min_severity) rules are excluded -- they notify directly. Sends nothing when no tracked rule fired.
-search = index=_audit action=alert_fired ss_app=homelab_alerts{% for n in critical_stanzas.names | sort %} ss_name!="{{ n }}"{% endfor %} | stats count as fires by ss_name | sort -fires | head 40
+search = index=_audit action=alert_fired ss_app=homelab_alerts{% for n in critical_stanzas.names | sort %} ss_name!="{{ n }}"{% endfor %} | stats count as fires by ss_name | sort -fires | head 40 | eval line=fires." x ".ss_name | stats count as rules list(line) as lines | where rules>0 | eval summary=mvjoin(lines, urldecode("%0A")) | fields rules summary
 dispatch.earliest_time = -12h
 dispatch.latest_time = now
 cron_schedule = 17 5,17 * * *
@@ -155,7 +156,7 @@ is_visible = 1
 disabled = 0
 alert.severity = 1
 alert.suppress = 1
-alert.suppress.period = 12h
+alert.suppress.period = 11h
 alert.digest_mode = 1
 alert.track = 0
 counttype = number of events
