@@ -13,5 +13,5 @@ permissions:
   pull-requests: read
 jobs:
   hygiene:
-    uses: JacobPEvans/.github-ai/.github/workflows/issue-hygiene.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/issue-hygiene.yml@v4
     secrets: inherit
