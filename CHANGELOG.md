@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.146.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.146.2...v0.146.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **alerts:** give the guest backup rule a 56 hour window ([#1102](https://github.com/jpe-ansible/ansible-splunk/issues/1102)) ([df2f34f](https://github.com/jpe-ansible/ansible-splunk/commit/df2f34f0f12b34a8cda1b4da3c88c69fe892210f))
+* **indexes:** bind the GenAI app's other indexes to the hot/warm volume ([#1101](https://github.com/jpe-ansible/ansible-splunk/issues/1101)) ([e52abfe](https://github.com/jpe-ansible/ansible-splunk/commit/e52abfe7fd0e723be1accbf24ccb25ef21020d66))
+* **sync:** log in to Splunkbase through Splunk's login service ([#1100](https://github.com/jpe-ansible/ansible-splunk/issues/1100)) ([bbc8673](https://github.com/jpe-ansible/ansible-splunk/commit/bbc8673d11cfe393425a5960083b05ab0b4eb92e))
+
 ## [0.146.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.146.1...v0.146.2) (2026-12-23)
 
 
