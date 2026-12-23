@@ -1,31 +1,4 @@
-"""
-Guard the delivery overlay for the packaged splunk-homelab-alerts app.
-
-The app ships default/savedsearches.conf with a [default] stanza that turns
-action.zammad on for all of its detectors. No Zammad alert action is
-configured on this instance -- Zammad and Slack are reached only through the
-ntfy hub webhook -- so as shipped those detectors deliver nowhere. The role
-renders a same-app local/savedsearches.conf that switches the [default]
-delivery to the hub webhook and, for the app's own scheduled reports (the
-stanzas whose body sets action.zammad = 0), turns the inherited webhook back
-off -- a report with no alert condition would otherwise post to the hub on
-every scheduled run. The agent-evals report is excluded from that list and
-gets its own YouTrack webhook override. The app's two homelab_alert_recovered
-reports are excluded from it too and instead deliver one row per recovered
-alert to the hub -- the _critical one to the critical topic -- with the
-recovered query: the title the original alert was sent with, plus the
-white_check_mark tag the receiver closes the matching entry on. The report
-list is parsed from the installed file at converge time, so this test runs
-the same parse over a fixture that copies the app's file shape. It also pins
-the wiring: the include
-lives in tasks/main.yml directly after the "Install apps and add-ons" include (which
-deletes the whole app directory on every version upgrade, wiping an overlay
-rendered earlier), and the slurp and render tasks live in the included
-tasks/homelab_alerts_delivery.yml with the deployment contract below.
-
-Run from repo root:
-  python3 tests/templates/test_homelab_alerts_hub_delivery.py
-"""
+"""Guard the splunk-homelab-alerts hub-webhook delivery overlay."""
 
 import re
 import sys
@@ -101,7 +74,6 @@ FIXTURE_APP_CONF = (
 
 errors = []
 
-
 def render(url):
     return env.get_template(TEMPLATE_FILE).render(
         splunk_docker_homelab_alerts_app_conf=FIXTURE_APP_CONF,
@@ -113,16 +85,13 @@ def render(url):
         splunk_docker_alert_two_tiers_enabled=DEFAULTS["splunk_docker_alert_two_tiers_enabled"],
     )
 
-
 def stanza_body(text, name):
     found = re.search(rf"^\[{re.escape(name)}\]$(.*?)(?=^\[|\Z)", text, re.M | re.S)
     return found.group(1) if found else None
 
-
 def value(body, key):
     found = re.search(rf"^{re.escape(key)} = (.*)$", body or "", re.M)
     return found.group(1) if found else None
-
 
 rendered = render(NTFY)
 default_body = stanza_body(rendered, "default")
