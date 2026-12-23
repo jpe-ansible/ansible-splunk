@@ -1,7 +1,9 @@
 ---
 # Guest backup freshness: every non-template Proxmox guest needs a successful
 # vzdump in this window, except the names listed below.
-splunk_docker_guest_backup_max_age_hours: 48
+# 56 hours: the two stop-mode backup jobs leave out Saturday, so a Sunday run
+# follows the Friday one.
+splunk_docker_guest_backup_max_age_hours: 56
 # Proxmox guest names (as the PVE exporter reports them) with no standing
 # backup requirement: the Splunk VM (archived to object storage), evaluation and
 # sandbox guests, stopped desktop guests and the media stack.
