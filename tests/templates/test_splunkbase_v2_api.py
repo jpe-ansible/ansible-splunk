@@ -5,7 +5,7 @@ import re
 import sys
 
 from _splunkbase_v2_fixtures import DETAIL_SAMPLE, PLAYBOOK, ROOT, TASKS, by_name, env, sync_play
-from _splunkbase_v2_helpers import _pythonize, render, render_vars, render_when
+from _splunkbase_v2_helpers import _pythonize, render, render_fact, render_vars, render_when
 
 V2_BASE = "https://api.splunkbase.splunk.com/api/v2"
 # The retired v1 download URL shape and the documented v2 release download
@@ -176,6 +176,13 @@ if V1_DOWNLOAD_PATH.search(candidate[0].get("download_path", "")):
     errors.append("FAIL: history downloads must never request the retired v1 download path")
 if not V2_DOWNLOAD_PATH.match(candidate[0].get("download_path", "")):
     errors.append("FAIL: history downloads must request the documented v2 release download path")
+
+# --- the bearer token comes from the documented login response ----------------
+login_response = {"json": {"status_code": 200, "data": {"token": "sample-token", "user": {}}}}
+token = render_fact(env, by_name["Extract the Splunkbase bearer token"],
+                    {"splunkbase_login": login_response}, "splunkbase_token")
+if token != "sample-token":
+    errors.append(f"FAIL: the token must be read from the login response's data, got {token!r}")
 
 # --- downloads follow the release path the v2 API provides ------------------
 download = by_name["Download drifted entries from Splunkbase"]["ansible.builtin.get_url"]

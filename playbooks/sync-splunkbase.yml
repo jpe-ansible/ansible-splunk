@@ -53,8 +53,9 @@
   # Splunkbase itself is unreachable.
   tags: [splunkbase]
   vars:
-    # Versioned Splunkbase API root; all reads and the authenticate call hang
-    # off it. Override splunkbase_api_url to pin or redirect the API.
+    # Versioned Splunkbase API root; all app reads hang off it. The login is a
+    # separate Splunk service. Override splunkbase_api_url to pin or redirect
+    # the API.
     splunkbase_api: "{{ splunkbase_api_url | default('https://api.splunkbase.splunk.com/api/v2') }}"
     splunkbase_sync_tmpdir: /tmp/splunkbase-sync
     # Splunkbase v2 app reads are rate limited per client address (~300/min,
