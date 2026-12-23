@@ -6,7 +6,7 @@ THE DEFECT THIS EXISTS TO CATCH
 -------------------------------
 Two adjacent `{% include %}` lines in savedsearches.conf.j2 with no blank line
 between them: under Ansible's real settings (keep_trailing_newline=False,
-matching Jinja's own default -- see _render_env.py's CORRECTION note), each
+matching Jinja's own default -- see _render_env.py's docstring), each
 included sub-template loses its own trailing newline, so the last line of one
 include welds onto the first line of the next:
 
