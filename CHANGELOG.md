@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.146.5](https://github.com/jpe-ansible/ansible-splunk/compare/v0.146.4...v0.146.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* **alerts:** keep each Hermes alert once and remove retired add-ons ([#1081](https://github.com/jpe-ansible/ansible-splunk/issues/1081)) ([dcbfcff](https://github.com/jpe-ansible/ansible-splunk/commit/dcbfcffa89a219efd76705d928c682b99f388d5d))
+
 ## [0.146.4](https://github.com/jpe-ansible/ansible-splunk/compare/v0.146.3...v0.146.4) (2026-12-23)
 
 
