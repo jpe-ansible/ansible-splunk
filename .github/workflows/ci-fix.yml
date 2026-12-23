@@ -31,9 +31,10 @@ jobs:
     permissions:
       actions: read
       contents: write
+      id-token: write
       issues: write
       pull-requests: write
-    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@v4
     secrets: inherit
     with:
       runner_label: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository) && 'review' || 'ubuntu-latest' }}
@@ -49,7 +50,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
-    uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v2
+      id-token: write
+    uses: JacobPEvans/.github-ai/.github/workflows/openhands-pr-fix.yml@v4
     secrets: inherit
     with:
       pr: ${{ fromJSON(inputs.pr || '0') }}

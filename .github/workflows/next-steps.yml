@@ -19,5 +19,5 @@ concurrency:
 
 jobs:
   next-steps:
-    uses: JacobPEvans/.github-ai/.github/workflows/cc-next-steps.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/cc-next-steps.yml@v4
     secrets: inherit

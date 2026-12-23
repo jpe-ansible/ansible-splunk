@@ -67,7 +67,7 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: JacobPEvans/.github-ai/.github/workflows/issue-triage.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/issue-triage.yml@v4
     secrets: inherit
     with:
       issue_number: ${{ inputs.issue_number }}
@@ -82,7 +82,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
-    uses: JacobPEvans/.github-ai/.github/workflows/cc-issue-resolver.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/cc-issue-resolver.yml@v4
     secrets: inherit
     with:
       repo_context: "Ansible playbooks and roles for Splunk deployment and configuration"
