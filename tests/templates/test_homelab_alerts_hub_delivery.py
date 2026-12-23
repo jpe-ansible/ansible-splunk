@@ -32,45 +32,43 @@ DEFAULTS = load_defaults(ROOT)
 QUERY = DEFAULTS["splunk_docker_alert_ntfy_query"]
 RECOVERED_QUERY = DEFAULTS["splunk_docker_alert_ntfy_recovered_query"]
 
-FIXTURE_APP_CONF = (
-    "# Delivery defaults for every saved search in THIS app.\n"
-    "#\n"
-    "[default]\n"
-    "enableSched = 1\n"
-    "alert.track = 1\n"
-    "action.zammad = 1\n"
-    "action.zammad.param.group = Homelab Infrastructure\n"
-    "action.zammad.param.correlation_key = $name$\n"
-    "\n"
-    "[HomelabAlert - hermes errors]\n"
-    "search = index=hermes ...\n"
-    "disabled = 0\n"
-    "\n"
-    "[HomelabAlert - job runs too long]\n"
-    "search = index=semaphore ...\n"
-    "alert.severity = 5\n"
-    "disabled = 0\n"
-    "\n"
-    "[hermes_cron_delivered_run_rate]\n"
-    "action.zammad = 0\n"
-    "cron_schedule = 5 * * * *\n"
-    "disabled = 0\n"
-    "\n"
-    "[homelab_alert_recovered]\n"
-    "action.zammad = 0\n"
-    "alert.severity = 2\n"
-    "disabled = 0\n"
-    "\n"
-    "[homelab_alert_recovered_critical]\n"
-    "action.zammad = 0\n"
-    "alert.severity = 2\n"
-    "disabled = 0\n"
-    "\n"
-    "[agent_evals_daily_report]\n"
-    "action.webhook = 0\n"
-    "action.webhook.param.url =\n"
-    "action.zammad = 0\n"
-)
+FIXTURE_APP_CONF = """\
+[default]
+enableSched = 1
+alert.track = 1
+action.zammad = 1
+action.zammad.param.group = Homelab Infrastructure
+action.zammad.param.correlation_key = $name$
+
+[HomelabAlert - hermes errors]
+search = index=hermes ...
+disabled = 0
+
+[HomelabAlert - job runs too long]
+search = index=semaphore ...
+alert.severity = 5
+disabled = 0
+
+[hermes_cron_delivered_run_rate]
+action.zammad = 0
+cron_schedule = 5 * * * *
+disabled = 0
+
+[homelab_alert_recovered]
+action.zammad = 0
+alert.severity = 2
+disabled = 0
+
+[homelab_alert_recovered_critical]
+action.zammad = 0
+alert.severity = 2
+disabled = 0
+
+[agent_evals_daily_report]
+action.webhook = 0
+action.webhook.param.url =
+action.zammad = 0
+"""
 
 errors = []
 
