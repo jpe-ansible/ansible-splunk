@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Guard the delivery overlay for the packaged splunk-homelab-alerts app.
 
@@ -50,9 +49,6 @@ MACRO_DEST_SUFFIX = "apps/splunk-homelab-alerts/local/macros.conf"
 NTFY = "https://ntfy.example.test/keystone"
 WEB_BASE = "https://splunk.example.test"
 
-# The overlay parses the installed app config with Ansible's regex filters;
-# register Python-re equivalents so the bare-Jinja test environment renders
-# the template with the same expressions Ansible will run.
 env = ansible_env(TEMPLATES)
 env.filters["comment"] = lambda text: f"# {text}"
 env.filters["regex_escape"] = re.escape
@@ -63,10 +59,6 @@ DEFAULTS = load_defaults(ROOT)
 QUERY = DEFAULTS["splunk_docker_alert_ntfy_query"]
 RECOVERED_QUERY = DEFAULTS["splunk_docker_alert_ntfy_recovered_query"]
 
-# Shaped like the app's default/savedsearches.conf: a [default] stanza
-# enabling Zammad for everything, one detector inheriting it, scheduled
-# reports opting out with explicit action.zammad = 0, and the app's two
-# homelab_alert_recovered reports.
 FIXTURE_APP_CONF = (
     "# Delivery defaults for every saved search in THIS app.\n"
     "#\n"
@@ -135,8 +127,6 @@ def value(body, key):
 rendered = render(NTFY)
 default_body = stanza_body(rendered, "default")
 
-# The packaged detectors must stop pointing at a Zammad action this
-# instance never configured, and start delivering to the hub instead.
 if value(default_body, "action.zammad") != "0":
     errors.append(f"FAIL: [default] must disable the packaged Zammad action (got {value(default_body, 'action.zammad')!r})")
 if value(default_body, "action.webhook") != "1":
@@ -147,9 +137,6 @@ if value(default_body, "action.webhook.param.url") != NTFY + QUERY:
         f"splunk_docker_alert_ntfy_query (got {value(default_body, 'action.webhook.param.url')!r})"
     )
 
-# The scheduled report opted out of Zammad explicitly; it must not inherit
-# the webhook from [default] either. The detector that never opted out gets
-# no per-stanza entry at all.
 report_body = stanza_body(rendered, "hermes_cron_delivered_run_rate")
 if report_body is None:
     errors.append("FAIL: the fixture's action.zammad = 0 report got no overlay stanza")
@@ -158,14 +145,10 @@ elif value(report_body, "action.webhook") != "0":
 if stanza_body(rendered, "HomelabAlert - hermes errors") is not None:
     errors.append("FAIL: a detector without action.zammad = 0 got a per-stanza overlay entry")
 
-# A detector at the page severity goes to the critical topic, still through the hub.
 page_url = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"] + QUERY
 if value(stanza_body(rendered, "HomelabAlert - job runs too long"), "action.webhook.param.url") != page_url:
     errors.append("FAIL: a severity 5 detector is not delivered to the critical topic")
 
-# The app-owned agent-evals search has a packaged no-webhook default. Its
-# same-app local stanza enables exactly one webhook and derives the youtrack
-# topic URL from the same variables as the deployment alert URL.
 agent_body = stanza_body(rendered, "agent_evals_daily_report")
 youtrack_query = QUERY.replace("priority=high", "priority=default").rsplit("&m=", 1)[0]
 expected_youtrack_url = NTFY.rsplit("/", 1)[0] + "/youtrack" + youtrack_query + "&m=%7B%7B.result.message%7D%7D"
@@ -184,11 +167,6 @@ else:
     if len(re.findall(r"^\[agent_evals_daily_report\]$", rendered, re.M)) != 1:
         errors.append("FAIL: [agent_evals_daily_report] local stanza is emitted more than once")
 
-# The two recovered reports each post one row per recovered alert to the hub:
-# the plain report to the base topic, the _critical report to the critical
-# topic, both with the recovered query. The receiver finds the open entry by
-# the title -- the one the alert itself was sent with -- and closes it on the
-# white_check_mark tag.
 recovered_url = NTFY + RECOVERED_QUERY
 recovered_page_url = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"] + RECOVERED_QUERY
 for recovered_name, expected_recovered_url in (
@@ -209,9 +187,6 @@ for recovered_name, expected_recovered_url in (
             f"(got {value(recovered_body, 'action.webhook.param.url')!r})"
         )
 
-# The recovered title is the alert's own title template, so the two can never
-# drift apart: decoded, it must equal the alert query's title with the result
-# field standing in for the search name.
 recovered_title = parse_qs(RECOVERED_QUERY.lstrip("?"))["t"][0]
 alert_title = parse_qs(QUERY.lstrip("?"))["t"][0].replace(".search_name", ".result.savedsearch_name")
 if recovered_title != alert_title:
@@ -226,8 +201,6 @@ if macro_body is None:
 elif value(macro_body, "definition") != f'"{WEB_BASE}"':
     errors.append("FAIL: [agent_evals_web_base] definition is not the supplied Splunk Web base URL")
 
-# Hostnames are supplied as variables. Template/default sources must not carry
-# this fixture or another concrete Splunk hostname.
 defaults_source = (ROOT / "roles/splunk_docker/defaults/main/00-docker-container.yml").read_text()
 delivery_source = (TEMPLATES / TEMPLATE_FILE).read_text()
 macro_source = (TEMPLATES / MACRO_TEMPLATE_FILE).read_text()
@@ -258,7 +231,6 @@ if youtrack_allowlist is None:
 elif not re.match(youtrack_allowlist.group(1), expected_youtrack_url):
     errors.append("FAIL: allowlist.ntfy_youtrack does not admit the rendered agent-evals URL")
 
-# The recovered deliveries ride the same two allowlisted topics as the alerts.
 ntfy_allowlist = re.search(r"^allowlist\.ntfy = (.*)$", actions, re.M)
 if ntfy_allowlist is None:
     errors.append("FAIL: alert_actions.conf lost allowlist.ntfy")
@@ -270,16 +242,11 @@ if ntfy_page_allowlist is None:
 elif not re.match(ntfy_page_allowlist.group(1), recovered_page_url):
     errors.append("FAIL: allowlist.ntfy_page does not admit the rendered critical recovered URL")
 
-# The hub fanout replaces Zammad entirely: no direct-Zammad URL key, and no
-# token anywhere in the rendered file.
 if "action.zammad.param.url" in rendered:
     errors.append("FAIL: overlay renders action.zammad.param.url -- Splunk must post only to the hub")
 if "token" in rendered.lower():
     errors.append("FAIL: overlay renders a token; delivery carries only the allowlisted hub URL")
 
-# Empty URL renders no webhook at all, matching the savedsearches.conf.j2
-# guard (assert_alerting_gates.yml makes the empty case unreachable in a
-# real converge, but the overlay must not half-render one).
 empty = render("")
 if value(stanza_body(empty, "default"), "action.webhook") is not None:
     errors.append("FAIL: empty splunk_docker_alert_ntfy_url still renders webhook delivery in [default]")
@@ -297,9 +264,6 @@ for recovered_name in ("homelab_alert_recovered", "homelab_alert_recovered_criti
     if value(recovered_empty_body, "action.webhook") != "0":
         errors.append(f"FAIL: [{recovered_name}] must disable the webhook when the hub URL is empty")
 
-# The overlay must be included after the app install include, or the
-# version-aware upgrade deletes it in the same run that wrote it. The include
-# lives in main.yml; the slurp and render tasks live in the included file.
 tasks = yaml.safe_load(MAIN_TASKS.read_text())
 names = [t["name"] for t in tasks]
 for task in ("Install apps and add-ons", DELIVERY_INCLUDE):
