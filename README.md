@@ -106,9 +106,11 @@ See [`roles/splunk_docker/files/README.md`](roles/splunk_docker/files/README.md)
 | `sync-splunkbase.yml` | Mirrors current Splunkbase packages, and optionally their release history, to object storage; publishes the manifest |
 
 `sync-splunkbase.yml` keeps the current Splunkbase package at its version-free
-key for the air-gapped host. Resolution and login use the versioned Splunkbase
+key for the air-gapped host. Resolution uses the versioned Splunkbase
 API, v2 (`https://api.splunkbase.splunk.com/api/v2`, override with
-`splunkbase_api_url`); downloads follow each release's own path, which
+`splunkbase_api_url`). The bearer token comes from Splunk's login service
+(`https://api.splunk.com/2.0/rest/login/splunk`, basic authentication).
+Downloads follow each release's own path, which
 redirects to the file. v2 app reads are rate limited per client address
 (about 300/minute and 10,000/day); a 429 response is retried after the
 `Retry-After` delay the API reports, at most `splunkbase_api_max_retries`

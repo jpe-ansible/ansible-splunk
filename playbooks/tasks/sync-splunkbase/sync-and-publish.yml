@@ -5,12 +5,10 @@
 
 - name: Authenticate to Splunkbase (only when something needs downloading)
   ansible.builtin.uri:
-    url: "{{ splunkbase_api }}/authenticate"
-    method: POST
-    body_format: json
-    body:
-      username: "{{ lookup('env', 'SPLUNKBASE_USERNAME') }}"
-      password: "{{ lookup('env', 'SPLUNKBASE_PASSWORD') }}"
+    url: https://api.splunk.com/2.0/rest/login/splunk
+    url_username: "{{ lookup('env', 'SPLUNKBASE_USERNAME') }}"
+    url_password: "{{ lookup('env', 'SPLUNKBASE_PASSWORD') }}"
+    force_basic_auth: true
     return_content: true
     status_code: 200
   register: splunkbase_login
@@ -21,7 +19,7 @@
 
 - name: Extract the Splunkbase bearer token
   ansible.builtin.set_fact:
-    splunkbase_token: "{{ splunkbase_login.json.token | default('') }}"
+    splunkbase_token: "{{ splunkbase_login.json.data.token | default('') }}"
   when: >-
     splunkbase_to_sync | length > 0
     or (release_history_to_upload | selectattr('splunkbase_id', 'defined') | list | length > 0)
