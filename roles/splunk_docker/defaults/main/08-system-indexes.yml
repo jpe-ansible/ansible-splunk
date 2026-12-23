@@ -98,6 +98,22 @@ splunk_docker_system_indexes:
     db_dir: genai_traces
     max_size_mb: 5120
     frozen_time_secs: 2592000
+  - name: genai_audit
+    db_dir: genai_audit
+    max_size_mb: 1024
+    frozen_time_secs: 31536000       # 1 year, as the app sets it
+  - name: genai_evals
+    db_dir: genai_evals
+    max_size_mb: 1024
+    frozen_time_secs: 7776000        # 90 days, as the app sets it
+  - name: genai_metrics
+    db_dir: genai_metrics
+    max_size_mb: 1024
+    frozen_time_secs: 7776000        # 90 days, as the app sets it
+  - name: genai_summary
+    db_dir: genai_summary
+    max_size_mb: 1024
+    frozen_time_secs: 31536000       # 1 year, as the app sets it
   - name: add_on_builder_index
     db_dir: add_on_builder_index
     max_size_mb: 1024
