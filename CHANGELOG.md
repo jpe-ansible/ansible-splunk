@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.147.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.146.6...v0.147.0) (2026-12-23)
+
+
+### Features
+
+* **alerting:** send recovered alerts with a resolved mark ([#1111](https://github.com/jpe-ansible/ansible-splunk/issues/1111)) ([2b19ac5](https://github.com/jpe-ansible/ansible-splunk/commit/2b19ac5f71fc920f22e06b608fd0b395ba2b2c1b))
+
 ## [0.146.6](https://github.com/jpe-ansible/ansible-splunk/compare/v0.146.5...v0.146.6) (2026-12-23)
 
 
