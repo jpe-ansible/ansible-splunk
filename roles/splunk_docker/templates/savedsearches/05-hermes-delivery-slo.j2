@@ -35,3 +35,22 @@ alert.track = 1
 counttype = number of events
 relation = greater than
 quantity = 0
+
+[hermes_tracker_tools_parked]
+{{ alert_delivery('hermes_tracker_tools_parked', 5) -}}
+description = Alerts when a tracker tool server of the Hermes gateway has been parked for more than 10 minutes. Agents that use it have no tools until it is connected again. Hermes tries again by itself after at most one hour; a gateway restart connects it at once.
+search = index=hermes "MCP server" ("parking; will self-probe" OR "session healthy again after parking") | rex "MCP server '(?<server>[^']+)'" | where match(server, "^(vikunja|zammad|youtrack)_") AND NOT match(server, "_(acceptance|eval_write)$") | eval parked=if(like(_raw, "%parking; will self-probe%"), 1, 0) | stats latest(parked) AS parked latest(_time) AS since by host server | where parked=1 AND since < relative_time(now(), "-10m") | convert ctime(since) | table host server since
+dispatch.earliest_time = -75m
+dispatch.latest_time = now
+cron_schedule = 3-58/5 * * * *
+enableSched = 1
+is_visible = 1
+disabled = 0
+alert.severity = 5
+alert.suppress = 1
+alert.suppress.period = 24h
+alert.digest_mode = 1
+alert.track = 1
+counttype = number of events
+relation = greater than
+quantity = 0
