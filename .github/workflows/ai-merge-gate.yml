@@ -2,7 +2,7 @@
 name: AI Merge Gate
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, ready_for_review, synchronize, reopened, edited, labeled, unlabeled, closed]
 permissions: {}
 jobs:
   gate:
