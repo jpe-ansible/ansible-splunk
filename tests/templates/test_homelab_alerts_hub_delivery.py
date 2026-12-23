@@ -11,9 +11,14 @@ delivery to the hub webhook and, for the app's own scheduled reports (the
 stanzas whose body sets action.zammad = 0), turns the inherited webhook back
 off -- a report with no alert condition would otherwise post to the hub on
 every scheduled run. The agent-evals report is excluded from that list and
-gets its own YouTrack webhook override. The report list is parsed from the
-installed file at converge time, so this test runs the same parse over a
-fixture that copies the app's file shape. It also pins the wiring: the include
+gets its own YouTrack webhook override. The app's two homelab_alert_recovered
+reports are excluded from it too and instead deliver one row per recovered
+alert to the hub -- the _critical one to the critical topic -- with the
+recovered query: the title the original alert was sent with, plus the
+white_check_mark tag the receiver closes the matching entry on. The report
+list is parsed from the installed file at converge time, so this test runs
+the same parse over a fixture that copies the app's file shape. It also pins
+the wiring: the include
 lives in tasks/main.yml directly after the "Install apps and add-ons" include (which
 deletes the whole app directory on every version upgrade, wiping an overlay
 rendered earlier), and the slurp and render tasks live in the included
@@ -26,6 +31,7 @@ Run from repo root:
 import re
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import yaml
 
@@ -55,10 +61,12 @@ env.filters["regex_search"] = lambda value, pattern: re.search(pattern, value)
 
 DEFAULTS = load_defaults(ROOT)
 QUERY = DEFAULTS["splunk_docker_alert_ntfy_query"]
+RECOVERED_QUERY = DEFAULTS["splunk_docker_alert_ntfy_recovered_query"]
 
 # Shaped like the app's default/savedsearches.conf: a [default] stanza
-# enabling Zammad for everything, one detector inheriting it, and two
-# scheduled reports opting out with explicit action.zammad = 0.
+# enabling Zammad for everything, one detector inheriting it, scheduled
+# reports opting out with explicit action.zammad = 0, and the app's two
+# homelab_alert_recovered reports.
 FIXTURE_APP_CONF = (
     "# Delivery defaults for every saved search in THIS app.\n"
     "#\n"
@@ -83,6 +91,16 @@ FIXTURE_APP_CONF = (
     "cron_schedule = 5 * * * *\n"
     "disabled = 0\n"
     "\n"
+    "[homelab_alert_recovered]\n"
+    "action.zammad = 0\n"
+    "alert.severity = 2\n"
+    "disabled = 0\n"
+    "\n"
+    "[homelab_alert_recovered_critical]\n"
+    "action.zammad = 0\n"
+    "alert.severity = 2\n"
+    "disabled = 0\n"
+    "\n"
     "[agent_evals_daily_report]\n"
     "action.webhook = 0\n"
     "action.webhook.param.url =\n"
@@ -97,6 +115,7 @@ def render(url):
         splunk_docker_homelab_alerts_app_conf=FIXTURE_APP_CONF,
         splunk_docker_alert_ntfy_url=url,
         splunk_docker_alert_ntfy_query=QUERY,
+        splunk_docker_alert_ntfy_recovered_query=RECOVERED_QUERY,
         splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
         splunk_docker_alert_page_min_severity=DEFAULTS["splunk_docker_alert_page_min_severity"],
         splunk_docker_alert_two_tiers_enabled=DEFAULTS["splunk_docker_alert_two_tiers_enabled"],
@@ -165,6 +184,41 @@ else:
     if len(re.findall(r"^\[agent_evals_daily_report\]$", rendered, re.M)) != 1:
         errors.append("FAIL: [agent_evals_daily_report] local stanza is emitted more than once")
 
+# The two recovered reports each post one row per recovered alert to the hub:
+# the plain report to the base topic, the _critical report to the critical
+# topic, both with the recovered query. The receiver finds the open entry by
+# the title -- the one the alert itself was sent with -- and closes it on the
+# white_check_mark tag.
+recovered_url = NTFY + RECOVERED_QUERY
+recovered_page_url = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"] + RECOVERED_QUERY
+for recovered_name, expected_recovered_url in (
+    ("homelab_alert_recovered", recovered_url),
+    ("homelab_alert_recovered_critical", recovered_page_url),
+):
+    if len(re.findall(rf"^\[{re.escape(recovered_name)}\]$", rendered, re.M)) != 1:
+        errors.append(f"FAIL: [{recovered_name}] overlay stanza is emitted more than once or not at all")
+    recovered_body = stanza_body(rendered, recovered_name)
+    if recovered_body is None:
+        errors.append(f"FAIL: [{recovered_name}] overlay stanza did not render")
+        continue
+    if value(recovered_body, "action.webhook") != "1":
+        errors.append(f"FAIL: [{recovered_name}] must enable the hub webhook (got {value(recovered_body, 'action.webhook')!r})")
+    if value(recovered_body, "action.webhook.param.url") != expected_recovered_url:
+        errors.append(
+            f"FAIL: [{recovered_name}] URL must be its hub topic + the recovered query "
+            f"(got {value(recovered_body, 'action.webhook.param.url')!r})"
+        )
+
+# The recovered title is the alert's own title template, so the two can never
+# drift apart: decoded, it must equal the alert query's title with the result
+# field standing in for the search name.
+recovered_title = parse_qs(RECOVERED_QUERY.lstrip("?"))["t"][0]
+alert_title = parse_qs(QUERY.lstrip("?"))["t"][0].replace(".search_name", ".result.savedsearch_name")
+if recovered_title != alert_title:
+    errors.append(f"FAIL: recovered title {recovered_title!r} drifted from the alert title {alert_title!r}")
+if "tags=white_check_mark" not in RECOVERED_QUERY:
+    errors.append("FAIL: the recovered query lost the white_check_mark tag the receiver closes on")
+
 macro_rendered = env.get_template(MACRO_TEMPLATE_FILE).render(splunk_docker_web_base_url=WEB_BASE)
 macro_body = stanza_body(macro_rendered, "agent_evals_web_base")
 if macro_body is None:
@@ -204,6 +258,18 @@ if youtrack_allowlist is None:
 elif not re.match(youtrack_allowlist.group(1), expected_youtrack_url):
     errors.append("FAIL: allowlist.ntfy_youtrack does not admit the rendered agent-evals URL")
 
+# The recovered deliveries ride the same two allowlisted topics as the alerts.
+ntfy_allowlist = re.search(r"^allowlist\.ntfy = (.*)$", actions, re.M)
+if ntfy_allowlist is None:
+    errors.append("FAIL: alert_actions.conf lost allowlist.ntfy")
+elif not re.match(ntfy_allowlist.group(1), recovered_url):
+    errors.append("FAIL: allowlist.ntfy does not admit the rendered recovered URL")
+ntfy_page_allowlist = re.search(r"^allowlist\.ntfy_page = (.*)$", actions, re.M)
+if ntfy_page_allowlist is None:
+    errors.append("FAIL: alert_actions.conf lost allowlist.ntfy_page")
+elif not re.match(ntfy_page_allowlist.group(1), recovered_page_url):
+    errors.append("FAIL: allowlist.ntfy_page does not admit the rendered critical recovered URL")
+
 # The hub fanout replaces Zammad entirely: no direct-Zammad URL key, and no
 # token anywhere in the rendered file.
 if "action.zammad.param.url" in rendered:
@@ -221,6 +287,15 @@ if "action.webhook.param.url" in empty:
     errors.append("FAIL: empty splunk_docker_alert_ntfy_url still renders a webhook URL")
 if value(stanza_body(empty, "default"), "action.zammad") != "0":
     errors.append("FAIL: empty-URL render lost the Zammad opt-out")
+for recovered_name in ("homelab_alert_recovered", "homelab_alert_recovered_critical"):
+    recovered_empty_body = stanza_body(empty, recovered_name)
+    if recovered_empty_body is None:
+        errors.append(f"FAIL: empty-URL render lost the [{recovered_name}] opt-out stanza")
+        continue
+    if value(recovered_empty_body, "action.webhook.param.url") is not None:
+        errors.append(f"FAIL: empty splunk_docker_alert_ntfy_url still renders a webhook URL for [{recovered_name}]")
+    if value(recovered_empty_body, "action.webhook") != "0":
+        errors.append(f"FAIL: [{recovered_name}] must disable the webhook when the hub URL is empty")
 
 # The overlay must be included after the app install include, or the
 # version-aware upgrade deletes it in the same run that wrote it. The include
@@ -287,7 +362,8 @@ if errors:
     sys.exit(1)
 
 print("PASS: splunk-homelab-alerts [default] delivers to the hub webhook with the packaged "
-      "Zammad action off, scheduled reports opt out per stanza, the empty-URL guard holds, "
-      "agent-evals overrides use variable-built URLs, the allowlist admits youtrack, and the "
-      "overlays render after the app install")
+      "Zammad action off, scheduled reports opt out per stanza, the recovered reports deliver "
+      "the resolved mark to their topics, the empty-URL guard holds, agent-evals overrides use "
+      "variable-built URLs, the allowlist admits youtrack, and the overlays render after the "
+      "app install")
 print("\nAll tests passed.")
