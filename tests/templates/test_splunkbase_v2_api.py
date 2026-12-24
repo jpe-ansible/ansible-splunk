@@ -199,8 +199,8 @@ for label, resolved_fields in (("latest", fields), ("pinned", pinned_fields)):
         )
 if download["headers"] != {"Authorization": "Bearer {{ splunkbase_token }}"}:
     errors.append("FAIL: downloads must carry the token as a bearer Authorization header")
-if download.get("follow_redirects") != "all":
-    errors.append("FAIL: the v2 download path redirects to the file and must be followed")
+if "follow_redirects" in download:
+    errors.append("FAIL: get_url follows redirects by itself and refuses a follow_redirects option")
 history_download = by_name["Download missing versioned Splunkbase and GitHub releases"]["ansible.builtin.uri"]
 if "item.download_path" not in history_download["url"]:
     errors.append("FAIL: versioned history downloads must follow the release path")
