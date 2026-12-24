@@ -88,6 +88,8 @@ splunk_docker_addons:
   - {filename: splunk-app-for-lookup-file-editing.tar, app_dir: lookup_editor, splunkbase_id: 1724, install: false}
   # NVIDIA GPU TA: mirrored and kept current, never installed (index-time-only props and transforms).
   - {filename: TA-Nvidia.tar, app_dir: TA-Nvidia, splunkbase_id: 10131, install: false}
+  # Dynatrace add-on: mirrored and kept current, never installed (reference for its sourcetypes and fields).
+  - {filename: dynatrace-add-on-for-splunk.tar, app_dir: Splunk_TA_Dynatrace, splunkbase_id: 3969, install: false}
 
   # --- object-storage, no Splunkbase match (manual upload; sync skips) ---
   # Hurricane Labs' Automox add-on was removed from Splunkbase. The archive is
