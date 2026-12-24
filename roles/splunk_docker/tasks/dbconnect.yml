@@ -38,6 +38,7 @@
         mode: '0644'
       notify: Restart Splunk container
 
+# The Splunk guest has no internet access, so the controller downloads the driver.
 - name: Install MS SQL Server JDBC driver for DB Connect
   when: splunk_docker_java_enabled and splunk_docker_mssql_driver_enabled
   vars:
@@ -45,11 +46,30 @@
     mssql_jar_url: >-
       https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/{{ splunk_docker_mssql_driver_version }}/{{ mssql_jar }}
     drivers_dir: "{{ splunk_docker_etc_dir }}/apps/{{ splunk_docker_dbconnect_app_dir }}/drivers"
-  ansible.builtin.get_url:
-    url: "{{ mssql_jar_url }}"
-    dest: "{{ drivers_dir }}/{{ mssql_jar }}"
-    checksum: "sha256:{{ splunk_docker_mssql_driver_sha256 }}"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0644'
-  notify: Restart Splunk container
+  block:
+    - name: Read the installed JDBC driver
+      ansible.builtin.stat:
+        path: "{{ drivers_dir }}/{{ mssql_jar }}"
+        checksum_algorithm: sha256
+      register: splunk_docker_mssql_driver_installed
+
+    - name: Download the JDBC driver to the controller
+      ansible.builtin.get_url:
+        url: "{{ mssql_jar_url }}"
+        dest: "/tmp/{{ mssql_jar }}"
+        checksum: "sha256:{{ splunk_docker_mssql_driver_sha256 }}"
+        mode: '0644'
+      delegate_to: localhost
+      become: false
+      check_mode: false
+      when: splunk_docker_mssql_driver_installed.stat.checksum | default('') != splunk_docker_mssql_driver_sha256
+
+    - name: Copy the JDBC driver to DB Connect
+      ansible.builtin.copy:
+        src: "/tmp/{{ mssql_jar }}"
+        dest: "{{ drivers_dir }}/{{ mssql_jar }}"
+        owner: "{{ splunk_docker_user }}"
+        group: "{{ splunk_docker_group }}"
+        mode: '0644'
+      when: splunk_docker_mssql_driver_installed.stat.checksum | default('') != splunk_docker_mssql_driver_sha256
+      notify: Restart Splunk container

@@ -1,0 +1,87 @@
+---
+# Installs or upgrades the object-storage add-ons that apps.yml marked with _needs_install.
+
+# The package is on the guest before anything of the installed app is removed.
+- name: Download the object-storage add-on packages to the guest
+  ansible.builtin.get_url:
+    url: "{{ splunk_docker_artifact_base_url }}/{{ item.filename }}"
+    dest: "/var/tmp/splunk-addon-{{ item.filename }}"
+    mode: '0600'
+    force: true
+  loop: "{{ splunk_docker_object_storage_decided | selectattr('_needs_install') | list }}"
+  loop_control:
+    label: "{{ item.app_dir }} {{ item.desired_version or 'manual' }}"
+  register: splunk_docker_object_storage_download
+  until: splunk_docker_object_storage_download is succeeded
+  retries: 3
+  delay: 10
+  ignore_errors: true  # noqa: ignore-errors  # fail-soft: config handlers must still flush
+
+- name: Select the add-ons whose package arrived
+  ansible.builtin.set_fact:
+    splunk_docker_object_storage_ready: >-
+      {{ splunk_docker_object_storage_download.results | default([])
+         | rejectattr('failed') | map(attribute='item') | list }}
+
+# Clean upgrade: files removed upstream must not linger. The folders that hold the app's
+# own settings and state stay, and the package writes its files over them.
+- name: Remove the files of the old release before upgrade
+  ansible.builtin.command:
+    cmd: >-
+      find {{ (splunk_docker_etc_dir ~ '/apps/' ~ item.app_dir) | quote }} -mindepth 1 -maxdepth 1
+      ! -name local ! -name metadata ! -name lookups ! -name certs ! -name keystore ! -name drivers
+      -exec rm -rf {} +
+  changed_when: true
+  loop: "{{ splunk_docker_object_storage_ready | selectattr('installed_version', 'ne', '') | list }}"
+  loop_control:
+    label: "{{ item.app_dir }}"
+
+# FAIL-SOFT (mirrors the controller-side rescue in sync-splunkbase.yml): a failed download
+# or install must NOT hard-fail the play. A hard fail aborts BEFORE the notified "Restart
+# Splunk container" handler flushes, so freshly deployed indexes/inputs/savedsearches config
+# never loads. `ignore_errors` lets every notified config handler still run, and the warning
+# in apps.yml names the add-ons that failed.
+- name: Install/upgrade Splunk add-ons from object storage
+  ansible.builtin.unarchive:
+    src: "/var/tmp/splunk-addon-{{ item.filename }}"
+    dest: "{{ splunk_docker_etc_dir }}/apps/"
+    owner: "{{ splunk_docker_user }}"
+    group: "{{ splunk_docker_group }}"
+    remote_src: true
+  loop: "{{ splunk_docker_object_storage_ready }}"
+  loop_control:
+    label: "{{ item.app_dir }} v{{ item.desired_version | default('manual') }}"
+  # A dry run downloads no package.
+  when: not ansible_check_mode
+  register: splunk_docker_object_storage_install
+  ignore_errors: true  # noqa: ignore-errors  # fail-soft: config handlers must still flush
+  notify: Restart Splunk container
+
+# Only mark apps that actually extracted — a failed install must not record a marker,
+# or the next run would treat it as up to date and never retry.
+- name: Record installed version markers
+  ansible.builtin.copy:
+    content: "{{ item.desired_version or 'manual' }}\n"
+    dest: "{{ splunk_docker_etc_dir }}/apps/{{ item.app_dir }}/.object_storage_version"
+    owner: "{{ splunk_docker_user }}"
+    group: "{{ splunk_docker_group }}"
+    mode: '0644'
+  loop: >-
+    {{ splunk_docker_object_storage_ready
+       | rejectattr('app_dir', 'in', _splunk_docker_os_failed_dirs) | list }}
+  loop_control:
+    label: "{{ item.app_dir }}"
+  when: not ansible_check_mode
+  vars:
+    _splunk_docker_os_failed_dirs: >-
+      {{ splunk_docker_object_storage_install.results | default([])
+         | selectattr('failed', 'defined') | selectattr('failed')
+         | map(attribute='item.app_dir') | list }}
+
+- name: Remove the downloaded packages from the guest
+  ansible.builtin.file:
+    path: "/var/tmp/splunk-addon-{{ item.filename }}"
+    state: absent
+  loop: "{{ splunk_docker_object_storage_decided | selectattr('_needs_install') | list }}"
+  loop_control:
+    label: "{{ item.app_dir }}"
