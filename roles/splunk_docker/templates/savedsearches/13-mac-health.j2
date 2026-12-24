@@ -17,7 +17,7 @@
    live indexer, never from a design document.
 --------------------------------------------------------------------------- #}
 [mac_wired_ratio_warn]
-{{ alert_delivery('mac_wired_ratio_warn', 3) -}}
+{{ alert_delivery('mac_wired_ratio_warn', 3, 'host') -}}
 description = Warns when a Mac's wired/ceiling ratio (wired_bytes / wired_ceiling_bytes) sustains above 80% for 5 minutes. 80% is chosen to give lead time before the band where exhaustion has been observed, rather than tripping only once already there. VERIFIED BOTH DIRECTIONS 2026-08-23 after the sourcetype fix: the base search now reaches 37 real events (it reached 0 before, by construction); replayed with the condition satisfied it returns 1 row, and with a 0.12 ratio it returns 0. Live ratio on this host is ~0.12, so silence today is the correct answer, not a dark detector.
 search = index=mac_perf sourcetype="macos:perf:wired_memory" | stats avg(wired_ratio) as avg_ratio by host | where avg_ratio > 0.80
 dispatch.earliest_time = -5m

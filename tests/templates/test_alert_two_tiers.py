@@ -13,7 +13,8 @@ The tier is the severity each stanza already declares, never a name list:
 3. Switch on: every formerly-paging stanza whose severity is below the
    threshold loses ONLY its webhook action: the rest of the stanza is
    unchanged and it stays tracked (alert.track = 1), so each firing lands in
-   index=_audit for the digest to count.
+   index=_audit for the digest to count. An alert with one finding per result
+   also logs that finding (action.logevent), and the digest names it.
 4. [alert_digest_12h] runs at cron 17 5,17 * * * (never on a quarter-hour
    minute), reads fired alerts from the audit index for the app, excludes
    exactly the paging stanzas, sends one digest_mode message over the status
@@ -121,8 +122,19 @@ for name in sorted(paged_off - critical):
     stripped = "\n".join(
         line for line in off_stanzas[name].splitlines() if not line.startswith("action.webhook")
     ).strip("\n")
-    if stripped != body.strip("\n"):
-        errors.append(f"FAIL: [{name}] changed beyond the removed webhook action")
+    log_event = re.compile(r"^action\.logevent.*\n?", re.M)
+    finding = re.search(r"^action\.logevent\.param\.event = \$result\.(\w+)\$$", body, re.M)
+    if log_event.search(body) and (
+        not finding
+        or finding.group(1) != value(body, "alert.suppress.fields")
+        or value(body, "action.logevent.param.source") != f"alert:{name}"
+    ):
+        errors.append(f"FAIL: [{name}] must log the field it suppresses by, under its own name")
+    if stripped != log_event.sub("", body).strip("\n"):
+        errors.append(f"FAIL: [{name}] changed beyond its delivery action")
+named = {name for name, body in on_stanzas.items() if value(body, "action.logevent") == "1"}
+if not {"index_gap_detector", "mac_wired_ratio_warn"} <= named:
+    errors.append(f"FAIL: the digest cannot name the index or the Mac, only {sorted(named)} log their finding")
 if not non_paging:
     errors.append(f"FAIL: no non-critical stanza was demoted; expected the severity < {PAGE_MIN} pagers")
 if len(critical) != len(paged_off) - len(non_paging):
@@ -159,7 +171,7 @@ else:
     if seconds(value(digest, "alert.suppress.period")) >= 12 * 3600:
         errors.append("FAIL: [alert_digest_12h] suppresses its own next run: the period must stay below 12h")
     # The webhook sends only the first result row, so the last stats must collapse all rules into one.
-    for fragment in ("stats count as fires by ss_name", "sort -fires", "head 40", "list(line) as lines | where rules>0"):
+    for fragment in ("as fires values(finding) as findings by ss_name", "sort -fires", "head 40", "list(line) as lines | where rules>0"):
         if fragment not in search:
             errors.append(f"FAIL: [alert_digest_12h] search lost {fragment!r}")
 
