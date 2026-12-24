@@ -23,19 +23,6 @@
       {{ splunk_docker_object_storage_download.results | default([])
          | rejectattr('failed') | map(attribute='item') | list }}
 
-# Clean upgrade: files removed upstream must not linger. The folders that hold the app's
-# own settings and state stay, and the package writes its files over them.
-- name: Remove the files of the old release before upgrade
-  ansible.builtin.command:
-    cmd: >-
-      find {{ (splunk_docker_etc_dir ~ '/apps/' ~ item.app_dir) | quote }} -mindepth 1 -maxdepth 1
-      ! -name local ! -name metadata ! -name lookups ! -name certs ! -name keystore ! -name drivers
-      -exec rm -rf {} +
-  changed_when: true
-  loop: "{{ splunk_docker_object_storage_ready | selectattr('installed_version', 'ne', '') | list }}"
-  loop_control:
-    label: "{{ item.app_dir }}"
-
 # FAIL-SOFT (mirrors the controller-side rescue in sync-splunkbase.yml): a failed download
 # or install must NOT hard-fail the play. A hard fail aborts BEFORE the notified "Restart
 # Splunk container" handler flushes, so freshly deployed indexes/inputs/savedsearches config
@@ -48,6 +35,7 @@
     owner: "{{ splunk_docker_user }}"
     group: "{{ splunk_docker_group }}"
     remote_src: true
+    list_files: true
   loop: "{{ splunk_docker_object_storage_ready }}"
   loop_control:
     label: "{{ item.app_dir }} v{{ item.desired_version | default('manual') }}"
@@ -56,6 +44,48 @@
   register: splunk_docker_object_storage_install
   ignore_errors: true  # noqa: ignore-errors  # fail-soft: config handlers must still flush
   notify: Restart Splunk container
+
+# Clean upgrade: a file that only the old package brought must not linger. A file that no
+# package brought is the app's own and stays, and so do the folders with its settings and
+# state. An app without a recorded file list keeps every file.
+- name: Read the file list of the release before
+  ansible.builtin.slurp:
+    src: "{{ splunk_docker_etc_dir }}/apps/{{ item.item.app_dir }}/.object_storage_files"
+  loop: "{{ splunk_docker_object_storage_install.results | default([]) | selectattr('files', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item.app_dir }}"
+  register: splunk_docker_object_storage_files_before
+  failed_when: false  # missing list → nothing is removed
+  when: not ansible_check_mode
+
+- name: Remove the files that only the old release brought
+  ansible.builtin.command:
+    argv: "{{ ['rm', '-f', '--'] + _splunk_docker_stale_files }}"
+    chdir: "{{ splunk_docker_etc_dir }}/apps"
+  changed_when: true
+  loop: "{{ splunk_docker_object_storage_files_before.results | default([]) | selectattr('content', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item.item.app_dir }}"
+  when: _splunk_docker_stale_files | length > 0
+  vars:
+    _splunk_docker_stale_files: >-
+      {{ item.content | b64decode | from_json
+         | difference(item.item.files | map('regex_replace', '^[.]/', '') | list)
+         | select('match', (item.item.item.app_dir | regex_escape) ~ '/.*[^/]$')
+         | reject('match', '[^/]+/(local|metadata|lookups|certs|keystore|drivers)/')
+         | reject('search', '(^|/)[.][.](/|$)') | list }}
+
+- name: Record the file list of the installed release
+  ansible.builtin.copy:
+    content: "{{ item.files | map('regex_replace', '^[.]/', '') | sort | to_json }}\n"
+    dest: "{{ splunk_docker_etc_dir }}/apps/{{ item.item.app_dir }}/.object_storage_files"
+    owner: "{{ splunk_docker_user }}"
+    group: "{{ splunk_docker_group }}"
+    mode: '0644'
+  loop: "{{ splunk_docker_object_storage_install.results | default([]) | selectattr('files', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item.app_dir }}"
+  when: not ansible_check_mode
 
 # Only mark apps that actually extracted — a failed install must not record a marker,
 # or the next run would treat it as up to date and never retry.

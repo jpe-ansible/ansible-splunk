@@ -2,7 +2,8 @@
 """
 Run the real add-on install tasks against a local store.
 
-- An upgrade replaces the release files and keeps the app's own settings.
+- An upgrade removes what only the old package brought and keeps what the app wrote itself.
+- An app without a recorded file list keeps every file.
 - An app whose package does not arrive keeps every file it had.
 - A dry run names the upgrades and changes nothing.
 - A store that gives no answer stops the run, in a dry run too.
@@ -34,7 +35,21 @@ OLD = {
     "metadata/local.meta": "own rights\n",
     "certs/identity.dat": "own key\n",
     "drivers/own.jar": "own driver\n",
+    "lookups/shipped.csv": "edited\n",
+    "jars/server.vmopts": "written by the app\n",
 }
+APPS = ("upgraded", "unlisted", "unreachable")
+
+
+def recorded(app, *paths):
+    """The file list that the role keeps beside the version marker."""
+    return {".object_storage_files": json.dumps([f"{app}/{path}" for path in paths]) + "\n"}
+
+
+def before(app):
+    """The files of an installed app; "unlisted" has no recorded file list."""
+    listed = ("bin/dropped_upstream.py", "default/app.conf", "lookups/shipped.csv")
+    return OLD if app == "unlisted" else OLD | recorded(app, *listed)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -47,15 +62,15 @@ def tree(folder):
 
 
 def run(base, name, url, *args):
-    """Install into a fresh Splunk folder that holds two old apps; return the result and the apps folder."""
+    """Install into a fresh Splunk folder that holds the old apps; return the result and the apps folder."""
     apps = base / name / "etc/apps"
-    for app in ("upgraded", "unreachable"):
-        for path, text in OLD.items():
+    for app in APPS:
+        for path, text in before(app).items():
             (apps / app / path).parent.mkdir(parents=True, exist_ok=True)
             (apps / app / path).write_text(text)
     variables = {
         "splunk_docker_addons": [
-            {"app_dir": app, "filename": f"test-{os.getpid()}-{name}-{app}.tar"} for app in ("upgraded", "unreachable")
+            {"app_dir": app, "filename": f"test-{os.getpid()}-{name}-{app}.tar"} for app in APPS
         ],
         "splunk_docker_addons_private": [],
         "splunk_docker_etc_dir": str(base / name / "etc"),
@@ -96,14 +111,16 @@ def main():
         store = base / "store"
         store.mkdir()
         (store / "manifest.json").write_text(
-            json.dumps({app: {"version": "2.0", "filename": "x"} for app in ("upgraded", "unreachable")})
+            json.dumps({app: {"version": "2.0", "filename": "x"} for app in APPS})
         )
-        # Only the package of "upgraded" is in the store.
-        with tarfile.open(store / f"test-{os.getpid()}-real-upgraded.tar", "w") as package:
-            for path, text in {"default/app.conf": "version = 2.0\n", "metadata/default.meta": "new\n"}.items():
-                entry = tarfile.TarInfo(f"upgraded/{path}")
-                entry.size = len(text)
-                package.addfile(entry, io.BytesIO(text.encode()))
+        new = {"default/app.conf": "version = 2.0\n", "metadata/default.meta": "new\n"}
+        # The package of "unreachable" is not in the store.
+        for app in ("upgraded", "unlisted"):
+            with tarfile.open(store / f"test-{os.getpid()}-real-{app}.tar", "w") as package:
+                for path, text in new.items():
+                    entry = tarfile.TarInfo(f"{app}/{path}")
+                    entry.size = len(text)
+                    package.addfile(entry, io.BytesIO(text.encode()))
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(store)))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}"
@@ -123,15 +140,12 @@ def main():
 
         result, apps = real.result()
         expect(result.returncode == 0, "the run with one missing package did not finish", result)
-        kept = {k: v for k, v in OLD.items() if k.split("/")[0] in ("local", "metadata", "certs", "drivers")}
-        expect(
-            tree(apps / "upgraded")
-            == {**kept, "default/app.conf": "version = 2.0\n", "metadata/default.meta": "new\n"}
-            | {".object_storage_version": "2.0\n"},
-            f"the upgrade left {tree(apps / 'upgraded')}",
-            result,
-        )
-        expect(tree(apps / "unreachable") == OLD, "an app without a package lost files", result)
+        for app in ("upgraded", "unlisted"):
+            expected = OLD | new | {".object_storage_version": "2.0\n"} | recorded(app, *new)
+            if app == "upgraded":
+                del expected["bin/dropped_upstream.py"]
+            expect(tree(apps / app) == expected, f"the upgrade of {app} left {tree(apps / app)}", result)
+        expect(tree(apps / "unreachable") == before("unreachable"), "an app without a package lost files", result)
         expect("Add-on install failed for [unreachable]" in result.stdout, "the failed app is not named", result)
         expect(not list(Path("/var/tmp").glob(f"splunk-addon-test-{os.getpid()}-*")), "a package stayed on the guest")
 
@@ -139,11 +153,11 @@ def main():
         looked_up = result.stdout.partition("Look up object-storage A record on the controller]")[2].splitlines()[1:2]
         expect(looked_up and looked_up[0].startswith("ok:"), "the dry run skips the address lookup", result)
         expect("upgraded: desired=2.0 installed=1.0 → INSTALL" in result.stdout, "the dry run hides the upgrade", result)
-        expect(all(tree(apps / app) == OLD for app in ("upgraded", "unreachable")), "the dry run changed an app", result)
+        expect(all(tree(apps / app) == before(app) for app in APPS), "the dry run changed an app", result)
 
         result, apps = silent.result()
         expect(result.returncode != 0, "a silent store did not stop the run", result)
-        expect(all(tree(apps / app) == OLD for app in ("upgraded", "unreachable")), "a silent store changed an app", result)
+        expect(all(tree(apps / app) == before(app) for app in APPS), "a silent store changed an app", result)
 
     print("\n".join(errors) or "OK: add-on upgrade keeps the app's settings")
     return bool(errors)
