@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.148.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.148.0...v0.148.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **sync:** download Splunkbase packages without an option get_url refuses ([#1116](https://github.com/jpe-ansible/ansible-splunk/issues/1116)) ([264696f](https://github.com/jpe-ansible/ansible-splunk/commit/264696f02e73eb5d6c6e4b6e118f4fc8a72b0859))
+
 ## [0.148.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.147.0...v0.148.0) (2026-12-24)
 
 
