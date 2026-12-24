@@ -139,6 +139,12 @@ if recovered_title != alert_title:
 if "tags=white_check_mark" not in RECOVERED_QUERY:
     errors.append("FAIL: the recovered query lost the white_check_mark tag the receiver closes on")
 
+# The message names the rule that was met, so "no hit for 24 hours" is never
+# read as three healthy checks.
+recovered_message = parse_qs(RECOVERED_QUERY.lstrip("?"))["m"][0]
+if "{{if .result.proof}}{{.result.proof}}{{else}}three healthy checks in a row{{end}}" not in recovered_message:
+    errors.append(f"FAIL: the recovered message {recovered_message!r} does not name the proof the report carries")
+
 # Splunk 9+ gates the webhook action behind an allowlist, so a URL the
 # overlay renders and the allowlist does not admit fails silently. The
 # subject here is the rendered overlay, not a rebuilt URL: this proves the
