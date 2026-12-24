@@ -68,15 +68,15 @@ def run(base, name, url, *args):
             "hosts": "localhost",
             "connection": "local",
             "gather_facts": False,
+            "vars": variables,
             "tasks": [{"ansible.builtin.include_tasks": str(TASKS)}],
             "handlers": [{"name": "Restart Splunk container", "ansible.builtin.debug": {"msg": "restart"}}],
         }
     ]
     (base / name / "play.json").write_text(json.dumps(play))
-    (base / name / "vars.json").write_text(json.dumps(variables))
     result = subprocess.run(
         ["uvx", "--from", "ansible-core>=2.18,<2.20", "ansible-playbook", "-i", "localhost,"]
-        + ["-e", f"@{base / name / 'vars.json'}", str(base / name / "play.json"), *args],
+        + [str(base / name / "play.json"), *args],
         capture_output=True,
         text=True,
         env={**os.environ, "ANSIBLE_LOCALHOST_WARNING": "false", "ANSIBLE_NOCOLOR": "1"},
@@ -108,9 +108,16 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}"
 
+        # The dry run gets the store by name, so it also proves the address lookup.
+        lookup = base / "bin/getent"
+        lookup.parent.mkdir()
+        lookup.write_text("#!/bin/sh\necho 127.0.0.1 store.example.test\n")
+        lookup.chmod(0o755)
+        os.environ["PATH"] = f"{lookup.parent}:{os.environ['PATH']}"
+
         with concurrent.futures.ThreadPoolExecutor() as pool:
             real = pool.submit(run, base, "real", url)
-            dry = pool.submit(run, base, "dry", url, "--check")
+            dry = pool.submit(run, base, "dry", f"http://store.example.test:{server.server_port}", "--check")
             silent = pool.submit(run, base, "silent", "http://127.0.0.1:9", "--check")
         server.shutdown()
 
@@ -129,6 +136,8 @@ def main():
         expect(not list(Path("/var/tmp").glob(f"splunk-addon-test-{os.getpid()}-*")), "a package stayed on the guest")
 
         result, apps = dry.result()
+        looked_up = result.stdout.partition("Look up object-storage A record on the controller]")[2].splitlines()[1:2]
+        expect(looked_up and looked_up[0].startswith("ok:"), "the dry run skips the address lookup", result)
         expect("upgraded: desired=2.0 installed=1.0 → INSTALL" in result.stdout, "the dry run hides the upgrade", result)
         expect(all(tree(apps / app) == OLD for app in ("upgraded", "unreachable")), "the dry run changed an app", result)
 

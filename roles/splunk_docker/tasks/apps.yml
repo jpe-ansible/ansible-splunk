@@ -67,6 +67,8 @@
         executable: /bin/bash
       delegate_to: localhost
       become: false
+      # A dry run needs the address too: it reads the manifest.
+      check_mode: false
       register: splunk_docker_artifact_dns
       changed_when: false
 
