@@ -46,7 +46,6 @@
     force: true
     mode: "0600"
     timeout: 120
-    follow_redirects: all
   loop: "{{ splunkbase_to_sync }}"
   loop_control:
     label: "{{ item.filename }} v{{ item.desired_version }}"
