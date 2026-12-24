@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.149.7](https://github.com/jpe-ansible/ansible-splunk/compare/v0.149.6...v0.149.7) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.42.0 ([#1137](https://github.com/jpe-ansible/ansible-splunk/issues/1137)) ([eda7bfd](https://github.com/jpe-ansible/ansible-splunk/commit/eda7bfde0e5b47e2f34ffe55555b81809191f49a))
+
 ## [0.149.6](https://github.com/jpe-ansible/ansible-splunk/compare/v0.149.5...v0.149.6) (2026-12-24)
 
 
