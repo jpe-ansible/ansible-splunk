@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.148.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.147.0...v0.148.0) (2026-12-24)
+
+
+### Features
+
+* **splunk:** mirror the Dynatrace add-on without installing it ([#1114](https://github.com/jpe-ansible/ansible-splunk/issues/1114)) ([42fd65f](https://github.com/jpe-ansible/ansible-splunk/commit/42fd65f6ff634c8ab4beb65944141b02fa61a235))
+
 ## [0.147.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.146.6...v0.147.0) (2026-12-23)
 
 
