@@ -32,8 +32,11 @@ splunk_docker_alert_ntfy_query: "?priority=high&tpl=yes\
 # Query string for the two "recovered" reports of the packaged app. The title is the one the alert itself was sent
 # with, and the tag tells the receiver that it is over:
 #   title:   Splunk: {{.result.savedsearch_name}}
-#   message: 🟢 recovered: last over the line {{.result.last_fired}}, three healthy checks in a row, the latest {{.result.last_check}}
+#   message: 🟢 recovered: last over the line {{.result.last_fired}}, {{.result.proof}}, the latest check {{.result.last_check}}
+# An app that sends no proof field has one rule only: three healthy checks in a row.
 splunk_docker_alert_ntfy_recovered_query: "?priority=default&tags=white_check_mark&tpl=yes\
   &t=Splunk%3A%20%7B%7B.result.savedsearch_name%7D%7D\
   &m=%F0%9F%9F%A2%20recovered%3A%20last%20over%20the%20line%20%7B%7B.result.last_fired%7D%7D%2C%20\
-  three%20healthy%20checks%20in%20a%20row%2C%20the%20latest%20%7B%7B.result.last_check%7D%7D"
+  %7B%7Bif%20.result.proof%7D%7D%7B%7B.result.proof%7D%7D\
+  %7B%7Belse%7D%7Dthree%20healthy%20checks%20in%20a%20row%7B%7Bend%7D%7D%2C%20\
+  the%20latest%20check%20%7B%7B.result.last_check%7D%7D"
