@@ -91,6 +91,7 @@ See [`roles/splunk_docker/files/README.md`](roles/splunk_docker/files/README.md)
 | --- | --- | --- |
 | TA-unifi-cloud | Internal build | UniFi syslog parsing |
 | TA-Nvidia | Splunkbase [#10131](https://splunkbase.splunk.com/app/10131) | Mirrored only (`install: false`) |
+| Splunk_TA_Dynatrace | Splunkbase [#3969](https://splunkbase.splunk.com/app/3969) | Mirrored only (`install: false`) |
 | Duck Yeah | Splunkbase | App packaging utilities |
 | Splunk DB Connect | Splunkbase [#2686](https://splunkbase.splunk.com/app/2686) | DB connectivity |
 
