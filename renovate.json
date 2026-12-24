@@ -7,7 +7,7 @@
     {
       "description": "Classify splunk-homelab-alerts pin updates as fixes so Release Please releases the deploy.",
       "matchPackageNames": [
-        "dryvist/splunk-homelab-alerts"
+        "JacobPEvans/splunk-homelab-alerts"
       ],
       "semanticCommitType": "fix",
       "semanticCommitScope": "deps"
