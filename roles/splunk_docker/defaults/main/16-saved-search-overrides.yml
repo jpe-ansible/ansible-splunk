@@ -18,12 +18,13 @@ splunk_docker_saved_search_delivery_ntfy:
 
 # Query string on every hub publish. ntfy renders Splunk's webhook JSON body
 # with these URL-encoded Go templates (tpl=yes):
-#   title:   Splunk: {{.search_name}}
+#   title:   Splunk: {{.search_name}}, and " - {{.result.ticket_for}}" if the row has that field: a ticket of its own
 #   message: {{.search_name}} fired in {{.app}}, <each first-result field as k=v>
 # so Slack and Zammad get a readable title (also the Zammad dedupe key) rather
 # than the raw JSON. Literal braces are URL-encoded, so Jinja leaves them alone.
 splunk_docker_alert_ntfy_query: "?priority=high&tpl=yes\
   &t=Splunk%3A%20%7B%7B.search_name%7D%7D\
+  %7B%7Bif%20.result%7D%7D%7B%7Bif%20.result.ticket_for%7D%7D%20-%20%7B%7B.result.ticket_for%7D%7D%7B%7Bend%7D%7D%7B%7Bend%7D%7D\
   &m=%7B%7B.search_name%7D%7D%20fired%20in%20%7B%7B.app%7D%7D%2C%20\
   %7B%7Bif%20.result%7D%7D%7B%7Brange%20%24k%2C%20%24v%20%3A%3D%20.result%7D%7D\
   %7B%7B%24k%7D%7D%3D%7B%7B%24v%7D%7D%20%7B%7Bend%7D%7D\

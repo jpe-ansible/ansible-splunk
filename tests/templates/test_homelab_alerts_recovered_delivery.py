@@ -131,10 +131,13 @@ for name in (PLAIN, CRITICAL):
 # The resolved mark only closes an entry the receiver still holds under the
 # title the alert was sent with, so the two titles may not drift apart: the
 # alert query titles from .search_name, the recovered row from the field the
-# report carries for it.
-alert_title = parse_qs(QUERY.lstrip("?"))["t"][0].replace(".search_name", ".result.savedsearch_name")
+# report carries for it. A row with ticket_for adds it to the alert's title; the report's field holds both parts.
+TICKET_PART = "{{if .result}}{{if .result.ticket_for}} - {{.result.ticket_for}}{{end}}{{end}}"
+alert_title = parse_qs(QUERY.lstrip("?"))["t"][0]
 recovered_title = parse_qs(RECOVERED_QUERY.lstrip("?"))["t"][0]
-if recovered_title != alert_title:
+if alert_title != "Splunk: {{.search_name}}" + TICKET_PART:
+    errors.append(f"FAIL: an alert without ticket_for no longer keeps its title (template {alert_title!r})")
+if recovered_title != "Splunk: {{.result.savedsearch_name}}":
     errors.append(f"FAIL: recovered title {recovered_title!r} drifted from the alert title {alert_title!r}")
 if "tags=white_check_mark" not in RECOVERED_QUERY:
     errors.append("FAIL: the recovered query lost the white_check_mark tag the receiver closes on")
