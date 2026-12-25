@@ -52,7 +52,7 @@ ENABLED_RE = re.compile(r"^enableSched\s*=\s*1\s*$", re.M)
 TRACKED_ALERT_RE = re.compile(r"^alert\.track\s*=\s*1\s*$", re.M)
 SUPPRESS_ON_RE = re.compile(r"^alert\.suppress\s*=\s*1\s*$", re.M)
 SUPPRESS_PERIOD_RE = re.compile(r"^alert\.suppress\.period\s*=\s*\S+\s*$", re.M)
-SUMMARY_RE = re.compile(r"\|\s*(?:stats|tstats|mstats|table|rest|inputlookup)\b")
+SUMMARY_RE = re.compile(r"^search = .*\|\s*(?:stats|tstats|mstats|table|rest|inputlookup)\b", re.M)
 
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 template = env.get_template("savedsearches.conf.j2")
