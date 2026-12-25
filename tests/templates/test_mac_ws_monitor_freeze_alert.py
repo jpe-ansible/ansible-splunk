@@ -35,7 +35,7 @@ TEMPLATE = ansible_env(ROOT / "roles/splunk_docker/templates").get_template("sav
 
 EXPECTED_SEARCH = (
     "index=mac_perf sourcetype=ws-monitor severity=FREEZE"
-    " | fields _time host gap_s top_processes source sourcetype"
+    " | table _time host gap_s top_processes source sourcetype"
 )
 
 # Keys the stanza must carry verbatim, one per line.

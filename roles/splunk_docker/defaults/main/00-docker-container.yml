@@ -5,10 +5,6 @@
 # in defaults/main/ for the role, and a single flat file had grown past the
 # point where the section you want could be found by reading.
 
-# Docker configuration
-splunk_docker_package_name: docker.io
-splunk_docker_compose_package: docker-compose-plugin
-
 # Splunk container configuration
 # Splunk image. PINNED AND QUOTED, both deliberately.
 #

@@ -9,11 +9,10 @@
      101 Multiple Internet Disconnections
      105 Temporary Internet Failover    106 Temporary LTE Failover
 
-   unifi_wan_transition publishes every one of those to the hub's status
-   topic (informational, not the alert channel), one notification per event
-   (alert.digest_mode = 0), so a down and its recovery each arrive. It reads a
-   contiguous index-time slice per run (two minutes, one minute behind now),
-   so each event is sent exactly once.
+   unifi_wan_transition records every one of those for the twelve-hour
+   digest, one record per event (alert.digest_mode = 0), and sends no message
+   of its own. It reads a contiguous index-time slice per run (two minutes,
+   one minute behind now), so each event is counted exactly once.
 
    unifi_wan_down is the state: a WAN whose latest Down/Restored event is
    Down. It escalates to the keystone topic through alert_delivery and
@@ -22,8 +21,8 @@
 {% set unifi_wan_base %}index=unifi sourcetype=ubiquiti:unifi "UNIFIcategory=Internet and WAN"{% endset %}
 {% set unifi_wan_fields %}rex "CEF:0\|Ubiquiti\|UniFi Network\|[^|]*\|(?<cef_id>\d+)\|(?<event>[^|]*)\|" | rex "UNIFIwanName=(?<wan>.+?) UNIFIwanId=(?<wan_id>\S+)" | rex " msg=(?<detail>.+)$"{% endset %}
 [unifi_wan_transition]
-{{ status_delivery -}}
-description = Publishes every gateway WAN transition (Internet Down, Internet Restored, Multiple Internet Disconnections, Temporary Internet/LTE Failover) from the UniFi controller's CEF events to the hub's status topic, one notification per event.
+{{ alert_delivery('unifi_wan_transition', 3, 'detail') -}}
+description = Records every gateway WAN transition (Internet Down, Internet Restored, Multiple Internet Disconnections, Temporary Internet/LTE Failover) from the UniFi controller's CEF events for the twelve-hour digest, one record per event.
 search = {{ unifi_wan_base }} _index_earliest=-3m@m _index_latest=-1m@m | {{ unifi_wan_fields }} | search cef_id IN (100, 101, 105, 106, 107) | table _time wan wan_id event detail
 dispatch.earliest_time = -60m
 dispatch.latest_time = now
@@ -35,7 +34,7 @@ alert.severity = 3
 alert.digest_mode = 0
 alert.suppress = 1
 alert.suppress.period = 5m
-alert.suppress.fields = wan_id,event
+alert.suppress.fields = detail
 alert.track = 1
 counttype = number of events
 relation = greater than

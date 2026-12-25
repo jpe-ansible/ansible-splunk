@@ -2,10 +2,8 @@
 """
 Guard the gateway WAN alerts (savedsearches/19-unifi-wan.j2):
 
-1. unifi_wan_transition publishes to the hub's status topic (informational,
-   not the alert channel), per result, for the Down / Restored / failover CEF
-   signatures, and the webhook allowlist in alert_actions.conf admits that URL
-   (Splunk drops a webhook to an unlisted URL without an error).
+1. unifi_wan_transition records one finding per result for the digest and has
+   no webhook, for the Down / Restored / failover CEF signatures.
 2. unifi_wan_down pages the critical topic and fires
    only on a WAN whose latest Down/Restored event is Down.
 3. index_gap_exempt_report (informational daily report) has one webhook URL
@@ -83,6 +81,8 @@ def test_index_gap_exempt_report_uses_status_delivery():
     assert url.startswith(status_topic), f"exempt report is not on the status topic: {url[:80]}"
     assert "/status" in url
     assert "tpl=yes" in url, "exempt report URL is missing the ntfy template query parameter tpl=yes"
+    # Splunk drops a webhook to an unlisted URL without an error.
+    assert any(re.match(p, url) for p in allowlist), "the status topic URL is not admitted by the webhook allowlist"
 
 
 errors = []
@@ -91,13 +91,12 @@ t = stanzas.get("unifi_wan_transition")
 if t is None:
     errors.append("FAIL: [unifi_wan_transition] not rendered")
 else:
-    url = value(t, "action.webhook.param.url") or ""
-    if not url.startswith("https://ntfy.example.test/status?priority=default&tpl=yes&t="):
-        errors.append(f"FAIL: transition delivery is not the status topic: {url[:80]}")
-    if not any(re.match(p, url) for p in allowlist):
-        errors.append("FAIL: the status topic URL is not admitted by the webhook allowlist")
+    if value(t, "action.webhook.param.url"):
+        errors.append("FAIL: a transition sends its own message; it belongs in the digest")
+    if value(t, "action.logevent.param.event") != "$result.detail$":
+        errors.append("FAIL: a transition does not record its text for the digest")
     if value(t, "alert.digest_mode") != "0":
-        errors.append("FAIL: transitions must notify per event (alert.digest_mode = 0)")
+        errors.append("FAIL: transitions must be recorded per event (alert.digest_mode = 0)")
     search = value(t, "search") or ""
     if "cef_id IN (100, 101, 105, 106, 107)" not in search:
         errors.append("FAIL: transition search lost its CEF signature filter")
@@ -135,7 +134,7 @@ if __name__ == "__main__":
     test_index_gap_exempt_report_uses_status_delivery()
 
 print(
-    "PASS: unifi_wan_transition publishes to the status topic, the exemption "
+    "PASS: unifi_wan_transition goes to the digest, the exemption "
     "report uses status delivery, and unifi_wan_down pages the critical topic"
 )
 print("\nAll tests passed.")

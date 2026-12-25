@@ -97,7 +97,7 @@ quantity = 0
 [mac_windowserver_watchdog_checkin_gap]
 {{ alert_delivery('mac_windowserver_watchdog_checkin_gap', 5) -}}
 description = Fires on a "userspace watchdog timeout" line from either the live unified log or a crash-report artifact. VERIFIED BOTH DIRECTIONS against real data: 6 matches over the trailing 365 days (all from macos:crashreport, the .spin artifacts a stall produces) and 0 over the trailing 15 minutes, so it fires on the real signal and is silent when it is absent. Two sources on purpose: the unified-log line is the live path and the crash-report artifact is how a stall that killed the compositor actually surfaces afterwards, so a detector on either alone has a blind side. macos:unified_log currently carries the predicate feed but no watchdog line, because the only such event on this host predates the input being repaired.
-search = index=os (sourcetype="macos:unified_log" OR sourcetype=macos:crashreport) "userspace watchdog timeout"
+search = index=os (sourcetype="macos:unified_log" OR sourcetype=macos:crashreport) "userspace watchdog timeout" | stats count AS lines latest(source) AS newest_source BY host
 dispatch.earliest_time = -10m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
@@ -117,7 +117,7 @@ quantity = 0
 [mac_kernel_panic_jetsam_arrival]
 {{ alert_delivery('mac_kernel_panic_jetsam_arrival', 5) -}}
 description = Fires when a new kernel panic or JetsamEvent artifact lands in sourcetype=macos:crashreport. VERIFIED live: this sourcetype carries ~1,339 events/24h on this host, and the search below matched real .ips artifacts directly.
-search = index=os sourcetype=macos:crashreport (source="*panic*" OR source="*JetsamEvent*")
+search = index=os sourcetype=macos:crashreport (source="*panic*" OR source="*JetsamEvent*") | rex max_match=0 "\"reason\"\s*:\s*\"(?<reason>[^\"]+)\"" | stats latest(_time) AS _time values(reason) AS reasons BY host source | where isnull(reasons) OR mvcount(reasons)>1 OR reasons!="per-process-limit" | stats count AS reports latest(source) AS newest_report values(reasons) AS reasons BY host
 dispatch.earliest_time = -10m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
@@ -159,7 +159,7 @@ quantity = 0
 [mac_ws_monitor_freeze]
 {{ alert_delivery('mac_ws_monitor_freeze', 5) -}}
 description = Fires when the Mac stall monitor records a UI freeze sample (severity=FREEZE) on one host within six minutes.
-search = index=mac_perf sourcetype=ws-monitor severity=FREEZE | fields _time host gap_s top_processes source sourcetype
+search = index=mac_perf sourcetype=ws-monitor severity=FREEZE | table _time host gap_s top_processes source sourcetype
 dispatch.earliest_time = -6m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
