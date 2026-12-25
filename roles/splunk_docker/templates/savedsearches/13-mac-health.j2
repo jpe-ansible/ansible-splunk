@@ -117,7 +117,7 @@ quantity = 0
 [mac_kernel_panic_jetsam_arrival]
 {{ alert_delivery('mac_kernel_panic_jetsam_arrival', 5) -}}
 description = Fires when a new kernel panic or JetsamEvent artifact lands in sourcetype=macos:crashreport. VERIFIED live: this sourcetype carries ~1,339 events/24h on this host, and the search below matched real .ips artifacts directly.
-search = index=os sourcetype=macos:crashreport (source="*panic*" OR source="*JetsamEvent*") | stats count AS reports latest(source) AS newest_report BY host
+search = index=os sourcetype=macos:crashreport (source="*panic*" OR source="*JetsamEvent*") | rex max_match=0 "\"reason\"\s*:\s*\"(?<reason>[^\"]+)\"" | stats latest(_time) AS _time values(reason) AS reasons BY host source | where isnull(reasons) OR mvcount(reasons)>1 OR reasons!="per-process-limit" | stats count AS reports latest(source) AS newest_report values(reasons) AS reasons BY host
 dispatch.earliest_time = -10m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
