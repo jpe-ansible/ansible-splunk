@@ -11,7 +11,7 @@ delivery to the hub webhook and, for the app's own scheduled reports (the
 stanzas whose body sets action.zammad = 0), turns the inherited webhook back
 off -- a report with no alert condition would otherwise post to the hub on
 every scheduled run. The agent-evals report is excluded from that list and
-gets its own YouTrack webhook override. The report list is parsed from the
+gets its own webhook override. The report list is parsed from the
 installed file at converge time, so this test runs the same parse over a
 fixture that copies the app's file shape. It also pins the wiring: the include
 lives in tasks/main.yml directly after the "Install apps and add-ons" include (which
@@ -145,17 +145,17 @@ if value(stanza_body(rendered, "HomelabAlert - job runs too long"), "action.webh
     errors.append("FAIL: a severity 5 detector is not delivered to the critical topic")
 
 # The app-owned agent-evals search has a packaged no-webhook default. Its
-# same-app local stanza enables exactly one webhook and derives the youtrack
+# same-app local stanza enables exactly one webhook and derives the status
 # topic URL from the same variables as the deployment alert URL.
 agent_body = stanza_body(rendered, "agent_evals_daily_report")
-youtrack_query = QUERY.replace("priority=high", "priority=default").rsplit("&m=", 1)[0]
-expected_youtrack_url = NTFY.rsplit("/", 1)[0] + "/youtrack" + youtrack_query + "&m=%7B%7B.result.message%7D%7D"
+report_query = QUERY.replace("priority=high", "priority=default").rsplit("&m=", 1)[0]
+expected_report_url = NTFY.rsplit("/", 1)[0] + "/status" + report_query + "&m=%7B%7B.result.message%7D%7D"
 if agent_body is None:
     errors.append("FAIL: [agent_evals_daily_report] local override did not render")
 else:
     if value(agent_body, "action.webhook") != "1":
         errors.append("FAIL: [agent_evals_daily_report] local override does not enable the webhook")
-    if value(agent_body, "action.webhook.param.url") != expected_youtrack_url:
+    if value(agent_body, "action.webhook.param.url") != expected_report_url:
         errors.append(
             "FAIL: [agent_evals_daily_report] local URL is not derived from the hub variables "
             f"(got {value(agent_body, 'action.webhook.param.url')!r})"
@@ -198,11 +198,11 @@ actions = env.get_template("alert_actions.conf.j2").render(
     splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
     splunk_docker_alert_slack_webhook=None,
 )
-youtrack_allowlist = re.search(r"^allowlist\.ntfy_youtrack = (.*)$", actions, re.M)
-if youtrack_allowlist is None:
-    errors.append("FAIL: alert_actions.conf lost allowlist.ntfy_youtrack")
-elif not re.match(youtrack_allowlist.group(1), expected_youtrack_url):
-    errors.append("FAIL: allowlist.ntfy_youtrack does not admit the rendered agent-evals URL")
+status_allowlist = re.search(r"^allowlist\.ntfy_status = (.*)$", actions, re.M)
+if status_allowlist is None:
+    errors.append("FAIL: alert_actions.conf lost allowlist.ntfy_status")
+elif not re.match(status_allowlist.group(1), expected_report_url):
+    errors.append("FAIL: allowlist.ntfy_status does not admit the rendered agent-evals URL")
 
 # The hub fanout replaces Zammad entirely: no direct-Zammad URL key, and no
 # token anywhere in the rendered file.
@@ -288,6 +288,6 @@ if errors:
 
 print("PASS: splunk-homelab-alerts [default] delivers to the hub webhook with the packaged "
       "Zammad action off, scheduled reports opt out per stanza, the empty-URL guard holds, "
-      "agent-evals overrides use variable-built URLs, the allowlist admits youtrack, and the "
+      "agent-evals overrides use variable-built URLs, the allowlist admits status, and the "
       "overlays render after the app install")
 print("\nAll tests passed.")

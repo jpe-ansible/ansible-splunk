@@ -48,11 +48,11 @@ action.webhook = 1
 action.webhook.param.url = {{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_alert_ntfy_query }}
 {% endif %}
 {% if splunk_docker_alert_ntfy_url %}
-{% set youtrack_query = (splunk_docker_alert_ntfy_query | replace('priority=high', 'priority=default')).rsplit('&m=', 1)[0] ~ '&m=%7B%7B.result.message%7D%7D' %}
+{% set report_query = (splunk_docker_alert_ntfy_query | replace('priority=high', 'priority=default')).rsplit('&m=', 1)[0] ~ '&m=%7B%7B.result.message%7D%7D' %}
 
 [agent_evals_daily_report]
 action.webhook = 1
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/youtrack{{ youtrack_query }}
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/status{{ report_query }}
 {% endif %}
 {% if splunk_docker_alert_ntfy_url %}
 {% for stanza_name in recovered_stanzas %}
