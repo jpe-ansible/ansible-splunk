@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 1.0.0
+apm_version: 1.0.1
 manifest_targets:
 - claude
 - codex
@@ -7,9 +7,9 @@ dependencies:
 - repo_url: jpe-ai-agents/agent-skills
   name: homelab
   host: github.com
-  resolved_commit: 9ae04c5637a25e3ac27c76f363da53b96b511424
+  resolved_commit: 5c64ab9b07eb3542ba6436e5ea1b2e3a40a5b975
   resolved_ref: v0
-  version: 0.1.1
+  version: 0.1.2
   virtual_path: packages/homelab
   is_virtual: true
   package_type: apm_package
@@ -45,7 +45,7 @@ dependencies:
     .claude/skills/proxmox-cluster-ops/SKILL.md: sha256:6796a16fb73fbe93f7cfa1c818f9381ac99407154f4a8260e5921713b14a8eeb
     .claude/skills/sync-inventory/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
     .claude/skills/sync-inventory/SKILL.md: sha256:bd8fbdccb4aa8459eaf330893efd84ad5dc86baa4ae24a9753394275065a44e4
-  content_hash: sha256:fabf960a746fe089ce860ae9411dbe733b5efa61600373364bf6408e167e9d9c
+  content_hash: sha256:78ee071ebc94866b89f3c2889f697573b856f4e157f8b1b210a6960129e7a764
   declared_license: Apache-2.0
   carried_licenses:
   - path: .apm/skills/orchestrate-infra/LICENSE
@@ -78,9 +78,9 @@ dependencies:
 - repo_url: jpe-ai-agents/agent-skills
   name: core
   host: github.com
-  resolved_commit: 9ae04c5637a25e3ac27c76f363da53b96b511424
+  resolved_commit: 5c64ab9b07eb3542ba6436e5ea1b2e3a40a5b975
   resolved_ref: v0
-  version: 0.1.1
+  version: 0.1.2
   virtual_path: packages/core
   is_virtual: true
   depth: 2
@@ -108,7 +108,7 @@ dependencies:
     .claude/skills/pr-stacks/SKILL.md: sha256:2e7ccdfc3669867b752c3458f2a2c5e8b97d2fbc83178c52248a7394a2bbb066
     .claude/skills/pre-commit-architecture/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
     .claude/skills/pre-commit-architecture/SKILL.md: sha256:2f68deb91e12864aa86b55c7cee2f034592dc88f9104fda62c4d026408acc025
-  content_hash: sha256:c1b671df563db2ed1e38c560d52536cca9a6e2581481b4b02aa21f1821073973
+  content_hash: sha256:6b855916652b323a13a83ec04d3b0b6cab334d9f842389b811e891f8d9b73deb
   declared_license: Apache-2.0
   carried_licenses:
   - path: .apm/skills/pr-stacks/LICENSE
