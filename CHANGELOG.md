@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.150.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.149.7...v0.150.0) (2026-12-25)
+
+
+### Features
+
+* name the finding behind each line of the alert digest ([#1136](https://github.com/jpe-ansible/ansible-splunk/issues/1136)) ([32eab84](https://github.com/jpe-ansible/ansible-splunk/commit/32eab842c5b1699f88c6788258472813791800cd))
+* **splunk_docker:** name the finding in the 12 hour alert digest ([32eab84](https://github.com/jpe-ansible/ansible-splunk/commit/32eab842c5b1699f88c6788258472813791800cd))
+
 ## [0.149.7](https://github.com/jpe-ansible/ansible-splunk/compare/v0.149.6...v0.149.7) (2026-12-24)
 
 
