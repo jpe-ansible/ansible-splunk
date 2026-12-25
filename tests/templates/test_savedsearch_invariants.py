@@ -22,6 +22,8 @@ actually verified true for all 33 detectors it touched:
    index_gap_detector at all (it feeds only `index` and `threshold_minutes`
    into that search's case() expression), so requiring it there would
    assert a guarantee the code does not provide.
+3. Every alert at the page severity carries its own hub delivery.
+4. Every alert that posts to the hub sends summarised rows, never raw events.
 
 Run from repo root:
   python3 tests/templates/test_savedsearch_invariants.py
@@ -50,6 +52,7 @@ ENABLED_RE = re.compile(r"^enableSched\s*=\s*1\s*$", re.M)
 TRACKED_ALERT_RE = re.compile(r"^alert\.track\s*=\s*1\s*$", re.M)
 SUPPRESS_ON_RE = re.compile(r"^alert\.suppress\s*=\s*1\s*$", re.M)
 SUPPRESS_PERIOD_RE = re.compile(r"^alert\.suppress\.period\s*=\s*\S+\s*$", re.M)
+SUMMARY_RE = re.compile(r"\|\s*(?:stats|tstats|mstats|table|rest|inputlookup)\b")
 
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 template = env.get_template("savedsearches.conf.j2")
@@ -125,6 +128,9 @@ for name, body in ((m.group(1), m.group(2)) for m in STANZA_RE.finditer(delivere
             )
     elif scheduled_tracked and "&tpl=yes&t=" not in body:
         errors.append(f"FAIL: [{name}] hub URL lacks the ntfy title/message templates")
+    # 4. The hub refuses a large body, and a webhook carries every field of its first result.
+    if re.search(r"^action\.webhook = 1$", body, re.M) and not SUMMARY_RE.search(body):
+        errors.append(f"FAIL: [{name}] sends raw events to the hub; end its search with stats or table")
 
 for det in DEFAULTS["splunk_docker_silence_detectors"]:
     if det.get("by_host") and "disabled" not in det:

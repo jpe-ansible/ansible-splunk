@@ -21,7 +21,7 @@ quantity = 0
 [llm_metal_resource_limit_detector]
 {{ alert_delivery('llm_metal_resource_limit_detector', 5) -}}
 description = Fires on any MLX Metal buffer-count ceiling error ("[metal::malloc] Resource limit (499000) exceeded") reaching the llm index — the mid-stream-abort failure mode the 2026-07 serving fixes (buffer-cache cap + paged-block sizing) are meant to make impossible. Zero-noise by design: any single event is a regression worth investigating. Depends on the vllm-mlx log input (nix-darwin#1623); inert until that delivers.
-search = index=llm "Resource limit (499000)"
+search = index=llm "Resource limit (499000)" | stats count AS errors latest(source) AS newest_source BY host
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *

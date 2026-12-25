@@ -9,7 +9,7 @@
 [cold_to_frozen_failure]
 {{ alert_delivery('cold_to_frozen_failure', 5) -}}
 description = Fires on a splunkd BucketMover freeze failure (a coldToFrozenScript that exited non-zero, a refused freeze, or a bucket left on disk for retry): every logged failure is a bucket Splunk kept instead of archiving, so retention silently stops enforcing until the index volume fills.
-search = index=_internal sourcetype=splunkd log_level=ERROR component=BucketMover | regex _raw="({{ splunk_docker_frozen_failure_patterns | join('|') }})"
+search = index=_internal sourcetype=splunkd log_level=ERROR component=BucketMover | regex _raw="({{ splunk_docker_frozen_failure_patterns | join('|') }})" | stats count AS failures latest(_raw) AS newest_error BY host
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = 7-59/15 * * * *

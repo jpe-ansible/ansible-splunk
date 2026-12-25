@@ -55,7 +55,7 @@ quantity = 0
 [hardware_zfs_fault]
 {{ alert_delivery('hardware_zfs_fault', 5) -}}
 description = Fires when a ZFS vdev enters a non-healthy state (FAULTED / DEGRADED / UNAVAIL / REMOVED) via zed statechange events or the zpool exec pack. A raidz1/mirror losing a member drops to zero/reduced redundancy — the bulk-pool failure that started this workstream.
-search = index=hardware {{ hardware_emitter }} ("vdev_state=FAULTED" OR "vdev_state=DEGRADED" OR "vdev_state=UNAVAIL" OR "vdev_state=REMOVED" OR "state: FAULTED" OR "state: DEGRADED" OR "state: UNAVAIL")
+search = index=hardware {{ hardware_emitter }} ("vdev_state=FAULTED" OR "vdev_state=DEGRADED" OR "vdev_state=UNAVAIL" OR "vdev_state=REMOVED" OR "state: FAULTED" OR "state: DEGRADED" OR "state: UNAVAIL") | stats count AS events latest(_raw) AS newest_event BY host
 dispatch.earliest_time = -20m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
