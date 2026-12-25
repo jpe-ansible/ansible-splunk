@@ -34,7 +34,10 @@
    in another app get the same delivery shape.
 #}
 {% set critical_stanzas = namespace(names=[]) %}
-{% macro alert_delivery(name, severity) %}
+{# finding is the result field that names what the alert found (an index, a
+   host). A non-critical alert writes that value with Splunk's own log event
+   action, and the digest lists it behind the rule's name. #}
+{% macro alert_delivery(name, severity, finding=none) %}
 {% if splunk_docker_alert_two_tiers_enabled | default(true) %}
 {% if (severity | int) >= (splunk_docker_alert_page_min_severity | default(5)) %}
 {% set _ = critical_stanzas.names.append(name) %}
@@ -42,6 +45,11 @@
 action.webhook = 1
 action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] ~ '/' ~ splunk_docker_alert_ntfy_page_topic }}{{ splunk_docker_alert_ntfy_query }}
 {% endif %}
+{% elif finding %}
+action.logevent = 1
+action.logevent.param.event = $result.{{ finding }}$
+action.logevent.param.index = summary
+action.logevent.param.source = alert:{{ name }}
 {% endif %}
 {% elif splunk_docker_alert_ntfy_url %}
 action.webhook = 1
@@ -146,8 +154,8 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/
    always posts. track stays off so the digest never lists itself. #}
 [alert_digest_12h]
 {{ status_delivery -}}
-description = Every 12 hours, one non-paging summary of every non-critical saved search that fired in the window: one line per rule with its fire count, most frequent first, capped at 40 rules. Paging (severity >= splunk_docker_alert_page_min_severity) rules are excluded -- they notify directly. Sends nothing when no tracked rule fired.
-search = index=_audit action=alert_fired ss_app=homelab_alerts{% for n in critical_stanzas.names | sort %} ss_name!="{{ n }}"{% endfor %} | stats count as fires by ss_name | sort -fires | head 40 | eval line=fires." x ".ss_name | stats count as rules list(line) as lines | where rules>0 | eval summary=mvjoin(lines, urldecode("%0A")) | fields rules summary
+description = Every 12 hours, one non-paging summary of every non-critical saved search that fired in the window: one line per rule with its fire count and what it found, most frequent first, capped at 40 rules. Paging (severity >= splunk_docker_alert_page_min_severity) rules are excluded -- they notify directly. Sends nothing when no tracked rule fired.
+search = (index=_audit action=alert_fired ss_app=homelab_alerts{% for n in critical_stanzas.names | sort %} ss_name!="{{ n }}"{% endfor %}) OR (index=summary source="alert:*") | eval finding=if(index="summary", _raw, null()), ss_name=if(index="summary", replace(source, "^alert:", ""), ss_name) | stats count(eval(index="_audit")) as fires values(finding) as findings by ss_name | where fires>0 | sort -fires | head 40 | eval line=fires." x ".ss_name.if(isnull(findings), "", ": ".mvjoin(findings, ", ")) | stats count as rules list(line) as lines | where rules>0 | eval summary=mvjoin(lines, urldecode("%0A")) | fields rules summary
 dispatch.earliest_time = -12h
 dispatch.latest_time = now
 cron_schedule = 17 5,17 * * *
