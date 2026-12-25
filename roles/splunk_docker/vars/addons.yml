@@ -114,7 +114,7 @@ splunk_docker_addons:
     app_dir: splunk-homelab-alerts
     github_repo: JacobPEvans/splunk-homelab-alerts
     # renovate: datasource=github-releases depName=JacobPEvans/splunk-homelab-alerts
-    pin_version: "v0.43.0"
+    pin_version: "v0.45.0"
   - filename: splunk-homelab-dashboards.tar
     app_dir: splunk-homelab-dashboards
     github_repo: JacobPEvans/splunk-homelab-dashboards
