@@ -120,7 +120,9 @@ Token = uuidv5(HEC_NAMESPACE, "splunk-hec-<index_name>")
 
 Any system holding the `HEC_NAMESPACE` UUID can derive tokens locally.
 `SPLUNK_HEC_TOKEN` is the shared legacy
-fallback that grants access to all indexes.
+fallback that grants access to all indexes. While `SPLUNK_HEC_TOKEN_SECOND` is
+set, Splunk accepts that token too, so senders can change to a new shared token
+one at a time.
 
 ### Adding a New Index + Token
 

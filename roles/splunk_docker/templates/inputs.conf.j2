@@ -22,12 +22,12 @@ indexes = {{ ([idx.name] + (idx.extra_hec_indexes | default([], true))) | join('
 
 {% endif %}
 {% endfor %}
-{% set legacy_val = splunk_docker_hec_token_values['legacy'] | default('') %}
-{% if legacy_val | length > 0 %}
-[http://legacy]
-token = {{ legacy_val }}
+{% for shared in ['legacy', 'legacy_second'] if splunk_docker_hec_token_values[shared] | default('') | length > 0 %}
+[http://{{ shared }}]
+token = {{ splunk_docker_hec_token_values[shared] }}
 disabled = 0
 description = Legacy shared token — remove after all senders migrated
 index = main
 indexes = {{ (['main'] + (splunk_docker_indexes | map(attribute='name') | list)) | join(',') }}
-{% endif %}
+
+{% endfor %}
