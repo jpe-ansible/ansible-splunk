@@ -25,7 +25,7 @@ Splunk role would be missing and the play would fail on an unrelated error.
 ## Requirements
 
 - Debian-based target host
-- `SPLUNK_PASSWORD` and `SPLUNK_HEC_TOKEN` in the environment
+- `splunk_docker_password` set by the caller, `SPLUNK_HEC_TOKEN` in the environment
 - VM provisioned by tofu-proxmox with appropriate disk space
 
 ## Role Variables
@@ -98,7 +98,7 @@ splunk_docker_addons:
   roles:
     - role: splunk_docker
       vars:
-        splunk_docker_password: "{{ lookup('env', 'SPLUNK_PASSWORD') }}"
+        splunk_docker_password: "{{ splunk_admin_password }}"
         splunk_docker_hec_token: "{{ lookup('env', 'SPLUNK_HEC_TOKEN') }}"
 ```
 

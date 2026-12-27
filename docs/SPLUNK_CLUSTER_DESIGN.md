@@ -92,7 +92,7 @@ secrets are read with `lookup('env', ...)`.
 ansible-playbook -i inventory/hosts.yml playbooks/deploy-cluster.yml
 ```
 
-Required env: `SPLUNK_PASSWORD`, `SPLUNK_PACKAGE_URL_FULL`,
+The admin password comes from OpenBao. Required env: `SPLUNK_PACKAGE_URL_FULL`,
 `SPLUNK_IDXC_PASS4SYMMKEY`, `SPLUNK_GENERAL_PASS4SYMMKEY`, `PROXMOX_DOMAIN`,
 `PROXMOX_SSH_KEY_PATH` (optional `SPLUNK_LICENSE_FILE`). The two pass4SymmKeys
 are new shared secrets generated at the source; once set, rotating them requires

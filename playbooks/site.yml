@@ -107,11 +107,11 @@
         - name: Validate required environment variables
           ansible.builtin.assert:
             that:
-              - lookup('env', 'SPLUNK_PASSWORD') | length > 0
+              - splunk_admin_password | default('') | length > 0
               - lookup('env', 'SPLUNK_HEC_TOKEN') | length > 0
               - lookup('env', 'HEC_NAMESPACE') | length > 0
             fail_msg: >-
-              SPLUNK_PASSWORD, SPLUNK_HEC_TOKEN, and HEC_NAMESPACE must be set.
+              The admin password (OpenBao), SPLUNK_HEC_TOKEN, and HEC_NAMESPACE must be set.
               HEC_NAMESPACE is no longer optional: every per-index HEC token is derived from it, so
               a run without it silently re-templates inputs.conf down to only
               the legacy token and drops every per-index sender's token —
@@ -121,7 +121,7 @@
 
         - name: Set Splunk credentials from environment
           ansible.builtin.set_fact:
-            splunk_docker_password: "{{ lookup('env', 'SPLUNK_PASSWORD') }}"
+            splunk_docker_password: "{{ splunk_admin_password }}"
             splunk_docker_hec_namespace: "{{ lookup('env', 'HEC_NAMESPACE') }}"
           no_log: true
 

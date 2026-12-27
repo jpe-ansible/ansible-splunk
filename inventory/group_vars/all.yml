@@ -24,3 +24,7 @@ ntp_servers: >-
   {%- endfor -%}
   {%- endif -%}
   {{ servers }}
+
+# Read by inventory/load_tofu.yml from the path the rotation writes. Undefined when it
+# was not read, so no play can set an empty admin password.
+splunk_admin_password: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_PASSWORD }}"

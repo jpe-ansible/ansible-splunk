@@ -3,7 +3,7 @@
 # This playbook uses the splunk_docker role for containerized deployment
 #
 # Prerequisites:
-# - SPLUNK_PASSWORD and SPLUNK_HEC_TOKEN set in the environment
+# - The admin password readable in OpenBao, SPLUNK_HEC_TOKEN set in the environment
 # - OpenTofu inventory resolvable (S3 read creds, local cache, or TOFU_INVENTORY_PATH)
 #
 # Usage:
@@ -20,7 +20,7 @@
   gather_facts: true
 
   vars:
-    splunk_docker_password: "{{ lookup('env', 'SPLUNK_PASSWORD') | mandatory('SPLUNK_PASSWORD environment variable must be set for Splunk Docker password') }}"
+    splunk_docker_password: "{{ splunk_admin_password }}"
     splunk_docker_hec_token: "{{ lookup('env', 'SPLUNK_HEC_TOKEN') | mandatory('SPLUNK_HEC_TOKEN environment variable must be set for Splunk HEC token') }}"
 
   tasks:

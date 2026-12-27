@@ -74,6 +74,15 @@
           load_tofu.yml resolved an inventory but did not add the splunk host
           from it. Members of the splunk group: {{ groups['splunk'] | default([]) }}
 
+    - name: Stand in for the value read from the secret store
+      ansible.builtin.set_fact:
+        openbao_secrets_by_domain: {observability: {SPLUNK_PASSWORD: example}}
+
+    - name: Assert the admin password comes from the secret store
+      ansible.builtin.assert:
+        that: splunk_admin_password == 'example'
+        fail_msg: splunk_admin_password does not follow the value load_tofu.yml read.
+
     - name: Print resolved splunk host info
       ansible.builtin.debug:
         msg:
