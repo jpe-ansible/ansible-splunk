@@ -148,7 +148,8 @@
               {{
                 dict(index_names | zip(
                   index_names | map('regex_replace', '^', 'splunk-hec-') | map('to_uuid', splunk_docker_hec_namespace)
-                )) | combine({'legacy': lookup('env', 'SPLUNK_HEC_TOKEN')})
+                )) | combine({'legacy': lookup('env', 'SPLUNK_HEC_TOKEN'),
+                              'legacy_second': lookup('env', 'SPLUNK_HEC_TOKEN_SECOND')})
               }}
           no_log: true
 
