@@ -1,27 +1,5 @@
 #!/usr/bin/env python3
-"""
-Guard the delivery overlay for the packaged splunk-homelab-alerts app.
-
-The app ships default/savedsearches.conf with a [default] stanza that turns
-action.zammad on for all of its detectors. No Zammad alert action is
-configured on this instance -- Zammad and Slack are reached only through the
-ntfy hub webhook -- so as shipped those detectors deliver nowhere. The role
-renders a same-app local/savedsearches.conf that switches the [default]
-delivery to the hub webhook and, for the app's own scheduled reports (the
-stanzas whose body sets action.zammad = 0), turns the inherited webhook back
-off -- a report with no alert condition would otherwise post to the hub on
-every scheduled run. The agent-evals report is excluded from that list and
-gets its own webhook override. The report list is parsed from the
-installed file at converge time, so this test runs the same parse over a
-fixture that copies the app's file shape. It also pins the wiring: the include
-lives in tasks/main.yml directly after the "Install apps and add-ons" include (which
-deletes the whole app directory on every version upgrade, wiping an overlay
-rendered earlier), and the slurp and render tasks live in the included
-tasks/homelab_alerts_delivery.yml with the deployment contract below.
-
-Run from repo root:
-  python3 tests/templates/test_homelab_alerts_hub_delivery.py
-"""
+"""Guard the packaged app overlay, report exclusions and installation order."""
 
 import re
 import sys
@@ -54,10 +32,11 @@ env.filters["regex_findall"] = lambda value, pattern: re.findall(pattern, value)
 env.filters["regex_search"] = lambda value, pattern: re.search(pattern, value)
 
 DEFAULTS = load_defaults(ROOT)
-QUERY = DEFAULTS["splunk_docker_alert_ntfy_query"]
+QUERY = DEFAULTS["splunk_docker_alert_ntfy_template"]
+BASE = env.from_string(DEFAULTS["splunk_docker_alert_ntfy_base"]).render(splunk_docker_alert_ntfy_url=NTFY)
 
 # Shaped like the app's default/savedsearches.conf: a [default] stanza
-# enabling Zammad for everything, one detector inheriting it, and two
+# enabling Zammad for everything, detectors inheriting it, and two
 # scheduled reports opting out with explicit action.zammad = 0.
 FIXTURE_APP_CONF = (
     "# Delivery defaults for every saved search in THIS app.\n"
@@ -70,11 +49,16 @@ FIXTURE_APP_CONF = (
     "action.zammad.param.correlation_key = $name$\n"
     "\n"
     "[HomelabAlert - hermes errors]\n"
-    "search = index=hermes ...\n"
+    'search = `homelab_s2("hermes errors","alert","ai","Check",job)`\n'
+    "alert.severity = 3\n"
+    "alert.digest_mode = 0\n"
     "disabled = 0\n"
     "\n"
+    "[HomelabAlert - disk check]\n"
+    'search = `homelab_s2("disk check","alert","storage","Check",disk)`\n'
+    "\n"
     "[HomelabAlert - job runs too long]\n"
-    "search = index=semaphore ...\n"
+    'search = `homelab_s2("job runs too long","critical","automation","Check",job)`\n'
     "alert.severity = 5\n"
     "disabled = 0\n"
     "\n"
@@ -84,6 +68,8 @@ FIXTURE_APP_CONF = (
     "disabled = 0\n"
     "\n"
     "[agent_evals_daily_report]\n"
+    "alert.digest_mode = 0\n"
+    "alert.severity = 1\n"
     "action.webhook = 0\n"
     "action.webhook.param.url =\n"
     "action.zammad = 0\n"
@@ -94,12 +80,10 @@ errors = []
 
 def render(url):
     return env.get_template(TEMPLATE_FILE).render(
+        DEFAULTS,
         splunk_docker_homelab_alerts_app_conf=FIXTURE_APP_CONF,
         splunk_docker_alert_ntfy_url=url,
-        splunk_docker_alert_ntfy_query=QUERY,
-        splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
-        splunk_docker_alert_page_min_severity=DEFAULTS["splunk_docker_alert_page_min_severity"],
-        splunk_docker_alert_two_tiers_enabled=DEFAULTS["splunk_docker_alert_two_tiers_enabled"],
+        splunk_docker_alert_ntfy_base=BASE,
     )
 
 
@@ -120,36 +104,28 @@ default_body = stanza_body(rendered, "default")
 # instance never configured, and start delivering to the hub instead.
 if value(default_body, "action.zammad") != "0":
     errors.append(f"FAIL: [default] must disable the packaged Zammad action (got {value(default_body, 'action.zammad')!r})")
-if value(default_body, "action.webhook") != "1":
-    errors.append(f"FAIL: [default] must enable the hub webhook (got {value(default_body, 'action.webhook')!r})")
-if value(default_body, "action.webhook.param.url") != NTFY + QUERY:
-    errors.append(
-        "FAIL: [default] hub URL must be splunk_docker_alert_ntfy_url + "
-        f"splunk_docker_alert_ntfy_query (got {value(default_body, 'action.webhook.param.url')!r})"
-    )
+if value(default_body, "action.webhook") is not None:
+    errors.append("FAIL: webhook belongs only on eligible stanzas")
+if "alert.suppress" in rendered:
+    errors.append("FAIL: the overlay must leave repeat limits to the app")
 
-# The scheduled report opted out of Zammad explicitly; it must not inherit
-# the webhook from [default] either. The detector that never opted out gets
-# no per-stanza entry at all.
 report_body = stanza_body(rendered, "hermes_cron_delivered_run_rate")
 if report_body is None:
     errors.append("FAIL: the fixture's action.zammad = 0 report got no overlay stanza")
 elif value(report_body, "action.webhook") != "0":
     errors.append(f"FAIL: the report must disable the webhook (got {value(report_body, 'action.webhook')!r})")
-if stanza_body(rendered, "HomelabAlert - hermes errors") is not None:
-    errors.append("FAIL: a detector without action.zammad = 0 got a per-stanza overlay entry")
+base = NTFY.rsplit("/", 1)[0]
+for detector, topic, area in (
+    ("hermes errors", "$result.severity$", "ai"),
+    ("disk check", "alert", "storage"),
+    ("job runs too long", "critical", "automation"),
+):
+    body = stanza_body(rendered, "HomelabAlert - " + detector)
+    if value(body, "action.webhook") != "1" or value(body, "action.webhook.param.url") != f"{base}/{topic}{QUERY}{area},firing":
+        errors.append(f"FAIL: incorrect detector delivery for {detector}")
 
-# A detector at the page severity goes to the critical topic, still through the hub.
-page_url = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"] + QUERY
-if value(stanza_body(rendered, "HomelabAlert - job runs too long"), "action.webhook.param.url") != page_url:
-    errors.append("FAIL: a severity 5 detector is not delivered to the critical topic")
-
-# The app-owned agent-evals search has a packaged no-webhook default. Its
-# same-app local stanza enables exactly one webhook and derives the status
-# topic URL from the same variables as the deployment alert URL.
 agent_body = stanza_body(rendered, "agent_evals_daily_report")
-report_query = QUERY.replace("priority=high", "priority=default").rsplit("&m=", 1)[0]
-expected_report_url = NTFY.rsplit("/", 1)[0] + "/status" + report_query + "&m=%7B%7B.result.message%7D%7D"
+expected_report_url = base + "/$result.severity$" + QUERY + "ai,firing"
 if agent_body is None:
     errors.append("FAIL: [agent_evals_daily_report] local override did not render")
 else:
@@ -195,14 +171,15 @@ if "splunk_docker_web_base_url" not in macro_source:
 actions = env.get_template("alert_actions.conf.j2").render(
     ansible_managed="test",
     splunk_docker_alert_ntfy_url=NTFY,
-    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
+    splunk_docker_alert_ntfy_base=BASE,
+    splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
     splunk_docker_alert_slack_webhook=None,
 )
-status_allowlist = re.search(r"^allowlist\.ntfy_status = (.*)$", actions, re.M)
-if status_allowlist is None:
-    errors.append("FAIL: alert_actions.conf lost allowlist.ntfy_status")
-elif not re.match(status_allowlist.group(1), expected_report_url):
-    errors.append("FAIL: allowlist.ntfy_status does not admit the rendered agent-evals URL")
+allowlist = re.search(r"^allowlist\.ntfy = (.*)$", actions, re.M)
+if allowlist is None:
+    errors.append("FAIL: alert_actions.conf lost allowlist.ntfy")
+elif not re.match(allowlist.group(1), expected_report_url):
+    errors.append("FAIL: allowlist.ntfy does not admit the rendered agent-evals URL")
 
 # The hub fanout replaces Zammad entirely: no direct-Zammad URL key, and no
 # token anywhere in the rendered file.
@@ -286,8 +263,4 @@ if errors:
         print(err)
     sys.exit(1)
 
-print("PASS: splunk-homelab-alerts [default] delivers to the hub webhook with the packaged "
-      "Zammad action off, scheduled reports opt out per stanza, the empty-URL guard holds, "
-      "agent-evals overrides use variable-built URLs, the allowlist admits status, and the "
-      "overlays render after the app install")
-print("\nAll tests passed.")
+print("PASS: packaged detectors and allowed reports use the hub after app installation")

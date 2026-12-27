@@ -24,7 +24,8 @@ from _render_env import ansible_env
 ROOT = Path(__file__).parent.parent.parent
 DEFAULTS = load_defaults(ROOT)
 NTFY = "https://ntfy.example.test/keystone"
-PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
+BASE = NTFY.rsplit("/", 1)[0]
+PAGE = BASE + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
 
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 env.filters["regex_escape"] = re.escape
@@ -53,7 +54,8 @@ rendered = env.get_template("savedsearches.conf.j2").render(
 actions = env.get_template("alert_actions.conf.j2").render(
     ansible_managed="test",
     splunk_docker_alert_ntfy_url=NTFY,
-    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
+    splunk_docker_alert_ntfy_base=BASE,
+    splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
     splunk_docker_alert_slack_webhook=None,
 )
 stanzas = {
@@ -77,7 +79,7 @@ def test_index_gap_exempt_report_uses_status_delivery():
         f"exempt report has {len(urls)} webhook URL keys, expected exactly one"
     )
     url = urls[0]
-    status_topic = NTFY.rsplit("/", 1)[0] + "/status"
+    status_topic = BASE + "/status"
     assert url.startswith(status_topic), f"exempt report is not on the status topic: {url[:80]}"
     assert "/status" in url
     assert "tpl=yes" in url, "exempt report URL is missing the ntfy template query parameter tpl=yes"
