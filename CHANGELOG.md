@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.154.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.153.1...v0.154.0) (2026-12-27)
+
+
+### Features
+
+* **splunk_docker:** install CriblVision ([#1176](https://github.com/jpe-ansible/ansible-splunk/issues/1176)) ([ddc89b9](https://github.com/jpe-ansible/ansible-splunk/commit/ddc89b9151b05b67a6479741d8d703fa9788b587))
+
 ## [0.153.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.153.0...v0.153.1) (2026-12-27)
 
 
