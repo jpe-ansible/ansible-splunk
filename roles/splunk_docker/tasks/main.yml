@@ -330,6 +330,12 @@
   ansible.builtin.include_tasks: manage_mcp_rotator.yml
   when: splunk_docker_manage_mcp_rotator | bool
 
+# reconcile_admin_password.yml keeps this copy until every account exists again.
+- name: Delete the passwd copy of the admin password reset
+  ansible.builtin.file:
+    path: "{{ splunk_docker_etc_dir }}/passwd.stale"
+    state: absent
+
 # Configure DB Connect post-install (Java path for Task/Query servers)
 - name: Configure DB Connect
   ansible.builtin.include_tasks: dbconnect.yml
