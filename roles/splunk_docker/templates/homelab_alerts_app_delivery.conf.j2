@@ -1,11 +1,8 @@
 {# The installer replaces the app directory. Layer delivery over the installed
    stanzas without changing the packaged schedules or disabled flags. #}
-{% from 'savedsearches/00-alert-macros.j2' import alert_page_suppress_period %}
 [default]
 action.zammad = 0
 {% set stanzas = dict(splunk_docker_homelab_alerts_app_conf | regex_findall('(?ms)^\\[([^\\]\\n]+)\\][ \\t]*$(.*?)(?=^\\[|\\Z)')) %}
-{% set period_pattern = '(?m)^alert\\.suppress\\.period\\s*=\\s*(\\S+)' %}
-{% set default_period = stanzas.get('default', '') | regex_findall(period_pattern) | first | default('24h') %}
 {% for stanza_name, stanza_body in stanzas.items() %}
 {% if stanza_name != 'default' %}
 {% set recovered = stanza_name.startswith('homelab_alert_recovered') %}
@@ -21,20 +18,12 @@ alert.severity = 1
 {% set topic = splunk_docker_alert_topics[1] %}
 {% set area = 'automation' if stanza_name.endswith('_jobs') else '$result.area$' %}
 {% else %}
-{% set severity = stanza_body | regex_findall('(?m)^alert\\.severity\\s*=\\s*(\\d+)') | first | int %}
-{% if severity in (3, 5) %}
-{% set period = stanza_body | regex_findall(period_pattern) | first | default(default_period) %}
-alert.suppress = 1
-alert.suppress.period = {{ alert_page_suppress_period(severity, period) }}
-{% if per_result and 'alert.suppress.fields' not in stanza_body %}
-alert.suppress.fields = check
-{% endif %}
-{% endif %}
+{% set severity = stanza_body | regex_findall('(?m)^alert\\.severity\\s*=\\s*(\\d+)') | first | default(3) | int %}
 {% set topic = '$result.severity$' if per_result else splunk_docker_alert_topics[severity] %}
 {% set area = 'ai' if daily else stanza_body | regex_findall('homelab_s2\\("[^"]+",\\s*"[^"]+",\\s*"([^"]+)"') | first %}
 {% endif %}
 action.webhook = 1
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/{{ topic }}{{ splunk_docker_alert_ntfy_template }}{{ area }},{{ 'resolved' if recovered else 'firing' }}
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_base }}/{{ topic }}{{ splunk_docker_alert_ntfy_template }}{{ area }},{{ 'resolved' if recovered else 'firing' }}
 {% else %}
 action.webhook = 0
 {% endif %}

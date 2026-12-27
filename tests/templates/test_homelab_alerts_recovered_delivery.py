@@ -11,6 +11,7 @@ ROOT = Path(__file__).parents[2]
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 env.filters.update(regex_findall=lambda s, p: re.findall(p, s), regex_search=lambda s, p: re.search(p, s))
 defaults = load_defaults(ROOT)
+base = env.from_string(defaults["splunk_docker_alert_ntfy_base"])
 app = """
 [default]
 action.zammad = 1
@@ -28,7 +29,12 @@ template = env.get_template("homelab_alerts_app_delivery.conf.j2")
 
 
 def render(url):
-    text = template.render(defaults, splunk_docker_homelab_alerts_app_conf=app, splunk_docker_alert_ntfy_url=url)
+    text = template.render(
+        defaults,
+        splunk_docker_homelab_alerts_app_conf=app,
+        splunk_docker_alert_ntfy_url=url,
+        splunk_docker_alert_ntfy_base=base.render(splunk_docker_alert_ntfy_url=url),
+    )
     return dict(re.findall(r"^\[([^\]]+)\]$(.*?)(?=^\[|\Z)", text, re.M | re.S))
 
 

@@ -5,5 +5,5 @@
 [webhook]
 # Admit the old destinations during cutover and the per-result token before expansion.
 enable_allowlist = true
-allowlist.ntfy = ^{{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] | regex_escape }}/({{ splunk_docker_alert_topics.values() | join('|') }}|keystone|status|\$result\.severity\$)(\?.*)?$
+allowlist.ntfy = ^{{ splunk_docker_alert_ntfy_base | regex_escape }}/({{ splunk_docker_alert_topics.values() | join('|') }}|keystone|status|\$result\.severity\$)(\?.*)?$
 {% endif %}

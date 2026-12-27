@@ -15,6 +15,8 @@ splunk_docker_alert_topics:
   3: alert
   5: critical
 
+splunk_docker_alert_ntfy_base: "{{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}"
+
 # ntfy renders the encoded title and message against Splunk's webhook JSON.
 # The recovery report includes the job suffix in savedsearch_name.
 splunk_docker_alert_ntfy_template: "?tpl=yes\

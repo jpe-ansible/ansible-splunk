@@ -33,9 +33,10 @@ env.filters["regex_search"] = lambda value, pattern: re.search(pattern, value)
 
 DEFAULTS = load_defaults(ROOT)
 QUERY = DEFAULTS["splunk_docker_alert_ntfy_template"]
+BASE = env.from_string(DEFAULTS["splunk_docker_alert_ntfy_base"]).render(splunk_docker_alert_ntfy_url=NTFY)
 
 # Shaped like the app's default/savedsearches.conf: a [default] stanza
-# enabling Zammad for everything, one detector inheriting it, and two
+# enabling Zammad for everything, detectors inheriting it, and two
 # scheduled reports opting out with explicit action.zammad = 0.
 FIXTURE_APP_CONF = (
     "# Delivery defaults for every saved search in THIS app.\n"
@@ -43,7 +44,6 @@ FIXTURE_APP_CONF = (
     "[default]\n"
     "enableSched = 1\n"
     "alert.track = 1\n"
-    "alert.suppress.period = 2d\n"
     "action.zammad = 1\n"
     "action.zammad.param.group = Homelab Infrastructure\n"
     "action.zammad.param.correlation_key = $name$\n"
@@ -52,8 +52,10 @@ FIXTURE_APP_CONF = (
     'search = `homelab_s2("hermes errors","alert","ai","Check",job)`\n'
     "alert.severity = 3\n"
     "alert.digest_mode = 0\n"
-    "alert.suppress.period = 6h\n"
     "disabled = 0\n"
+    "\n"
+    "[HomelabAlert - disk check]\n"
+    'search = `homelab_s2("disk check","alert","storage","Check",disk)`\n'
     "\n"
     "[HomelabAlert - job runs too long]\n"
     'search = `homelab_s2("job runs too long","critical","automation","Check",job)`\n'
@@ -78,8 +80,10 @@ errors = []
 
 def render(url):
     return env.get_template(TEMPLATE_FILE).render(
+        DEFAULTS,
         splunk_docker_homelab_alerts_app_conf=FIXTURE_APP_CONF,
-        **{**DEFAULTS, "splunk_docker_alert_ntfy_url": url},
+        splunk_docker_alert_ntfy_url=url,
+        splunk_docker_alert_ntfy_base=BASE,
     )
 
 
@@ -102,6 +106,8 @@ if value(default_body, "action.zammad") != "0":
     errors.append(f"FAIL: [default] must disable the packaged Zammad action (got {value(default_body, 'action.zammad')!r})")
 if value(default_body, "action.webhook") is not None:
     errors.append("FAIL: webhook belongs only on eligible stanzas")
+if "alert.suppress" in rendered:
+    errors.append("FAIL: the overlay must leave repeat limits to the app")
 
 report_body = stanza_body(rendered, "hermes_cron_delivered_run_rate")
 if report_body is None:
@@ -109,15 +115,12 @@ if report_body is None:
 elif value(report_body, "action.webhook") != "0":
     errors.append(f"FAIL: the report must disable the webhook (got {value(report_body, 'action.webhook')!r})")
 base = NTFY.rsplit("/", 1)[0]
-for detector, topic, area, period in (
-    ("hermes errors", "$result.severity$", "ai", "24h"),
-    ("job runs too long", "critical", "automation", "2d"),
+for detector, topic, area in (
+    ("hermes errors", "$result.severity$", "ai"),
+    ("disk check", "alert", "storage"),
+    ("job runs too long", "critical", "automation"),
 ):
     body = stanza_body(rendered, "HomelabAlert - " + detector)
-    if value(body, "alert.suppress") != "1" or value(body, "alert.suppress.period") != period:
-        errors.append(f"FAIL: incorrect repeat period for {detector}")
-    if topic == "$result.severity$" and value(body, "alert.suppress.fields") != "check":
-        errors.append(f"FAIL: {detector} lacks a per-result suppression key")
     if value(body, "action.webhook") != "1" or value(body, "action.webhook.param.url") != f"{base}/{topic}{QUERY}{area},firing":
         errors.append(f"FAIL: incorrect detector delivery for {detector}")
 
@@ -138,10 +141,7 @@ else:
     if len(re.findall(r"^\[agent_evals_daily_report\]$", rendered, re.M)) != 1:
         errors.append("FAIL: [agent_evals_daily_report] local stanza is emitted more than once")
 
-macro_rendered = env.get_template(MACRO_TEMPLATE_FILE).render(
-    splunk_docker_web_base_url=WEB_BASE,
-    splunk_docker_homelab_alerts_macro_conf='[homelab_recovered_alerts(1)]\nargs = topic\ndefinition = search',
-)
+macro_rendered = env.get_template(MACRO_TEMPLATE_FILE).render(splunk_docker_web_base_url=WEB_BASE)
 macro_body = stanza_body(macro_rendered, "agent_evals_web_base")
 if macro_body is None:
     errors.append("FAIL: [agent_evals_web_base] local macro override did not render")
@@ -171,6 +171,7 @@ if "splunk_docker_web_base_url" not in macro_source:
 actions = env.get_template("alert_actions.conf.j2").render(
     ansible_managed="test",
     splunk_docker_alert_ntfy_url=NTFY,
+    splunk_docker_alert_ntfy_base=BASE,
     splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
     splunk_docker_alert_slack_webhook=None,
 )
