@@ -35,7 +35,10 @@ def render(url):
         splunk_docker_alert_ntfy_url=url,
         splunk_docker_alert_ntfy_base=base.render(splunk_docker_alert_ntfy_url=url),
     )
-    return dict(re.findall(r"^\[([^\]]+)\]$(.*?)(?=^\[|\Z)", text, re.M | re.S))
+    found = re.findall(r"^\[([^\]]+)\]$(.*?)(?=^\[|\Z)", text, re.M | re.S)
+    # Of two stanzas with one name the last wins silently.
+    assert len(found) == len(dict(found))
+    return dict(found)
 
 
 stanzas = render("hub/legacy")
