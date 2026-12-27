@@ -2,10 +2,9 @@
 # Per-index pipeline-silence detectors.
 #
 # A by_host: true entry (os, hardware) still renders its own
-# [<name>_silence_detector] saved search (see 07-generic-silence-detectors.j2)
-# cloning the mac_process_lifecycle_silence shape: tstats latest(_time) over the
-# index BY HOST, alert when a host's own silence exceeds its cadence-derived
-# threshold.
+# [<name>_silence_detector] saved search (see 07-generic-silence-detectors.j2):
+# tstats latest(_time) over the index BY HOST, alert when a host's own silence
+# exceeds its cadence-derived threshold.
 #
 # Every other entry feeds ONE shared [index_gap_detector] saved search
 # instead of rendering its own stanza: only `index` and

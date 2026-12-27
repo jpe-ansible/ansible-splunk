@@ -14,9 +14,7 @@ DEFAULTS = load_defaults(ROOT)
 NTFY = "https://ntfy.example.test/keystone"
 
 # The two-tier change (splunk_docker_alert_two_tiers_enabled) floors every
-# paging stanza's suppress period at 24 hours -- including the three that
-# used to keep shorter documented repeats below (hardware_smart_failure,
-# openbao_raft_quorum, unifi_wan_down) -- so no repeat exceptions remain.
+# paging stanza's suppress period at 24 hours, so no repeat exceptions remain.
 REPEAT_EXCEPTIONS = {}
 # Raw-row results: per-result delivery is unverified for these, so they keep
 # their digest mode (see test_openbao_privileged_use.py).

@@ -34,9 +34,9 @@ search performs a grouped aggregation (`tstats`, by-clause or not; or
 `stats ... by`) AND computes elapsed time since a last-seen event
 (`now() - coalesce(...)`). The second half excludes a spike/content-match
 search (nothing to fire on when healthy is correct) and a *data-value*
-threshold over a grouped aggregate, e.g. llm_serving_memory_headroom's
-`stats avg(...) by host | where ... > 85` -- zero rows there means no host is
-over the memory ceiling, the correct silent-when-healthy behavior, not a
+threshold over a grouped aggregate, e.g. pve_zpool_fill's
+stats latest(...) by host | where ... >= 85 -- zero rows there means no pool
+is at the capacity threshold, the correct silent-when-healthy behavior, not a
 blind spot.
 
 index_gap_detector's exempt-index boolean gate is a separate blind spot with
@@ -74,18 +74,15 @@ SEARCH_RE = re.compile(r"^search = (.*)$", re.M)
 # instead of passing vacuously with zero detectors checked.
 EXPECTED_INCLUDED = {
     "os_silence_detector",
-    "mac_process_lifecycle_silence",
     "llm_pipeline_silence_detector",
     "llm_router_silence_detector",
     "index_gap_detector",
 }
 # Real grouped-aggregation stanzas that are NOT silence detectors (a
-# data-value threshold or a run-count/score comparison, not elapsed time
+# data-value threshold, not elapsed time
 # since a last-seen event) -- must never be swept in.
 EXPECTED_EXCLUDED = {
-    "model_eval_regression",
-    "llm_serving_memory_headroom",
-    "bench_verdict_maturity",
+    "pve_zpool_fill",
 }
 
 

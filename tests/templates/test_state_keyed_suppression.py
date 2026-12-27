@@ -1,16 +1,9 @@
 #!/usr/bin/env python3
 """
-Guard state-keyed suppression on the hardware and quorum detectors
-(savedsearches/09-hardware-detectors.j2, 14-openbao.j2):
+Guard state-keyed suppression on the OpenBao quorum detector
+(14-openbao.j2):
 
-1. hardware_smart_failure and hardware_zfs_fault match a failure phrase only
-   from its owning program (indexed appname) or a non-syslog event, in the
-   base search. A line that quotes an alert payload must not re-fire the
-   detector that sent it.
-2. hardware_smart_failure suppresses on failing_set, the sorted set of
-   failing lines, so a standing state pages once per period and a change
-   pages at once.
-3. openbao_raft_quorum suppresses on quorum_state, so a standing voter
+1. openbao_raft_quorum suppresses on quorum_state, so a standing voter
    deficit pages once per period and a change in the count pages at once.
 
 Run from repo root:
@@ -62,19 +55,7 @@ def value(body, key):
     return m.group(1) if m else None
 
 
-EMITTER = "(NOT sourcetype=syslog OR appname::smartd OR appname::zed OR appname::kernel)"
 errors = []
-
-for name in ("hardware_smart_failure", "hardware_zfs_fault"):
-    search = value(stanzas.get(name, ""), "search") or ""
-    if EMITTER not in search.split("|")[0]:
-        errors.append(f"FAIL: {name} base search lacks the emitter filter")
-
-smart = stanzas.get("hardware_smart_failure", "")
-if "eventstats values(signature) as failing_set" not in (value(smart, "search") or ""):
-    errors.append("FAIL: hardware_smart_failure does not compute failing_set")
-if value(smart, "alert.suppress.fields") != "failing_set":
-    errors.append("FAIL: hardware_smart_failure does not suppress on failing_set")
 
 quorum = stanzas.get("openbao_raft_quorum", "")
 if "eval quorum_state = " not in (value(quorum, "search") or ""):
@@ -87,5 +68,5 @@ if errors:
         print(err)
     sys.exit(1)
 
-print("PASS: hardware detectors filter on the emitter; SMART and quorum alerts suppress on their state")
+print("PASS: OpenBao quorum alert suppresses on its state")
 print("\nAll tests passed.")

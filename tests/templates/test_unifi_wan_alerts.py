@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
 """
-Guard the gateway WAN alerts (savedsearches/19-unifi-wan.j2):
+Guard index_gap_exempt_report (informational daily report):
 
-1. unifi_wan_transition records one finding per result for the digest and has
-   no webhook, for the Down / Restored / failover CEF signatures.
-2. unifi_wan_down pages the critical topic and fires
-   only on a WAN whose latest Down/Restored event is Down.
-3. index_gap_exempt_report (informational daily report) has one webhook URL
+1. It has one webhook URL
    on the status topic with the ntfy message template query.
 
 Run from repo root:
@@ -60,11 +56,6 @@ stanzas = {
 }
 
 
-def value(body, key):
-    m = re.search(rf"^{re.escape(key)} = (.*)$", body, re.M)
-    return m.group(1) if m else None
-
-
 def test_index_gap_exempt_report_uses_status_delivery():
     report = stanzas.get("index_gap_exempt_report")
     assert report is not None, "[index_gap_exempt_report] not rendered"
@@ -83,36 +74,6 @@ def test_index_gap_exempt_report_uses_status_delivery():
 
 
 errors = []
-
-t = stanzas.get("unifi_wan_transition")
-if t is None:
-    errors.append("FAIL: [unifi_wan_transition] not rendered")
-else:
-    if value(t, "action.webhook.param.url"):
-        errors.append("FAIL: a transition sends its own message; it belongs in the digest")
-    if value(t, "action.logevent.param.event") != "$result.detail$":
-        errors.append("FAIL: a transition does not record its text for the digest")
-    if value(t, "alert.digest_mode") != "0":
-        errors.append("FAIL: transitions must be recorded per event (alert.digest_mode = 0)")
-    search = value(t, "search") or ""
-    if "cef_id IN (100, 101, 105, 106, 107)" not in search:
-        errors.append("FAIL: transition search lost its CEF signature filter")
-    # Index-time bounds only scope the base search; after a pipe they are
-    # plain search terms that match nothing.
-    base = search.split("|", 1)[0]
-    if "_index_earliest=-3m@m" not in base or "_index_latest=-1m@m" not in base:
-        errors.append("FAIL: transition index-time slice is not in the base search")
-
-d = stanzas.get("unifi_wan_down")
-if d is None:
-    errors.append("FAIL: [unifi_wan_down] not rendered")
-else:
-    url = value(d, "action.webhook.param.url") or ""
-    if not url.startswith(PAGE + "?priority=high"):
-        errors.append(f"FAIL: WAN-down state does not page the critical topic: {url[:80]}")
-    search = value(d, "search") or ""
-    if 'latest(cef_id) as state_id' not in search or 'where state_id="100"' not in search:
-        errors.append("FAIL: WAN-down state is not the latest Down/Restored event per WAN")
 
 if not allowlist.match(NTFY + "?priority=high"):
     errors.append("FAIL: the keystone URL is no longer admitted by the allowlist")
@@ -133,7 +94,7 @@ if __name__ == "__main__":
     test_index_gap_exempt_report_uses_status_delivery()
 
 print(
-    "PASS: unifi_wan_transition goes to the digest, the exemption "
-    "report uses status delivery, and unifi_wan_down pages the critical topic"
+    "PASS: index_gap_exempt_report uses status delivery and the webhook "
+    "allowlist admits only configured topics"
 )
 print("\nAll tests passed.")

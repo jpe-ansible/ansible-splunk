@@ -33,7 +33,6 @@ DIGESTED = (
     "openbao_window_privileged_use_digest",
     "llm_pipeline_silence_detector",
     "llm_router_silence_detector",
-    "offbox_sync_job_unhealthy",
     "mac_windowserver_synchronize_timeout",
     "pve_swap_active",
 )
@@ -45,7 +44,6 @@ DIGESTED = (
 AGGREGATES = {
     "openbao_window_privileged_use_digest": (("caller", "callers"), ("'request.path'", "paths")),
     "llm_pipeline_silence_detector": (("host", "hosts"),),
-    "offbox_sync_job_unhealthy": (("host", "hosts"), ("job", "jobs")),
     "mac_windowserver_synchronize_timeout": (("host", "hosts"),),
     "pve_swap_active": (("host", "hosts"),),
     "llm_router_silence_detector": (("host", "silent_hosts"),),
