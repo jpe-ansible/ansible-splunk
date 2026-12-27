@@ -33,6 +33,8 @@
       ansible.builtin.include_role:
         name: dryvist.homelab.openbao_secrets
       vars:
+        # The hvac library is in Ansible's own Python, not in the system one.
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
         openbao_secrets_domains:
           - name: observability
             paths: [platform/splunk/main]
