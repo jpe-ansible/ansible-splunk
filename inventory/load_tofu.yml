@@ -38,6 +38,13 @@
         openbao_secrets_domains:
           - name: observability
             paths: [platform/splunk/main]
+          # sync-splunkbase.yml writes the add-on bucket with this key.
+          - name: splunk_addons_s3
+            credential_domain: semaphore
+            paths:
+              - service: rustfs
+                instance: splunk-addons
+                access: rw
 
     # Static fallback (hosts.yml splunk-01) needs SPLUNK_VM_HOST, named
     # explicitly. The hostname is not defaulted anywhere outside deployment.json

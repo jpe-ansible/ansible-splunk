@@ -4,11 +4,10 @@
     that:
       - lookup('env', 'SPLUNKBASE_USERNAME') | length > 0
       - lookup('env', 'SPLUNKBASE_PASSWORD') | length > 0
-      - lookup('env', 'OBJECT_STORAGE_ROOT_USER') | length > 0
-      - lookup('env', 'OBJECT_STORAGE_ROOT_PASSWORD') | length > 0
+      - ((openbao_secrets_by_domain | default({})).splunk_addons_s3 | default({})).AWS_SECRET_ACCESS_KEY | default('') | length > 0
     fail_msg: >-
-      Missing one of SPLUNKBASE_USERNAME, SPLUNKBASE_PASSWORD,
-      OBJECT_STORAGE_ROOT_USER, OBJECT_STORAGE_ROOT_PASSWORD.
+      Missing SPLUNKBASE_USERNAME or SPLUNKBASE_PASSWORD in the environment, or
+      the key of the add-on bucket in OpenBao.
 
 # Without this, an absent `aws` surfaces as rc=2 from every object-storage
 # command, which the tag-query validation below reports as an object-storage
