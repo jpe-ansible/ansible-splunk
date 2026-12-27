@@ -119,6 +119,19 @@ else:
         else:
             print("PASS: legacy stanza rendered with 'main' and all index names in indexes line")
 
+# Test 5b: a second shared token gets its own stanza beside the first
+result_two = template.render(
+    splunk_docker_indexes=INDEXES,
+    splunk_docker_hec_token_values={**tokens_with_legacy, "legacy_second": "second-token"},
+)
+first, _, second = result_two.partition("[http://legacy_second]")
+if f"token = {legacy_token}" not in first or "token = second-token" not in second:
+    errors.append("FAIL: both shared tokens must be rendered, each in its own stanza")
+elif "[http://legacy_second]" in result_legacy:
+    errors.append("FAIL: second shared stanza rendered without a second token")
+else:
+    print("PASS: a second shared token is accepted beside the first")
+
 # Test 6: No token values at all → no per-index stanzas, global [http] still present
 result_empty = template.render(
     splunk_docker_indexes=INDEXES, splunk_docker_hec_token_values={}
