@@ -10,7 +10,7 @@ so it also emits nothing. (An UNGROUPED `stats` aggregate like `stats count`
 is exempt -- it always emits exactly one row, even over zero input rows.)
 Verified live: index=llm from the router hosts and llm_pipeline emitters was
 fully empty for 18 days, and both llm_router_silence_detector (which already
-had coalesce(last_seen, 0)) and llm_pipeline_silence_detector never fired.
+had coalesce(last_seen, 0)) and a grouped detector never fired.
 coalesce() cannot help because there is no row for eval to run it on -- the
 downstream `eval minutes_silent = ... | where minutes_silent > N` guard
 simply never executes.
@@ -74,7 +74,7 @@ SEARCH_RE = re.compile(r"^search = (.*)$", re.M)
 # instead of passing vacuously with zero detectors checked.
 EXPECTED_INCLUDED = {
     "os_silence_detector",
-    "llm_pipeline_silence_detector",
+    "hardware_silence_detector",
     "llm_router_silence_detector",
     "index_gap_detector",
 }
@@ -100,7 +100,6 @@ def silence_stanzas(rendered):
 
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 rendered = env.get_template("savedsearches.conf.j2").render(
-    splunk_docker_ansible_converge_host_count=DEFAULTS["splunk_docker_ansible_converge_host_count"],
     splunk_docker_silence_detectors=DEFAULTS["splunk_docker_silence_detectors"],
     splunk_docker_silence_exemptions=DEFAULTS["splunk_docker_silence_exemptions"],
     splunk_docker_silence_lookback_multiplier=DEFAULTS["splunk_docker_silence_lookback_multiplier"],
@@ -177,8 +176,7 @@ elif not simulate(FIXED):
 # (`stats ... BY host` and `stats ... by host` are identical to Splunk's
 # parser), so a case-sensitive GROUPED_AGG_RE silently missed every grouped
 # search written in the `BY`-uppercase style -- this caught two real
-# detectors (ansible_stale_converge, ansible_orphan_host) before it was
-# fixed.
+# grouped searches before it was fixed.
 UPPERCASE_BY = (
     "index=fixture | stats latest(_time) as last_seen BY host "
     "| appendpipe [ stats count as _rows | where _rows == 0 | eval last_seen = 0 | fields - _rows ] "

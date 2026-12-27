@@ -11,10 +11,8 @@ TEMPLATES = ROOT / "roles/splunk_docker/templates"
 DEFAULTS = load_defaults(ROOT)
 
 render_values = {
-    "splunk_docker_ansible_converge_host_count": DEFAULTS["splunk_docker_ansible_converge_host_count"],
     "splunk_docker_silence_detectors": DEFAULTS["splunk_docker_silence_detectors"],
     "splunk_docker_silence_lookback_multiplier": DEFAULTS["splunk_docker_silence_lookback_multiplier"],
-    "splunk_docker_llm_freshness_indexes": DEFAULTS["splunk_docker_llm_freshness_indexes"],
     "splunk_docker_indexes_core": DEFAULTS["splunk_docker_indexes_core"],
     "splunk_docker_indexes_extra": DEFAULTS["splunk_docker_indexes_extra"],
     "splunk_docker_openbao_raft_expected_voters": DEFAULTS["splunk_docker_openbao_raft_expected_voters"],

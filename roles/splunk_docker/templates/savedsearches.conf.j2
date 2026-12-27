@@ -80,21 +80,11 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/
 {% endif %}
 {% endset %}
 
-{% include 'savedsearches/02-llm-pipeline.j2' %}
-
 {% include 'savedsearches/04-litellm-router.j2' %}
 
 {% include 'savedsearches/23-litellm-request-volume.j2' %}
 
-{% include 'savedsearches/05-hermes-delivery-slo.j2' %}
-
 {% include 'savedsearches/07-generic-silence-detectors.j2' %}
-
-{% include 'savedsearches/08-llm-surface-freshness.j2' %}
-
-{% include 'savedsearches/12-ansible-pipeline-staleness.j2' %}
-
-{% include 'savedsearches/13-mac-health.j2' %}
 
 {% include 'savedsearches/14-openbao.j2' %}
 
@@ -106,21 +96,7 @@ action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/
 
 {% include 'savedsearches/20-pve-ha-alerts.j2' %}
 
-{% include 'savedsearches/16-terrakube-job-alerts.j2' %}
-
-{% include 'savedsearches/22-terrakube-state-reads.j2' %}
-
-{% include 'savedsearches/18-llm-queue-metrics.j2' %}
-
-{% include 'savedsearches/18-hindsight-bank-dr.j2' %}
-
-{% include 'savedsearches/24-hindsight-retain.j2' %}
-
-{% include 'savedsearches/25-langfuse-ingest.j2' %}
-
 {% include 'savedsearches/26-guest-backup-freshness.j2' %}
-
-{% include 'savedsearches/27-frozen-failure.j2' %}
 
 {% if splunk_docker_alert_two_tiers_enabled | default(true) %}
 

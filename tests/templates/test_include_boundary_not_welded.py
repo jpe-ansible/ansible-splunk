@@ -10,7 +10,7 @@ matching Jinja's own default -- see _render_env.py's docstring), each
 included sub-template loses its own trailing newline, so the last line of one
 include welds onto the first line of the next:
 
-    quantity = 0[llm_surface_freshness]
+    quantity = 0[next_stanza]
 
 Splunk's .conf parser does not recognize a `[stanza]` header that is not at
 the start of a line, so the whole second stanza -- including EVERY key it
@@ -87,12 +87,10 @@ assert expected, (
 # --- actual: full render, same settings Ansible uses -----------------------
 
 rendered = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(
-    splunk_docker_ansible_converge_host_count=DEFAULTS["splunk_docker_ansible_converge_host_count"],
     splunk_docker_silence_detectors=DEFAULTS["splunk_docker_silence_detectors"],
     splunk_docker_silence_exemptions=DEFAULTS["splunk_docker_silence_exemptions"],
     splunk_docker_silence_lookback_multiplier=DEFAULTS["splunk_docker_silence_lookback_multiplier"],
     splunk_docker_os_emitter_roster=DEFAULTS["splunk_docker_os_emitter_roster"],
-    splunk_docker_llm_freshness_indexes=DEFAULTS["splunk_docker_llm_freshness_indexes"],
     splunk_docker_indexes_core=DEFAULTS["splunk_docker_indexes_core"],
     splunk_docker_indexes_extra=DEFAULTS["splunk_docker_indexes_extra"],
     splunk_docker_openbao_raft_expected_voters=DEFAULTS["splunk_docker_openbao_raft_expected_voters"],

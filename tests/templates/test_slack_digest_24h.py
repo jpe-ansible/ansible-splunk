@@ -31,9 +31,7 @@ TEMPLATE = ansible_env(ROOT / "roles/splunk_docker/templates").get_template("sav
 
 DIGESTED = (
     "openbao_window_privileged_use_digest",
-    "llm_pipeline_silence_detector",
     "llm_router_silence_detector",
-    "mac_windowserver_synchronize_timeout",
     "pve_swap_active",
 )
 
@@ -43,8 +41,6 @@ DIGESTED = (
 # as <list field> and an mvjoin of that list.
 AGGREGATES = {
     "openbao_window_privileged_use_digest": (("caller", "callers"), ("'request.path'", "paths")),
-    "llm_pipeline_silence_detector": (("host", "hosts"),),
-    "mac_windowserver_synchronize_timeout": (("host", "hosts"),),
     "pve_swap_active": (("host", "hosts"),),
     "llm_router_silence_detector": (("host", "silent_hosts"),),
 }

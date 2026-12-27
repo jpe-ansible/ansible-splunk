@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard the rendered pool, swap and ClickHouse capacity alert contracts."""
+"""Guard the rendered pool and swap capacity alert contracts."""
 
 import re
 import sys
@@ -14,11 +14,9 @@ TEMPLATES = ROOT / "roles/splunk_docker/templates"
 NTFY = "https://ntfy.example.test/keystone"
 
 rendered = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(
-    splunk_docker_ansible_converge_host_count=DEFAULTS["splunk_docker_ansible_converge_host_count"],
     splunk_docker_silence_detectors=DEFAULTS["splunk_docker_silence_detectors"],
     splunk_docker_silence_exemptions=DEFAULTS["splunk_docker_silence_exemptions"],
     splunk_docker_silence_lookback_multiplier=DEFAULTS["splunk_docker_silence_lookback_multiplier"],
-    splunk_docker_llm_freshness_indexes=DEFAULTS["splunk_docker_llm_freshness_indexes"],
     splunk_docker_indexes_core=DEFAULTS["splunk_docker_indexes_core"],
     splunk_docker_indexes_extra=DEFAULTS["splunk_docker_indexes_extra"],
     splunk_docker_openbao_raft_expected_voters=DEFAULTS["splunk_docker_openbao_raft_expected_voters"],
@@ -69,30 +67,6 @@ contracts = {
             "| stats latest(t) as t latest(f) as f by host",
             "| eval used=t-f",
             "| where used > 2147483648",
-        ),
-    },
-    "clickhouse_disk_fill": {
-        "severity": "5",
-        "fields": "host,mountpoint",
-        "search": (
-            "latest(node_filesystem_avail_bytes) as a",
-            "latest(node_filesystem_size_bytes) as s",
-            "WHERE index=host_metrics host=clickhouse fstype!=tmpfs span=5m BY host mountpoint",
-            "| eval pct_used=round((1-a/s)*100,1)",
-            "| where pct_used >= 85",
-        ),
-    },
-    "splunk_licence_daily_pace": {
-        "severity": "5",
-        "fields": "licence_day,stage",
-        "search": (
-            "| rest splunk_server=local /services/licenser/pools",
-            "| stats sum(used_bytes) as used_bytes",
-            "earliest=-60m | stats sum(b) as last_hour_bytes]",
-            'remaining=86400-(now()-relative_time(now(), "@d"))',
-            "projected_gb=round((used_bytes+coalesce(last_hour_bytes,0)*remaining/3600)/1073741824,2)",
-            'stage=if(used_gb >= 8, "reached", "projected")',
-            "| where used_gb >= 8 OR projected_gb >= 8",
         ),
     },
 }
@@ -151,6 +125,6 @@ if errors:
     sys.exit(1)
 
 print(
-    "PASS: all four rendered capacity alerts have the requested search, time window, "
+    "PASS: both rendered capacity alerts have the requested search, time window, "
     "severity, suppression, count rule and delivery"
 )

@@ -133,8 +133,8 @@ for name in sorted(paged_off - critical):
     if stripped != log_event.sub("", body).strip("\n"):
         errors.append(f"FAIL: [{name}] changed beyond its delivery action")
 named = {name for name, body in on_stanzas.items() if value(body, "action.logevent") == "1"}
-if not {"index_gap_detector", "mac_wired_ratio_warn"} <= named:
-    errors.append(f"FAIL: the digest cannot name the index or the Mac, only {sorted(named)} log their finding")
+if not {"index_gap_detector", "os_silence_detector"} <= named:
+    errors.append(f"FAIL: the digest cannot name the index or a host, only {sorted(named)} log their finding")
 if not non_paging:
     errors.append(f"FAIL: no non-critical stanza was demoted; expected the severity < {PAGE_MIN} pagers")
 if len(critical) != len(paged_off) - len(non_paging):

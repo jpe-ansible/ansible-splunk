@@ -88,10 +88,6 @@
 splunk_docker_silence_lookback_multiplier: 2
 splunk_docker_silence_cadence_multiplier: 3
 
-# Minimum silence before the per-host LLM detector fires; sparse hosts use
-# their own p95 gap between active 10-minute bins when that is longer.
-splunk_docker_llm_pipeline_silence_threshold_minutes: 30
-
 # OS emitters have two sources: PVE assets in the published inventory and
 # non-PVE hosts discovered from recent OS log metadata. The scheduled refresh
 # expires metadata-only hosts after five days; inventory-backed guests remain
@@ -102,28 +98,6 @@ splunk_docker_os_emitter_roster:
   indexes_macro: homelab_os_log_indexes
   observed_expiry_days: 5
   refresh_cron: "*/15 * * * *"
-
-# Surfaces shown by the [llm_surface_freshness] report (savedsearches.conf.j2).
-# Single definition: the template joins this list into both the roster and the
-# tstats WHERE clause, so the two can never drift apart.
-#
-# This is deliberately NOT derived from splunk_docker_silence_detectors — the
-# two lists answer different questions and only partly overlap. Some surfaces
-# here have no detector of their own (llm is covered by the bespoke per-host
-# llm_pipeline detector, not a generated one), and most detectors above watch
-# infrastructure indexes that are not LLM surfaces at all.
-splunk_docker_llm_freshness_indexes:
-  - otel_traces
-  - ai_usage
-  - llm_pricefeed
-  - claude
-  - codex
-  - gemini
-  - openai
-  - vscode
-  - hermes
-  - llm
-  - openbao_audit
 
 splunk_docker_silence_detectors:
   - name: unifi

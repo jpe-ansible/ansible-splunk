@@ -57,7 +57,6 @@ SUMMARY_RE = re.compile(r"^search = .*\|\s*(?:stats|tstats|mstats|table|rest|inp
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 template = env.get_template("savedsearches.conf.j2")
 rendered = template.render(
-    splunk_docker_ansible_converge_host_count=DEFAULTS["splunk_docker_ansible_converge_host_count"],
     splunk_docker_silence_detectors=DEFAULTS["splunk_docker_silence_detectors"],
     splunk_docker_silence_exemptions=DEFAULTS["splunk_docker_silence_exemptions"],
     splunk_docker_silence_lookback_multiplier=DEFAULTS["splunk_docker_silence_lookback_multiplier"],
@@ -95,7 +94,6 @@ for name, body in ((m.group(1), m.group(2)) for m in STANZA_RE.finditer(rendered
 #    threshold must still carry the page.
 PAGE_MIN_SEVERITY = DEFAULTS.get("splunk_docker_alert_page_min_severity", 5)
 delivered = template.render(
-    splunk_docker_ansible_converge_host_count=DEFAULTS["splunk_docker_ansible_converge_host_count"],
     splunk_docker_silence_detectors=DEFAULTS["splunk_docker_silence_detectors"],
     splunk_docker_silence_exemptions=DEFAULTS["splunk_docker_silence_exemptions"],
     splunk_docker_silence_lookback_multiplier=DEFAULTS["splunk_docker_silence_lookback_multiplier"],

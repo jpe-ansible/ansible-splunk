@@ -33,7 +33,7 @@ not under pytest, so this is a plain sibling module rather than a conftest.
 `TemplateOverrides` sets it to Jinja's own default instead of overriding it.
 An included template therefore loses its own trailing newline, so two
 `{% include %}` lines on adjacent lines (no blank line between) weld onto
-one -- `quantity = 0[llm_surface_freshness]` -- and the second one's
+one -- `quantity = 0[next_stanza]` -- and the second one's
 `[stanza]` header is no longer a stanza header for Splunk's conf parser.
 The outermost template keeps its last newline: ansible-core adds back the
 trailing newlines its source ends with.
