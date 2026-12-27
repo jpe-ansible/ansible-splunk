@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.151.5](https://github.com/jpe-ansible/ansible-splunk/compare/v0.151.4...v0.151.5) (2026-12-27)
+
+
+### Bug Fixes
+
+* **splunk_docker:** delete the passwd copy after the accounts are back ([#1161](https://github.com/jpe-ansible/ansible-splunk/issues/1161)) ([8ac3602](https://github.com/jpe-ansible/ansible-splunk/commit/8ac3602506921e7a3de9e8f8f94e03239d5be25d))
+
 ## [0.151.4](https://github.com/jpe-ansible/ansible-splunk/compare/v0.151.3...v0.151.4) (2026-12-27)
 
 
