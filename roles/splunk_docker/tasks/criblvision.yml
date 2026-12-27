@@ -1,0 +1,40 @@
+---
+# Point the CriblVision app at this deployment's Cribl logs and mark its setup
+# page as complete. Cribl's logs arrive over HEC with source=cribl.
+- name: Check for the CriblVision app
+  ansible.builtin.stat:
+    path: "{{ splunk_docker_etc_dir }}/apps/criblvision/default/app.conf"
+  register: splunk_docker_criblvision_app
+
+- name: Ensure the CriblVision app-local directory exists
+  ansible.builtin.file:
+    path: "{{ splunk_docker_etc_dir }}/apps/criblvision/local"
+    state: directory
+    owner: "{{ splunk_docker_user }}"
+    group: "{{ splunk_docker_group }}"
+    mode: '0755'
+  when: splunk_docker_criblvision_app.stat.exists
+
+- name: Write the CriblVision app settings
+  ansible.builtin.copy:
+    content: "{{ item.content }}"
+    dest: "{{ splunk_docker_etc_dir }}/apps/criblvision/local/{{ item.file }}"
+    owner: "{{ splunk_docker_user }}"
+    group: "{{ splunk_docker_group }}"
+    mode: '0644'
+  loop:
+    - file: app.conf
+      content: |
+        [install]
+        is_configured = true
+    - file: macros.conf
+      content: |
+        [set_cribl_internal_log_index]
+        definition = index=cribl_internal
+
+        [set_cribl_log_sourcetype]
+        definition = source=cribl
+  loop_control:
+    label: "{{ item.file }}"
+  when: splunk_docker_criblvision_app.stat.exists
+  notify: Restart Splunk container
