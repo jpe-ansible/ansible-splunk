@@ -1,83 +1,42 @@
-{# Delivery overlay for the packaged splunk-homelab-alerts app.
-
-   The app ships its own default/savedsearches.conf whose [default] stanza
-   turns action.zammad on for every detector, but no Zammad alert action is
-   configured on this instance -- Zammad and Slack are reached only through
-   the ntfy hub webhook (see the header of savedsearches.conf.j2 and
-   assert_alerting_gates.yml), so as shipped those detectors deliver
-   nowhere. A same-app local/ file layers above the packaged default and
-   item-merges with it: the dead Zammad action goes off, the hub webhook
-   goes on, and every other packaged default (scheduling, tracking,
-   severities) is left untouched.
-
-   A stanza whose own body sets action.zammad = 0 is one of the app's
-   scheduled reports, not a detector, and would inherit action.webhook = 1
-   from the [default] above -- posting to the hub on every scheduled run.
-   Each one is therefore re-disabled per stanza, derived from the INSTALLED
-   file at converge time: a hand-maintained copy here would drift from the
-   packaged app on its next release.
-
-   A detector whose severity reaches splunk_docker_alert_page_min_severity
-   goes to the critical topic of the hub, the same rule as the alert_delivery
-   macro in savedsearches.conf.j2.
-
-   The homelab_alert_recovered reports post one row per recovered alert and
-   deliver to the hub -- the _critical one to the critical topic -- with the
-   recovered query, whose white_check_mark tag closes the matching entry.
-
-   Rendered AFTER tasks/apps.yml: that task deletes the whole app directory
-   on every version upgrade, so an overlay written earlier is wiped in the
-   same run.
-#}
-{% set report_stanzas = [] %}
-{% set critical_stanzas = [] %}
-{% set recovered_stanzas = [] %}
-{% for stanza_name, stanza_body in splunk_docker_homelab_alerts_app_conf | regex_findall('(?ms)^\\[([^\\]\\n]+)\\][ \\t]*$(.*?)(?=^\\[|\\Z)') %}
-{% if stanza_name.startswith('homelab_alert_recovered') %}
-{% set _ = recovered_stanzas.append(stanza_name) %}
-{% elif stanza_name != 'agent_evals_daily_report' and stanza_body | regex_search('(?m)^[ \\t]*action\\.zammad[ \\t]*=[ \\t]*0[ \\t]*$') %}
-{% set _ = report_stanzas.append(stanza_name) %}
-{% elif (stanza_body | regex_findall('(?m)^[ \\t]*alert\\.severity[ \\t]*=[ \\t]*(\\d+)') + ['0']) | first | int >= splunk_docker_alert_page_min_severity | int %}
-{% set _ = critical_stanzas.append(stanza_name) %}
-{% endif %}
-{% endfor %}
+{# The installer replaces the app directory. Layer delivery over the installed
+   stanzas without changing the packaged schedules or disabled flags. #}
+{% from 'savedsearches/00-alert-macros.j2' import alert_page_suppress_period %}
 [default]
 action.zammad = 0
-{% if splunk_docker_alert_ntfy_url %}
-action.webhook = 1
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_alert_ntfy_query }}
-{% endif %}
-{% if splunk_docker_alert_ntfy_url %}
-{% set report_query = (splunk_docker_alert_ntfy_query | replace('priority=high', 'priority=default')).rsplit('&m=', 1)[0] ~ '&m=%7B%7B.result.message%7D%7D' %}
-
-[agent_evals_daily_report]
-action.webhook = 1
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/status{{ report_query }}
-{% endif %}
-{% if splunk_docker_alert_ntfy_url %}
-{% for stanza_name in recovered_stanzas %}
-{% set recovered_url = splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] ~ '/' ~ splunk_docker_alert_ntfy_page_topic if stanza_name.endswith('_critical') else splunk_docker_alert_ntfy_url %}
+{% set stanzas = dict(splunk_docker_homelab_alerts_app_conf | regex_findall('(?ms)^\\[([^\\]\\n]+)\\][ \\t]*$(.*?)(?=^\\[|\\Z)')) %}
+{% set period_pattern = '(?m)^alert\\.suppress\\.period\\s*=\\s*(\\S+)' %}
+{% set default_period = stanzas.get('default', '') | regex_findall(period_pattern) | first | default('24h') %}
+{% for stanza_name, stanza_body in stanzas.items() %}
+{% if stanza_name != 'default' %}
+{% set recovered = stanza_name.startswith('homelab_alert_recovered') %}
+{% set report = stanza_body | regex_search('(?m)^action\\.zammad\\s*=\\s*0\\s*$') %}
+{% set daily = stanza_name == 'agent_evals_daily_report' %}
 
 [{{ stanza_name }}]
-action.webhook = 1
-action.webhook.param.url = {{ recovered_url }}{{ splunk_docker_alert_ntfy_recovered_query }}
-{% endfor %}
+{% if splunk_docker_alert_ntfy_url and (not report or daily or recovered) %}
+{# A digest sends only its first row. Only per-result actions can use a row's promoted severity. #}
+{% set per_result = stanza_body | regex_search('(?m)^alert\\.digest_mode\\s*=\\s*0\\s*$') %}
+{% if recovered %}
+alert.severity = 1
+{% set topic = splunk_docker_alert_topics[1] %}
+{% set area = 'automation' if stanza_name.endswith('_jobs') else '$result.area$' %}
 {% else %}
-{% for stanza_name in recovered_stanzas %}
-
-[{{ stanza_name }}]
-action.webhook = 0
-{% endfor %}
+{% set severity = stanza_body | regex_findall('(?m)^alert\\.severity\\s*=\\s*(\\d+)') | first | int %}
+{% if severity in (3, 5) %}
+{% set period = stanza_body | regex_findall(period_pattern) | first | default(default_period) %}
+alert.suppress = 1
+alert.suppress.period = {{ alert_page_suppress_period(severity, period) }}
+{% if per_result and 'alert.suppress.fields' not in stanza_body %}
+alert.suppress.fields = check
 {% endif %}
-{% if splunk_docker_alert_ntfy_url and splunk_docker_alert_two_tiers_enabled %}
-{% for stanza_name in critical_stanzas %}
-
-[{{ stanza_name }}]
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] ~ '/' ~ splunk_docker_alert_ntfy_page_topic }}{{ splunk_docker_alert_ntfy_query }}
-{% endfor %}
 {% endif %}
-{% for stanza_name in report_stanzas %}
-
-[{{ stanza_name }}]
+{% set topic = '$result.severity$' if per_result else splunk_docker_alert_topics[severity] %}
+{% set area = 'ai' if daily else stanza_body | regex_findall('homelab_s2\\("[^"]+",\\s*"[^"]+",\\s*"([^"]+)"') | first %}
+{% endif %}
+action.webhook = 1
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/{{ topic }}{{ splunk_docker_alert_ntfy_template }}{{ area }},{{ 'resolved' if recovered else 'firing' }}
+{% else %}
 action.webhook = 0
+{% endif %}
+{% endif %}
 {% endfor %}

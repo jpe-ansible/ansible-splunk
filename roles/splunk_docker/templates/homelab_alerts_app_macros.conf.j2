@@ -1,2 +1,12 @@
 [agent_evals_web_base]
 definition = "{{ splunk_docker_web_base_url }}"
+
+{# Keep the packaged proof and exclusions. REST exposes the configured path,
+   including the literal result token. Read the original area from its tags. #}
+{% set recovery = splunk_docker_homelab_alerts_macro_conf | regex_findall('(?m)^\\[homelab_recovered_alerts\\(1\\)\\]\\nargs = topic\\n(definition = .*)$') | first %}
+[homelab_recovered_alerts(1)]
+{{ recovery
+   | replace('(?<topic>[^?]+)', '(?<topic>[^?]+)[?].*&tags=(?<area>[^,]+)')
+   | replace('savedsearch_name, topic]', 'savedsearch_name, topic, area]')
+   | replace('where topic="$topic$"', 'where topic="$topic$" OR ("$topic$"="keystone" AND (topic="alert" OR like(topic,"%result.severity%")))')
+   | replace('table savedsearch_name, last_fired', 'table savedsearch_name, area, last_fired') }}

@@ -53,7 +53,7 @@ rendered = env.get_template("savedsearches.conf.j2").render(
 actions = env.get_template("alert_actions.conf.j2").render(
     ansible_managed="test",
     splunk_docker_alert_ntfy_url=NTFY,
-    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
+    splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
     splunk_docker_alert_slack_webhook=None,
 )
 stanzas = {
