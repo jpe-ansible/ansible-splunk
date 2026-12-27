@@ -11,6 +11,14 @@
       ],
       "semanticCommitType": "fix",
       "semanticCommitScope": "deps"
+    },
+    {
+      "description": "The checksums of these downloads stand beside their versions and are updated by hand in the same pull request.",
+      "matchPackageNames": [
+        "com.microsoft.sqlserver:mssql-jdbc",
+        "rclone/rclone"
+      ],
+      "automerge": false
     }
   ]
 }
