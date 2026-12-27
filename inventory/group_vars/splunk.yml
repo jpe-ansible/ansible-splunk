@@ -74,7 +74,11 @@ splunk_docker_mssql_driver_enabled: true
 splunk_docker_saved_search_overrides:
   - app: splunk_monitoring_console
     name: DMC Alert - Expired and Soon To Expire Licenses
+    area: observability
     settings:
+      alert.severity: 3
+      alert.suppress: 1
+      alert.suppress.period: 24h
       disabled: 0
       alert.track: 1
 

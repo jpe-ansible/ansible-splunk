@@ -4,23 +4,6 @@
 # directory on every version upgrade, so an overlay rendered before it is
 # wiped in the same run.
 #
-# The app ships its own default/savedsearches.conf whose [default] stanza
-# turns action.zammad on for every detector, but no Zammad alert action is
-# configured on this instance -- Zammad and Slack are reached only through
-# the ntfy hub webhook (see the header of savedsearches.conf.j2 and
-# assert_alerting_gates.yml), so as shipped those detectors deliver
-# nowhere. A same-app local/ file layers above the packaged default and
-# item-merges with it: the dead Zammad action goes off, the hub webhook
-# goes on, and every other packaged default (scheduling, tracking,
-# severities) is left untouched.
-#
-# A stanza whose own body sets action.zammad = 0 is one of the app's
-# scheduled reports, not a detector, and would inherit action.webhook = 1
-# from the [default] above -- posting to the hub on every scheduled run.
-# Each one is therefore re-disabled per stanza, derived from the INSTALLED
-# file at converge time: a hand-maintained copy here would drift from the
-# packaged app on its next release.
-
 - name: Read the installed splunk-homelab-alerts savedsearches.conf
   ansible.builtin.slurp:
     src: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/default/savedsearches.conf"
@@ -52,6 +35,13 @@
   notify: Restart Splunk container
   tags: [alerting]
 
+- name: Read the installed recovery search
+  ansible.builtin.slurp:
+    src: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/default/macros.conf"
+  register: splunk_docker_homelab_alerts_app_macros
+  when: splunk_docker_homelab_alerts_app_savedsearches.content is defined
+  tags: [alerting]
+
 - name: Render the splunk-homelab-alerts agent-evals macro override
   ansible.builtin.template:
     src: homelab_alerts_app_macros.conf.j2
@@ -59,6 +49,9 @@
     owner: "{{ splunk_docker_user }}"
     group: "{{ splunk_docker_group }}"
     mode: '0644'
+  vars:
+    splunk_docker_homelab_alerts_macro_conf: >-
+      {{ splunk_docker_homelab_alerts_app_macros.content | b64decode }}
   when: splunk_docker_homelab_alerts_app_savedsearches.content is defined
   notify: Restart Splunk container
   tags: [alerting]

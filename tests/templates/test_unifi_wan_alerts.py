@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""
-Guard the gateway WAN alerts (savedsearches/19-unifi-wan.j2):
-
-1. unifi_wan_transition records one finding per result for the digest and has
-   no webhook, for the Down / Restored / failover CEF signatures.
-2. unifi_wan_down pages the critical topic and fires
-   only on a WAN whose latest Down/Restored event is Down.
-3. index_gap_exempt_report (informational daily report) has one webhook URL
-   on the status topic with the ntfy message template query.
-
-Run from repo root:
-  python3 tests/templates/test_unifi_wan_alerts.py
-"""
+"""Guard gateway transitions, sustained failures and the exemption report."""
 
 import re
 import sys
@@ -24,36 +12,18 @@ from _render_env import ansible_env
 ROOT = Path(__file__).parent.parent.parent
 DEFAULTS = load_defaults(ROOT)
 NTFY = "https://ntfy.example.test/keystone"
-PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
+ALERT = NTFY.rsplit("/", 1)[0] + "/alert"
 
 env = ansible_env(ROOT / "roles/splunk_docker/templates")
 env.filters["regex_escape"] = re.escape
 env.filters["comment"] = lambda text: f"# {text}"
 rendered = env.get_template("savedsearches.conf.j2").render(
-    splunk_docker_ansible_converge_host_count=DEFAULTS["splunk_docker_ansible_converge_host_count"],
-    splunk_docker_silence_detectors=DEFAULTS["splunk_docker_silence_detectors"],
-    splunk_docker_silence_exemptions=DEFAULTS["splunk_docker_silence_exemptions"],
-    splunk_docker_silence_lookback_multiplier=DEFAULTS["splunk_docker_silence_lookback_multiplier"],
-    splunk_docker_indexes_core=DEFAULTS["splunk_docker_indexes_core"],
-    splunk_docker_indexes_extra=DEFAULTS["splunk_docker_indexes_extra"],
-    splunk_docker_openbao_raft_expected_voters=DEFAULTS["splunk_docker_openbao_raft_expected_voters"],
-    splunk_docker_openbao_latency_tail_multiplier=DEFAULTS["splunk_docker_openbao_latency_tail_multiplier"],
-    splunk_docker_openbao_latency_tail_floor_ms=DEFAULTS["splunk_docker_openbao_latency_tail_floor_ms"],
-    splunk_docker_openbao_latency_tail_min_minutes=DEFAULTS["splunk_docker_openbao_latency_tail_min_minutes"],
-    splunk_docker_openbao_raft_commit_sustained_ms=DEFAULTS["splunk_docker_openbao_raft_commit_sustained_ms"],
-    splunk_docker_openbao_raft_commit_spike_ms=DEFAULTS["splunk_docker_openbao_raft_commit_spike_ms"],
-    splunk_docker_openbao_follower_heartbeat_ms=DEFAULTS["splunk_docker_openbao_follower_heartbeat_ms"],
-    splunk_docker_openbao_leader_io_wait_s=DEFAULTS["splunk_docker_openbao_leader_io_wait_s"],
-    splunk_docker_openbao_voter_io_wait_s=DEFAULTS["splunk_docker_openbao_voter_io_wait_s"],
-    splunk_docker_alert_ntfy_url=NTFY,
-    splunk_docker_alert_ntfy_query=DEFAULTS["splunk_docker_alert_ntfy_query"],
-    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
-    splunk_docker_alert_slack_webhook=None,
+    DEFAULTS, splunk_docker_alert_ntfy_url=NTFY,
 )
 actions = env.get_template("alert_actions.conf.j2").render(
     ansible_managed="test",
     splunk_docker_alert_ntfy_url=NTFY,
-    splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
+    splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
     splunk_docker_alert_slack_webhook=None,
 )
 stanzas = {
@@ -68,7 +38,7 @@ def value(body, key):
     return m.group(1) if m else None
 
 
-def test_index_gap_exempt_report_uses_status_delivery():
+def test_index_gap_exempt_report_uses_info_delivery():
     report = stanzas.get("index_gap_exempt_report")
     assert report is not None, "[index_gap_exempt_report] not rendered"
 
@@ -77,12 +47,12 @@ def test_index_gap_exempt_report_uses_status_delivery():
         f"exempt report has {len(urls)} webhook URL keys, expected exactly one"
     )
     url = urls[0]
-    status_topic = NTFY.rsplit("/", 1)[0] + "/status"
-    assert url.startswith(status_topic), f"exempt report is not on the status topic: {url[:80]}"
-    assert "/status" in url
+    info_topic = NTFY.rsplit("/", 1)[0] + "/info"
+    assert url.startswith(info_topic), f"exempt report is not on the info topic: {url[:80]}"
+    assert "/info" in url
     assert "tpl=yes" in url, "exempt report URL is missing the ntfy template query parameter tpl=yes"
     # Splunk drops a webhook to an unlisted URL without an error.
-    assert any(re.match(p, url) for p in allowlist), "the status topic URL is not admitted by the webhook allowlist"
+    assert any(re.match(p, url) for p in allowlist), "the info topic URL is not admitted by the webhook allowlist"
 
 
 errors = []
@@ -91,10 +61,8 @@ t = stanzas.get("unifi_wan_transition")
 if t is None:
     errors.append("FAIL: [unifi_wan_transition] not rendered")
 else:
-    if value(t, "action.webhook.param.url"):
-        errors.append("FAIL: a transition sends its own message; it belongs in the digest")
-    if value(t, "action.logevent.param.event") != "$result.detail$":
-        errors.append("FAIL: a transition does not record its text for the digest")
+    if "/info?" not in (value(t, "action.webhook.param.url") or ""):
+        errors.append("FAIL: transitions must use info")
     if value(t, "alert.digest_mode") != "0":
         errors.append("FAIL: transitions must be recorded per event (alert.digest_mode = 0)")
     search = value(t, "search") or ""
@@ -111,8 +79,8 @@ if d is None:
     errors.append("FAIL: [unifi_wan_down] not rendered")
 else:
     url = value(d, "action.webhook.param.url") or ""
-    if not url.startswith(PAGE + "?priority=high"):
-        errors.append(f"FAIL: WAN-down state does not page the critical topic: {url[:80]}")
+    if not url.startswith(ALERT + "?"):
+        errors.append(f"FAIL: WAN-down state does not use the alert topic: {url[:80]}")
     search = value(d, "search") or ""
     if 'latest(cef_id) as state_id' not in search or 'where state_id="100"' not in search:
         errors.append("FAIL: WAN-down state is not the latest Down/Restored event per WAN")
@@ -120,8 +88,8 @@ else:
 # The keystone URL itself must still be admitted, and nothing else.
 if not any(re.match(p, NTFY + "?priority=high") for p in allowlist):
     errors.append("FAIL: the keystone URL is no longer admitted by the allowlist")
-if not any(re.match(p, PAGE + "?priority=high") for p in allowlist):
-    errors.append("FAIL: the critical page URL is not admitted by the allowlist")
+if not any(re.match(p, ALERT + "?") for p in allowlist):
+    errors.append("FAIL: the alert URL is not admitted by the allowlist")
 if any(re.match(p, "https://ntfy.example.test/other?x=1") for p in allowlist):
     errors.append("FAIL: the allowlist admits an unrelated topic")
 
@@ -131,10 +99,6 @@ if errors:
     sys.exit(1)
 
 if __name__ == "__main__":
-    test_index_gap_exempt_report_uses_status_delivery()
+    test_index_gap_exempt_report_uses_info_delivery()
 
-print(
-    "PASS: unifi_wan_transition goes to the digest, the exemption "
-    "report uses status delivery, and unifi_wan_down pages the critical topic"
-)
-print("\nAll tests passed.")
+print("PASS: gateway transitions and exemptions use info, persistent outages use alert")

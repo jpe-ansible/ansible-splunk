@@ -1,0 +1,4 @@
+{% macro alert_page_suppress_period(severity, period) -%}
+{% set seconds = (period[:-1] | int) * {'s': 1, 'm': 60, 'h': 3600, 'd': 86400}[period[-1]] %}
+{{ '24h' if severity in (3, 5) and seconds < 86400 else period }}
+{%- endmacro %}

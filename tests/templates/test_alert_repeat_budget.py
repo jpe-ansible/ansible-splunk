@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard the 24-hour repeat budget for every paging saved-search alert."""
+"""Guard the 24-hour repeat budget for every alert or critical saved-search alert."""
 
 import re
 import sys
@@ -13,18 +13,14 @@ TEMPLATES = ROOT / "roles/splunk_docker/templates"
 DEFAULTS = load_defaults(ROOT)
 NTFY = "https://ntfy.example.test/keystone"
 
-# The two-tier change (splunk_docker_alert_two_tiers_enabled) floors every
-# paging stanza's suppress period at 24 hours -- including the three that
-# used to keep shorter documented repeats below (hardware_smart_failure,
-# openbao_raft_quorum, unifi_wan_down) -- so no repeat exceptions remain.
-REPEAT_EXCEPTIONS = {}
 # Raw-row results: per-result delivery is unverified for these, so they keep
 # their digest mode (see test_openbao_privileged_use.py).
 DIGEST_EXCEPTIONS = {"openbao_privileged_use"}
 
 render_values = dict(DEFAULTS)
 render_values["splunk_docker_alert_ntfy_url"] = NTFY
-rendered = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(**render_values)
+module = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").make_module(render_values)
+rendered = str(module)
 stanzas = {
     match.group(1): match.group(2)
     for match in re.finditer(r"^\[(\S+)\]$(.*?)(?=^\[|\Z)", rendered, re.M | re.S)
@@ -46,10 +42,19 @@ def seconds(period):
 
 
 errors = []
-high_priority_rules = set()
+for severity, period, expected in (
+    (5, "1h", "24h"), (3, "1h", "24h"), (5, "2d", "2d"), (3, "2d", "2d"), (1, "1h", "1h")
+):
+    actual = value(module.alert_delivery(severity, "storage", period=period), "alert.suppress.period")
+    if actual != expected:
+        errors.append(f"FAIL: severity {severity} with {period} rendered {actual!r}, expected {expected}")
+
+incident_rules = set()
 for name, body in stanzas.items():
     if value(body, "enableSched") == "1" and value(body, "disabled") == "0":
         suppress_fields = value(body, "alert.suppress.fields") or ""
+        if value(body, "alert.digest_mode") == "0" and not suppress_fields.strip():
+            errors.append(f"FAIL: [{name}] has no per-result suppression key")
         if (
             name not in DIGEST_EXCEPTIONS
             and suppress_fields.strip()
@@ -64,31 +69,27 @@ for name, body in stanzas.items():
         continue
     if value(body, "action.webhook") != "1":
         continue
-    url = value(body, "action.webhook.param.url") or ""
-    if "priority=high" not in url:
+    if value(body, "alert.severity") not in ("3", "5"):
         continue
 
-    high_priority_rules.add(name)
+    incident_rules.add(name)
     period = value(body, "alert.suppress.period")
     duration = seconds(period)
     if value(body, "alert.suppress") != "1":
         errors.append(f"FAIL: [{name}] has no enabled alert suppression")
     if duration is None:
         errors.append(f"FAIL: [{name}] has missing or invalid suppression period {period!r}")
-    elif duration < 86400 and name not in REPEAT_EXCEPTIONS:
+    elif duration < 86400:
         errors.append(f"FAIL: [{name}] suppression period is {period!r}, below 24 hours")
 
-if not high_priority_rules:
-    errors.append("FAIL: no enabled high-priority saved-search alerts were rendered")
-for name in REPEAT_EXCEPTIONS:
-    if name not in high_priority_rules:
-        errors.append(f"FAIL: allowlisted exception [{name}] is not an enabled high-priority alert")
+if not incident_rules:
+    errors.append("FAIL: no enabled alert or critical saved-search alerts were rendered")
 
 if errors:
     print("\n".join(errors))
     sys.exit(1)
 
 print(
-    f"PASS: all {len(high_priority_rules)} enabled paging alerts suppress repeats for 24 hours "
+    f"PASS: all {len(incident_rules)} enabled alert or critical alerts suppress repeats for 24 hours "
     f"with no exceptions"
 )

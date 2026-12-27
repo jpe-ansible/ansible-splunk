@@ -31,6 +31,7 @@ rendered = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(
     splunk_docker_openbao_leader_io_wait_s=DEFAULTS["splunk_docker_openbao_leader_io_wait_s"],
     splunk_docker_openbao_voter_io_wait_s=DEFAULTS["splunk_docker_openbao_voter_io_wait_s"],
     splunk_docker_alert_ntfy_url=NTFY,
+    splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
     splunk_docker_alert_ntfy_query=DEFAULTS["splunk_docker_alert_ntfy_query"],
 )
 
@@ -47,7 +48,7 @@ def value(body, key, default=None):
 
 contracts = {
     "pve_zpool_fill": {
-        "severity": "4",
+        "severity": "3",
         "fields": "host",
         "search": (
             "index=os_proxmox sourcetype=pve:health",
@@ -59,7 +60,7 @@ contracts = {
         ),
     },
     "pve_swap_active": {
-        "severity": "4",
+        "severity": "1",
         "period": "24h",
         "digest": True,
         "search": (
@@ -72,7 +73,7 @@ contracts = {
         ),
     },
     "clickhouse_disk_fill": {
-        "severity": "5",
+        "severity": "3",
         "fields": "host,mountpoint",
         "search": (
             "latest(node_filesystem_avail_bytes) as a",
@@ -83,7 +84,7 @@ contracts = {
         ),
     },
     "splunk_licence_daily_pace": {
-        "severity": "5",
+        "severity": "3",
         "fields": "licence_day,stage",
         "search": (
             "| rest splunk_server=local /services/licenser/pools",
@@ -132,19 +133,8 @@ for name, contract in contracts.items():
             errors.append(f"FAIL: [{name}] search is missing {fragment!r}")
     if value(body, "description") is None:
         errors.append(f"FAIL: [{name}] has no one-line description")
-    # Tier follows the stanza's own severity: threshold-and-above keeps the
-    # page; below it the webhook is gone and the digest reports it instead.
-    page_min = DEFAULTS["splunk_docker_alert_page_min_severity"]
-    if int(contract["severity"]) >= page_min:
-        if value(body, "action.webhook") != "1" or not value(
-            body, "action.webhook.param.url"
-        ):
-            errors.append(f"FAIL: [{name}] has no rendered alert delivery")
-    elif value(body, "action.webhook") is not None or value(body, "alert.track") != "1":
-        errors.append(
-            f"FAIL: [{name}] is below the page threshold: it must carry no webhook "
-            "action, stay tracked, and be reported by alert_digest_12h"
-        )
+    if value(body, "action.webhook") != "1" or value(body, "alert.track") != "1":
+        errors.append(f"FAIL: [{name}] must deliver and stay tracked")
 
 if errors:
     print("\n".join(errors))

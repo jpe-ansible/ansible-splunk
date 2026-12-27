@@ -37,36 +37,30 @@
 --------------------------------------------------------------------------- #}
 {% set hindsight_enabled = (tofu_data | default({})).get('constants', {}).get('service_state', {}).get('hindsight_enabled', true) %}
 [hindsight_bank_export_failed]
-{{ alert_delivery('hindsight_bank_export_failed', 4) -}}
 description = Alerts on any hindsight_bank_export result=fail event in index=hindsight (ansible-proxmox-ai roles/hindsight_bank_dr, hindsight-bank-export.service) -- an enumerated bank failed to export or upload, or fewer banks uploaded than were enumerated (see the script's own EXPORTED==BANK_TOTAL gate).
 search = index=hindsight sourcetype=hindsight:app _index_earliest=-15m _index_latest=now | rex field=_raw "(?<j>\{.*\})" | spath input=j | where event="hindsight_bank_export" AND result="fail" | table _time host result banks_total exported failed failed_banks duration_seconds bucket date
+{{- alert_delivery(3, 'storage', 'A memory backup failed.') -}}
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 4
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.track = 1
 counttype = number of events
 relation = greater than
 quantity = 0
 
 [hindsight_dr_drill_failed]
-{{ alert_delivery('hindsight_dr_drill_failed', 4) -}}
 description = Alerts on any hindsight_dr_drill result=fail event in index=hindsight (ansible-proxmox-ai roles/hindsight_bank_dr, hindsight-bank-dr-drill.service) -- the restore drill failed to download/import the latest export, the restored scratch bank held zero memory units, or the advisory recall check errored.
 search = index=hindsight sourcetype=hindsight:app _index_earliest=-15m _index_latest=now | rex field=_raw "(?<j>\{.*\})" | spath input=j | where event="hindsight_dr_drill" AND result="fail" | table _time host result bank scratch_bank import_seconds recall_seconds nodes_restored documents_restored error run_id
+{{- alert_delivery(3, 'storage', 'A recovery drill failed.') -}}
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 4
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.track = 1
 counttype = number of events
 relation = greater than
@@ -83,36 +77,30 @@ quantity = 0
    With no pass in the window the age is null and last_pass reads "none in
    the window", never an age measured from the epoch. #}
 [hindsight_bank_export_no_pass]
-{{ alert_delivery('hindsight_bank_export_no_pass', 4) -}}
 description = Alerts when no hindsight_bank_export result=pass event has landed in index=hindsight within the last 26 hours. The export unit is nightly; 26h covers one run's full schedule plus slack without paging on ordinary jitter. Also fires if the run failed (already paged by hindsight_bank_export_failed) or if the host/unit/log route is dark entirely.
 search = index=hindsight sourcetype=hindsight:app _index_earliest=-26h _index_latest=now | rex field=_raw "(?<j>\{.*\})" | spath input=j | where event="hindsight_bank_export" AND result="pass" | stats max(_time) as last_pass | appendpipe [ stats count as _rows | where _rows == 0 | eval last_pass = 0 | fields - _rows ] | eval last_pass = coalesce(last_pass, 0) | eval hours_since_pass = if(last_pass > 0, round((now() - last_pass) / 3600, 1), null()) | where isnull(hours_since_pass) OR hours_since_pass > 26 | eval last_pass = if(last_pass > 0, strftime(last_pass, "%F %T %Z"), "none in the 26h window")
+{{- alert_delivery(3, 'storage', 'No successful memory backup was reported in 26 hours.') -}}
 dispatch.earliest_time = -26h
 dispatch.latest_time = now
 cron_schedule = */30 * * * *
 enableSched = 1
 is_visible = 1
 disabled = {{ 1 if hindsight_enabled is sameas false else 0 }}
-alert.severity = 4
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.track = 1
 counttype = number of events
 relation = greater than
 quantity = 0
 
 [hindsight_dr_drill_no_pass]
-{{ alert_delivery('hindsight_dr_drill_no_pass', 4) -}}
 description = Alerts when no hindsight_dr_drill result=pass event has landed in index=hindsight within the last 8 days. The drill unit is weekly; 8 days covers one run's full schedule plus slack without paging on ordinary jitter. Also fires if the run failed (already paged by hindsight_dr_drill_failed) or if the host/unit/log route is dark entirely.
 search = index=hindsight sourcetype=hindsight:app _index_earliest=-8d _index_latest=now | rex field=_raw "(?<j>\{.*\})" | spath input=j | where event="hindsight_dr_drill" AND result="pass" | stats max(_time) as last_pass | appendpipe [ stats count as _rows | where _rows == 0 | eval last_pass = 0 | fields - _rows ] | eval last_pass = coalesce(last_pass, 0) | eval days_since_pass = if(last_pass > 0, round((now() - last_pass) / 86400, 1), null()) | where isnull(days_since_pass) OR days_since_pass > 8 | eval last_pass = if(last_pass > 0, strftime(last_pass, "%F %T %Z"), "none in the 8d window")
+{{- alert_delivery(3, 'storage', 'No successful recovery drill was reported in eight days.') -}}
 dispatch.earliest_time = -8d
 dispatch.latest_time = now
 cron_schedule = 0 */2 * * *
 enableSched = 1
 is_visible = 1
 disabled = {{ 1 if hindsight_enabled is sameas false else 0 }}
-alert.severity = 4
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.track = 1
 counttype = number of events
 relation = greater than

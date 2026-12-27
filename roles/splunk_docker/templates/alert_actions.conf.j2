@@ -3,12 +3,7 @@
    saved searches in savedsearches.conf.j2. #}
 {% if splunk_docker_alert_ntfy_url %}
 [webhook]
-# Splunk 9+ gates the webhook alert action behind an allowlist; without this
-# the ntfy action fails silently. Anchor the topic URL, allow the per-alert
-# ?title/&priority query suffix.
+# Admit the old destinations during cutover and the per-result token before expansion.
 enable_allowlist = true
-allowlist.ntfy = ^{{ splunk_docker_alert_ntfy_url | regex_escape }}(\?.*)?$
-allowlist.ntfy_page = ^{{ (splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] ~ '/' ~ splunk_docker_alert_ntfy_page_topic) | regex_escape }}(\?.*)?$
-# The status topic on the same hub (status_delivery in savedsearches.conf.j2).
-allowlist.ntfy_status = ^{{ (splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] ~ '/status') | regex_escape }}(\?.*)?$
+allowlist.ntfy = ^{{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] | regex_escape }}/({{ splunk_docker_alert_topics.values() | join('|') }}|keystone|status|\$result\.severity\$)(\?.*)?$
 {% endif %}

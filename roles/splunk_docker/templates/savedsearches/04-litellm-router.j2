@@ -19,7 +19,6 @@
    hostnames and survives sourcetype-stamping drift.
 --------------------------------------------------------------------------- #}
 [llm_router_silence_detector]
-{{ alert_delivery('llm_router_silence_detector', 4) -}}
 description = Alerts when the LiteLLM router hosts stop emitting into index=os_ai for more than 15 minutes. The router is the single endpoint every LLM consumer resolves, so its silence means the whole fabric is unreachable even if individual model servers are healthy. Scoped by host=llm-router-* (see comment above).
 # tstats returns ZERO rows (not a row with a null last_seen) when nothing in
 # the whole lookback window matches, so coalesce() alone never runs — there
@@ -33,15 +32,13 @@ description = Alerts when the LiteLLM router hosts stop emitting into index=os_a
 # list on every row, so the digest's first row names every silent host.
 # shortcut: hosts silent >7d drop out; upgrade to an inventory-fed roster if that matters
 search = | tstats latest(_time) as last_seen WHERE index=os_ai host=llm-router-* earliest=-7d by host | appendpipe [ stats count as _rows | where _rows == 0 | eval host = "(no router hosts reporting)", last_seen = 0 | fields - _rows ] | eval minutes_silent = (now() - coalesce(last_seen, 0)) / 60 | where minutes_silent > 15 | eventstats values(host) as silent_hosts | eval silent_hosts = mvjoin(mvsort(silent_hosts), ",")
+{{- alert_delivery(3, 'ai', 'Router events stopped arriving.') -}}
 dispatch.earliest_time = -7d
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 4
-alert.suppress = 1
-alert.suppress.period = 24h
 # One digest per day: a single notification lists every silent router host.
 alert.digest_mode = 1
 alert.track = 1
@@ -50,18 +47,15 @@ relation = greater than
 quantity = 0
 
 [llm_router_fallback_spike]
-{{ alert_delivery('llm_router_fallback_spike', 4) -}}
 description = Alerts when the LiteLLM router hosts log a spike of serving errors in index=os_ai over a 15-minute window — a healthy router serves almost entirely from its primary targets, so a burst of MidStreamFallbackError / finish_reason error / cooldown events means one or more backend model servers are failing or overloaded. The MidStreamFallbackError + "finish_reason error" pair is the 2026-07-16 brain-wedge signature: the MLX engine returns HTTP 200 with an in-stream error chunk, so no status-code search can see it. Scoped by host=llm-router-* (see comment above). Threshold is a count over the dispatch window; tune it to the fabric's request volume.
 search = index=os_ai host=llm-router-* ("MidStreamFallbackError" OR "finish_reason: error" OR "cooldown" OR "cooling down" OR "Fallback also failed") | stats count | where count > 20
+{{- alert_delivery(1, 'ai', 'More than 20 routing failures or fallbacks occurred.') -}}
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 4
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.track = 1
 counttype = number of events
 relation = greater than

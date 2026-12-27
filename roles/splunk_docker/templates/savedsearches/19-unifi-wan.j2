@@ -9,31 +9,22 @@
      101 Multiple Internet Disconnections
      105 Temporary Internet Failover    106 Temporary LTE Failover
 
-   unifi_wan_transition records every one of those for the twelve-hour
-   digest, one record per event (alert.digest_mode = 0), and sends no message
-   of its own. It reads a contiguous index-time slice per run (two minutes,
-   one minute behind now), so each event is counted exactly once.
-
-   unifi_wan_down is the state: a WAN whose latest Down/Restored event is
-   Down. It escalates to the keystone topic through alert_delivery and
-   repeats per WAN while the link stays down.
+   Transitions use a contiguous two-minute index-time slice. The latest
+   Down or Restored event determines whether a link is still down.
 --------------------------------------------------------------------------- #}
 {% set unifi_wan_base %}index=unifi sourcetype=ubiquiti:unifi "UNIFIcategory=Internet and WAN"{% endset %}
 {% set unifi_wan_fields %}rex "CEF:0\|Ubiquiti\|UniFi Network\|[^|]*\|(?<cef_id>\d+)\|(?<event>[^|]*)\|" | rex "UNIFIwanName=(?<wan>.+?) UNIFIwanId=(?<wan_id>\S+)" | rex " msg=(?<detail>.+)$"{% endset %}
 [unifi_wan_transition]
-{{ alert_delivery('unifi_wan_transition', 3, 'detail') -}}
-description = Records every gateway WAN transition (Internet Down, Internet Restored, Multiple Internet Disconnections, Temporary Internet/LTE Failover) from the UniFi controller's CEF events for the twelve-hour digest, one record per event.
+description = Reports gateway connection changes once per event.
 search = {{ unifi_wan_base }} _index_earliest=-3m@m _index_latest=-1m@m | {{ unifi_wan_fields }} | search cef_id IN (100, 101, 105, 106, 107) | table _time wan wan_id event detail
+{{- alert_delivery(1, 'network', 'The internet connection changed state.', period='5m') -}}
 dispatch.earliest_time = -60m
 dispatch.latest_time = now
 cron_schedule = */2 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 3
 alert.digest_mode = 0
-alert.suppress = 1
-alert.suppress.period = 5m
 alert.suppress.fields = detail
 alert.track = 1
 counttype = number of events
@@ -41,18 +32,15 @@ relation = greater than
 quantity = 0
 
 [unifi_wan_down]
-{{ alert_delivery('unifi_wan_down', 5) -}}
-description = Alerts while a gateway WAN link is down: its latest Internet Down / Internet Restored event in the last 7 days is Internet Down. One row per WAN, repeated every 4 hours until the link is restored.
+description = Alerts while a gateway WAN link is down: its latest Internet Down / Internet Restored event in the last 7 days is Internet Down. One row per WAN, repeated daily until the link is restored.
 search = {{ unifi_wan_base }} | {{ unifi_wan_fields }} | search cef_id IN (100, 107) | stats latest(cef_id) as state_id latest(_time) as since latest(detail) as detail by wan wan_id | where state_id="100" | eval since = strftime(since, "%F %T %Z") | table wan wan_id since detail
+{{- alert_delivery(3, 'network', 'An internet connection is down.', period='240m') -}}
 dispatch.earliest_time = -7d
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 5
-alert.suppress = 1
-alert.suppress.period = {{ alert_page_suppress_period(5, '240m') }}
 alert.digest_mode = 0
 alert.suppress.fields = wan_id
 alert.track = 1
@@ -67,19 +55,16 @@ quantity = 0
    24-hour suppression on that pair keeps a chatty repeat to one page.
 --------------------------------------------------------------------------- #}
 [unifi_ips_threat]
-{{ alert_delivery('unifi_ips_threat', 3) -}}
 description = Alerts when the gateway IPS blocks a threat. One row per source host and signature in the last 15 minutes, with hit count and distinct destinations; each pair pages at most once per 24 hours.
 search = index=unifi sourcetype=ubiquiti:unifi "Threat Detected and Blocked" | rex "(?:^|\s)src=(?<src>\S+)" | rex "(?:^|\s)dst=(?<dst>\S+)" | rex "UNIFIipsSignature=(?<signature>.+?)(?=\s\w+=|$)" | rex "UNIFIcategory=(?<category>.+?)(?=\s\w+=|$)" | stats count dc(dst) as destinations latest(category) as category by src signature
+{{- alert_delivery(3, 'network', 'Intrusion prevention detected a threat.') -}}
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = */15 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 3
 alert.digest_mode = 0
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.suppress.fields = src,signature
 alert.track = 1
 counttype = number of events

@@ -35,6 +35,7 @@ def render_savedsearches(alert_ntfy_url=None):
     values = dict(render_values)
     values["splunk_docker_alert_ntfy_url"] = alert_ntfy_url
     if alert_ntfy_url is not None:
+        values["splunk_docker_alert_topics"] = DEFAULTS["splunk_docker_alert_topics"]
         values["splunk_docker_alert_ntfy_query"] = DEFAULTS["splunk_docker_alert_ntfy_query"]
     return ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(**values)
 

@@ -31,7 +31,7 @@ Run from repo root:
 It also pins the [cold_to_frozen_failure] alert's contract: its failure
 patterns are rendered from splunk_docker_frozen_failure_patterns (the same
 list the converge-time splunkd.log scan greps for), over a 15-minute window
-on the 7-59/15 cron, triggering on any result, throttled, at severity 5.
+on the 7-59/15 cron, triggering on any result, throttled, at severity 3.
 """
 
 import re
@@ -195,9 +195,9 @@ else:
         )
     if keys.get("enableSched") != "1" or keys.get("alert.track") != "1" or keys.get("disabled") != "0":
         errors.append("FAIL: [cold_to_frozen_failure] is not scheduled, tracked, and enabled")
-    if keys.get("alert.severity") != "5":
+    if keys.get("alert.severity") != "3":
         errors.append(
-            f"FAIL: [cold_to_frozen_failure] severity is {keys.get('alert.severity')!r}, want 5"
+            f"FAIL: [cold_to_frozen_failure] severity is {keys.get('alert.severity')!r}, want 3"
         )
     if keys.get("alert.suppress") != "1" or not (keys.get("alert.suppress.period") or "").strip():
         errors.append("FAIL: [cold_to_frozen_failure] has no throttle (alert.suppress + period)")
@@ -245,5 +245,5 @@ if errors:
 print("PASS: every rendered stanza defines a non-empty `search`, no keys are welded "
       "together by whitespace-stripping comments, the freshness roster is non-empty, "
       "and [cold_to_frozen_failure] is built from splunk_docker_frozen_failure_patterns "
-      "with the 15-minute window, 7-59/15 cron, count>0 trigger, throttle, and severity 5")
+      "with the 15-minute window, 7-59/15 cron, count>0 trigger, throttle, and severity 3")
 print("\nAll tests passed.")

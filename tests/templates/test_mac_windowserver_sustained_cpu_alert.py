@@ -49,6 +49,7 @@ EXPECTED_SEARCH = (
     " | eval pcpu = tonumber(pcpu)"
     " | stats count AS appearances avg(pcpu) AS mean_cpu max(samples) AS samples BY host"
     " | where appearances >= 0.8 * samples AND mean_cpu >= 100"
+    ' | eval summary="WindowServer kept using high CPU."'
 )
 
 # Keys the stanza must carry verbatim, one per line.
@@ -57,7 +58,7 @@ REQUIRED_LINES = (
     "disabled = 0",
     "dispatch.earliest_time = -30m",
     "cron_schedule = */5 * * * *",
-    "alert.severity = 4",
+    "alert.severity = 1",
     "alert.suppress = 1",
     "alert.suppress.period = 24h",
     "alert.suppress.fields = host",
@@ -112,14 +113,11 @@ for neighbour in NEIGHBOURS:
     if render_stanza(neighbour) is None:
         errors.append(f"FAIL: [{neighbour}] no longer renders beside [{NAME}]")
 
-# 4. Delivery rides the shared macro: below the page threshold the stanza
-# carries no webhook of its own -- alert_digest_12h reports it -- but stays
-# tracked so its firings land in the audit index.
 hub_body = render_stanza(splunk_docker_alert_ntfy_url="https://ntfy.example.test/keystone") or ""
-if "action.webhook" in hub_body:
-    errors.append("FAIL: below the page threshold, the stanza still renders a webhook action")
+if "action.webhook = 1" not in hub_body:
+    errors.append("FAIL: missing webhook delivery")
 if "alert.track = 1" not in hub_body:
-    errors.append("FAIL: stanza is not tracked, so alert_digest_12h cannot count its firings")
+    errors.append("FAIL: stanza is not tracked")
 
 if errors:
     for err in errors:

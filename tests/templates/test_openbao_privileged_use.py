@@ -12,7 +12,7 @@ Privileged use inside the open admin window by the window's own identity
 keeps only privileged use under any other identity, throttled by caller and
 policies for 24h (one page per identity and policy set per day), and
 openbao_window_privileged_use_digest records the in-window events once a day
-on the status topic. The paging and digest stanzas render one shared selection
+on the alert topic. The paging and digest stanzas render one shared selection
 pipeline, so their coverage can neither overlap nor skip an event.
 
 Run from repo root:
@@ -219,9 +219,6 @@ if dm:
     if setting(digest_body, "alert.suppress.fields") is not None:
         errors.append("FAIL: digest sets alert.suppress.fields and splits the daily list")
 
-# The digest must not ride the paging delivery: render with a hub URL and
-# check the paging stanza keeps the alert topic while the digest lands on the
-# status topic.
 delivered = render_savedsearches(alert_ntfy_url="https://ntfy.example.test/keystone")
 delivered_stanzas = {
     name: body
@@ -232,19 +229,13 @@ delivered_stanzas = {
 }
 paging_url = setting(delivered_stanzas.get("openbao_privileged_use", ""), "action.webhook.param.url") or ""
 digest_url = setting(delivered_stanzas.get("openbao_window_privileged_use_digest", ""), "action.webhook.param.url") or ""
-if paging_url:
-    errors.append("FAIL: below the page threshold, the privileged-use alert still rides the alert topic")
+if "/alert?" not in paging_url or digest_url != paging_url:
+    errors.append("FAIL: privileged use and its window digest must both reach alert")
 if setting(delivered_stanzas.get("openbao_privileged_use", ""), "alert.track") != "1":
-    errors.append("FAIL: privileged-use alert lost tracking, so alert_digest_12h cannot count its firings")
-if "/status" not in digest_url or digest_url.startswith("https://ntfy.example.test/keystone"):
-    errors.append("FAIL: in-window digest rides the paging topic instead of the status topic")
+    errors.append("FAIL: privileged-use alert lost tracking")
 
 for err in errors:
     print(err)
 if errors:
     sys.exit(1)
-print(
-    "PASS: openbao_privileged_use pages only on out-of-window privileged use, "
-    "throttled 24h by caller and policies; the in-window case never reaches the "
-    "Slack action and lands once a day on the status digest"
-)
+print("PASS: privileged use and the daily window digest share the alert topic")

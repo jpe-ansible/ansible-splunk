@@ -41,7 +41,7 @@ else:
         "enableSched": "1",
         "is_visible": "1",
         "disabled": "0",
-        "alert.severity": "4",
+        "alert.severity": "3",
         "alert.suppress": "1",
         "alert.suppress.period": "24h",
         "alert.suppress.fields": "playbook",

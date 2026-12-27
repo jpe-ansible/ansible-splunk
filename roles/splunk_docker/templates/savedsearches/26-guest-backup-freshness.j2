@@ -19,19 +19,16 @@
 --------------------------------------------------------------------------- #}
 {% set exempt %}{% for name in splunk_docker_guest_backup_exempt_names %}"{{ name | replace('\\', '\\\\') | replace('"', '\\"') }}"{% if not loop.last %},{% endif %}{% endfor %}{% endset %}
 [guest_backup_missing]
-{{ alert_delivery('guest_backup_missing', 4) -}}
 description = At most one notification per 24 hours: one digest row listing every Proxmox guest (templates and the exempt names excluded) with no successful vzdump backup in the last {{ splunk_docker_guest_backup_max_age_hours }} hours, its summary stating the total count and naming up to 50 guests, and one sentinel notification per 24 hours while no guest is left to check (the PVE exporter reports none, or every reported guest is a template or exempt).
 search = | mstats latest(_value) as info WHERE index=netmon_metrics metric_name=pve_guest_info earliest=-2h by id name node template | where template="0" | rex field=id "^(?<type>lxc|qemu)/(?<vmid>\d+)$" | search NOT name IN ({{ exempt }}) | join type=left vmid [ search index=os_proxmox earliest=-{{ splunk_docker_guest_backup_max_age_hours }}h "Finished Backup of VM" | rex "Finished Backup of VM (?<vmid>\d+)" | stats max(_time) as last_backup by vmid ] | appendpipe [ stats count as _rows | where _rows == 0 | eval vmid="-", name="(no guests to check)", node="-" | fields - _rows ] | where isnull(last_backup) | eval condition=if(vmid="-", "no_guests_to_check", "guest_backup_missing") | eval guest=if(condition="no_guests_to_check", name, "vmid=" . vmid . " name=" . name) | stats count as guest_count values(guest) as guests by condition | eval shown=mvjoin(mvindex(mvsort(guests), 0, 49), ", ") | eval summary=if(condition="no_guests_to_check", "No guest left to check: the PVE exporter reports none, or every reported guest is a template or exempt", guest_count . " guest(s) without a successful backup in the window: " . shown . if(guest_count > 50, " (first 50 of " . guest_count . " shown)", "")) | table condition guest_count summary
+{{- alert_delivery(3, 'storage') -}}
 dispatch.earliest_time = -{{ splunk_docker_guest_backup_max_age_hours }}h
 dispatch.latest_time = now
 cron_schedule = 17 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 4
 alert.digest_mode = 1
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.track = 1
 counttype = number of events
 relation = greater than

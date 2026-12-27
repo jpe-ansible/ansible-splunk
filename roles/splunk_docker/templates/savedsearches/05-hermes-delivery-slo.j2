@@ -1,34 +1,28 @@
 [hermes_cron_ticker_silent]
-{{ alert_delivery('hermes_cron_ticker_silent', 5) -}}
 description = Alerts when the Hermes gateway's in-process cron ticker has logged nothing for 75 minutes. The gateway ticks every profile's jobs, and hourly jobs always run, so silence means the gateway is down or its ticker has stopped.
 search = index=hermes host=hermes-agent "cron.scheduler" | stats count AS scheduler_events | where scheduler_events = 0
+{{- alert_delivery(3, 'ai', 'The scheduler stopped reporting.') -}}
 dispatch.earliest_time = -75m
 dispatch.latest_time = now
 cron_schedule = */15 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 5
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.track = 1
 counttype = number of events
 relation = greater than
 quantity = 0
 
 [hermes_slack_delivery_route_missing]
-{{ alert_delivery('hermes_slack_delivery_route_missing', 4) -}}
 description = Alerts when a Hermes cron reports that the Slack delivery platform is not configured for its target.
 search = index=hermes "platform 'slack' not configured" | stats count AS failure_count by host source | where failure_count > 0 | table host source failure_count
+{{- alert_delivery(3, 'ai', 'Slack delivery has no configured route.') -}}
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 4
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.digest_mode = 0
 alert.suppress.fields = host,source
 alert.track = 1

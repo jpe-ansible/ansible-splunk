@@ -31,6 +31,7 @@ rendered = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(
     splunk_docker_openbao_leader_io_wait_s=DEFAULTS["splunk_docker_openbao_leader_io_wait_s"],
     splunk_docker_openbao_voter_io_wait_s=DEFAULTS["splunk_docker_openbao_voter_io_wait_s"],
     splunk_docker_alert_ntfy_url=NTFY,
+    splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
     splunk_docker_alert_ntfy_query=DEFAULTS["splunk_docker_alert_ntfy_query"],
 )
 
@@ -57,7 +58,7 @@ else:
         "enableSched": "1",
         "is_visible": "1",
         "disabled": "0",
-        "alert.severity": "4",
+        "alert.severity": "1",
         "alert.suppress": "1",
         "alert.suppress.period": "24h",
         "alert.suppress.fields": "host",
@@ -84,11 +85,8 @@ else:
             errors.append(f"FAIL: [pve_node_boot] search is missing {fragment!r}")
     if value(body, "description") is None:
         errors.append("FAIL: [pve_node_boot] has no one-line description")
-    if value(body, "action.webhook") is not None or value(body, "alert.track") != "1":
-        errors.append(
-            "FAIL: [pve_node_boot] is below the page threshold: it must carry no webhook "
-            "action, stay tracked, and be reported by alert_digest_12h"
-        )
+    if "/info?" not in (value(body, "action.webhook.param.url") or ""):
+        errors.append("FAIL: node boot must deliver to info")
 
 if errors:
     print("\n".join(errors))

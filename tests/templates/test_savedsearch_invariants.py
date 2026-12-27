@@ -22,7 +22,7 @@ actually verified true for all 33 detectors it touched:
    index_gap_detector at all (it feeds only `index` and `threshold_minutes`
    into that search's case() expression), so requiring it there would
    assert a guarantee the code does not provide.
-3. Every alert at the page severity carries its own hub delivery.
+3. Every alert carries its own hub delivery.
 4. Every alert that posts to the hub sends summarised rows, never raw events.
 
 Run from repo root:
@@ -86,50 +86,17 @@ for name, body in ((m.group(1), m.group(2)) for m in STANZA_RE.finditer(rendered
     elif not SUPPRESS_PERIOD_RE.search(body):
         errors.append(f"FAIL: [{name}] has alert.suppress = 1 but no alert.suppress.period")
 
-# 3. Delivery is rendered into each scheduled stanza, never into [default]:
-#    the app exports to the system namespace, so a [default] action would
-#    fire on every other app's scheduled searches too. Below the page
-#    threshold (splunk_docker_alert_page_min_severity) a scheduled stanza is
-#    delivered by the alert_digest_12h digest instead of its own webhook, so
-#    it is exempt from the webhook requirement -- anything at or above the
-#    threshold must still carry the page.
-PAGE_MIN_SEVERITY = DEFAULTS.get("splunk_docker_alert_page_min_severity", 5)
-delivered = template.render(
-    splunk_docker_ansible_converge_host_count=DEFAULTS["splunk_docker_ansible_converge_host_count"],
-    splunk_docker_silence_detectors=DEFAULTS["splunk_docker_silence_detectors"],
-    splunk_docker_silence_exemptions=DEFAULTS["splunk_docker_silence_exemptions"],
-    splunk_docker_silence_lookback_multiplier=DEFAULTS["splunk_docker_silence_lookback_multiplier"],
-    splunk_docker_os_emitter_roster=DEFAULTS["splunk_docker_os_emitter_roster"],
-    splunk_docker_indexes_core=DEFAULTS["splunk_docker_indexes_core"],
-    splunk_docker_indexes_extra=DEFAULTS["splunk_docker_indexes_extra"],
-    splunk_docker_openbao_raft_expected_voters=DEFAULTS["splunk_docker_openbao_raft_expected_voters"],
-    splunk_docker_openbao_latency_tail_multiplier=DEFAULTS["splunk_docker_openbao_latency_tail_multiplier"],
-    splunk_docker_openbao_latency_tail_floor_ms=DEFAULTS["splunk_docker_openbao_latency_tail_floor_ms"],
-    splunk_docker_openbao_latency_tail_min_minutes=DEFAULTS["splunk_docker_openbao_latency_tail_min_minutes"],
-    splunk_docker_openbao_raft_commit_sustained_ms=DEFAULTS["splunk_docker_openbao_raft_commit_sustained_ms"],
-    splunk_docker_openbao_raft_commit_spike_ms=DEFAULTS["splunk_docker_openbao_raft_commit_spike_ms"],
-    splunk_docker_openbao_follower_heartbeat_ms=DEFAULTS["splunk_docker_openbao_follower_heartbeat_ms"],
-    splunk_docker_openbao_leader_io_wait_s=DEFAULTS["splunk_docker_openbao_leader_io_wait_s"],
-    splunk_docker_openbao_voter_io_wait_s=DEFAULTS["splunk_docker_openbao_voter_io_wait_s"],
-    splunk_docker_alert_ntfy_url="https://ntfy.example.test/keystone",
-    splunk_docker_alert_ntfy_query=DEFAULTS["splunk_docker_alert_ntfy_query"],
-)
+delivered = template.render(DEFAULTS, splunk_docker_alert_ntfy_url="hub/legacy")
 if re.search(r"^\[default\]$", delivered, re.M):
     errors.append("FAIL: a [default] stanza is rendered; it would export actions to every app")
-severity_re = re.compile(r"^alert\.severity\s*=\s*(\d+)\s*$", re.M)
 for name, body in ((m.group(1), m.group(2)) for m in STANZA_RE.finditer(delivered)):
     scheduled_tracked = ENABLED_RE.search(body) and TRACKED_ALERT_RE.search(body)
     if scheduled_tracked and not re.search(r"^action\.webhook = 1$", body, re.M):
-        severity = severity_re.search(body)
-        if severity is None or int(severity.group(1)) >= PAGE_MIN_SEVERITY:
-            errors.append(
-                f"FAIL: [{name}] is scheduled at or above page severity {PAGE_MIN_SEVERITY} "
-                "but carries no action.webhook delivery"
-            )
-    elif scheduled_tracked and "&tpl=yes&t=" not in body:
+        errors.append(f"FAIL: [{name}] has no webhook delivery")
+    elif scheduled_tracked and "?tpl=yes&t=" not in body:
         errors.append(f"FAIL: [{name}] hub URL lacks the ntfy title/message templates")
     # 4. The hub refuses a large body, and a webhook carries every field of its first result.
-    if re.search(r"^action\.webhook = 1$", body, re.M) and not SUMMARY_RE.search(body):
+    if re.search(r"^action\.webhook = 1$", body, re.M) and not SUMMARY_RE.search(body.replace("\\\n", " ")):
         errors.append(f"FAIL: [{name}] sends raw events to the hub; end its search with stats or table")
 
 for det in DEFAULTS["splunk_docker_silence_detectors"]:
@@ -147,8 +114,7 @@ if errors:
 
 print(
     "PASS: every scheduled alert suppresses its own notification rate "
-    "(alert.suppress = 1 with a period) and every page-threshold alert carries its "
-    "own hub delivery (below-threshold alerts are digest-delivered), "
+    "(alert.suppress = 1 with a period) and every alert carries its own hub delivery, "
     "no [default] stanza is rendered, and every by_host silence-detector "
     "list entry declares 'disabled' explicitly"
 )

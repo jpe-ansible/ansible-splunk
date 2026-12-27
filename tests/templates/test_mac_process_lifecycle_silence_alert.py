@@ -33,7 +33,7 @@ TEMPLATE = ansible_env(ROOT / "roles/splunk_docker/templates").get_template("sav
 
 SOURCE = "WHERE index=os sourcetype=macos:process:lifecycle"
 APPENDPIPE_GUARD = "appendpipe [ stats count as _rows | where _rows == 0 | eval last_seen = 0 | fields - _rows ]"
-THRESHOLD = "| where minutes_silent > 15"
+THRESHOLD = '| where minutes_silent > 15 | eval summary="No process events arrived in the last 15 minutes."'
 
 # Keys the stanza must carry verbatim, one per line.
 REQUIRED_LINES = (
@@ -41,7 +41,7 @@ REQUIRED_LINES = (
     "disabled = 0",
     "dispatch.earliest_time = -24h",
     "cron_schedule = */5 * * * *",
-    "alert.severity = 4",
+    "alert.severity = 3",
     "alert.suppress = 1",
     "alert.suppress.period = 24h",
 )
@@ -84,14 +84,11 @@ for line in REQUIRED_LINES:
     if not re.search(rf"^{re.escape(line)}$", body, re.M):
         errors.append(f"FAIL: stanza is missing the line {line!r}")
 
-# 4. Delivery rides the shared macro: below the page threshold the stanza
-# carries no webhook of its own -- alert_digest_12h reports it -- but stays
-# tracked so its firings land in the audit index.
 hub_body = render_stanza(splunk_docker_alert_ntfy_url="https://ntfy.example.test/keystone") or ""
-if "action.webhook" in hub_body:
-    errors.append("FAIL: below the page threshold, the stanza still renders a webhook action")
+if "action.webhook = 1" not in hub_body:
+    errors.append("FAIL: missing webhook delivery")
 if "alert.track = 1" not in hub_body:
-    errors.append("FAIL: stanza is not tracked, so alert_digest_12h cannot count its firings")
+    errors.append("FAIL: stanza is not tracked")
 
 if errors:
     for err in errors:

@@ -103,7 +103,6 @@ COMMON_KEYS = (
     ("enableSched", "1"),
     ("is_visible", "1"),
     ("disabled", "0"),
-    ("alert.severity", "4"),
     ("alert.track", "1"),
     ("counttype", "number of events"),
     ("relation", "greater than"),
@@ -122,6 +121,7 @@ def render(**overrides):
         "splunk_docker_indexes_extra": DEFAULTS["splunk_docker_indexes_extra"],
         "splunk_docker_openbao_raft_expected_voters": DEFAULTS["splunk_docker_openbao_raft_expected_voters"],
         "splunk_docker_alert_ntfy_url": NTFY,
+        "splunk_docker_alert_topics": DEFAULTS["splunk_docker_alert_topics"],
         "splunk_docker_alert_ntfy_query": DEFAULTS["splunk_docker_alert_ntfy_query"],
     }
     values.update({key: DEFAULTS[key] for key in LATENCY_KEYS})
@@ -153,8 +153,9 @@ def check_stanza(name, body, spec, errors):
         if not ok:
             errors.append(f"FAIL: [{name}] {message}")
 
-    need(value(body, "action.webhook") is None, "still carries a webhook action below the page threshold")
-    need(value(body, "alert.track") == "1", "is not tracked, so alert_digest_12h cannot count its firings")
+    need(value(body, "alert.severity") == "1", "expected info severity")
+    need(value(body, "action.webhook") == "1", "missing webhook")
+    need(value(body, "alert.track") == "1", "is not tracked")
     need(value(body, "cron_schedule") == "*/5 * * * *", "cron_schedule is not */5 * * * *")
     need(value(body, "alert.suppress") == "1", "alert.suppress is not 1")
     need(value(body, "alert.suppress.period") == "24h", "alert.suppress.period is not 24h")
@@ -228,8 +229,9 @@ else:
         if not ok:
             errors.append(f"FAIL: [{PINNED_POLICY_STANZA}] {message}")
 
-    need_pinned(value(pinned_policy, "action.webhook") is None, "still carries an alert_delivery webhook below the page threshold")
-    need_pinned(value(pinned_policy, "alert.track") == "1", "is not tracked, so alert_digest_12h cannot count its firings")
+    need_pinned(value(pinned_policy, "alert.severity") == "3", "expected alert severity")
+    need_pinned(value(pinned_policy, "action.webhook") == "1", "missing webhook")
+    need_pinned(value(pinned_policy, "alert.track") == "1", "is not tracked")
     need_pinned(value(pinned_policy, "dispatch.earliest_time") == "-24h", "does not search the last 24h")
     need_pinned(value(pinned_policy, "dispatch.latest_time") == "now", "does not end its search at now")
     need_pinned(value(pinned_policy, "cron_schedule") == "0 * * * *", "does not run hourly")

@@ -36,6 +36,7 @@ TEMPLATE = ansible_env(ROOT / "roles/splunk_docker/templates").get_template("sav
 EXPECTED_SEARCH = (
     "index=mac_perf sourcetype=ws-monitor severity=FREEZE"
     " | table _time host gap_s top_processes source sourcetype"
+    ' | eval summary="The desktop stopped responding."'
 )
 
 # Keys the stanza must carry verbatim, one per line.
@@ -45,7 +46,7 @@ REQUIRED_LINES = (
     "dispatch.earliest_time = -6m",
     "cron_schedule = */5 * * * *",
     "allow_skew = 0",
-    "alert.severity = 5",
+    "alert.severity = 3",
     "alert.suppress = 1",
     "alert.suppress.period = 24h",
     "alert.suppress.fields = host",

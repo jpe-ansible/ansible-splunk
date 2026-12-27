@@ -4,18 +4,15 @@
    alert relay logs the text of every alert into the same index.
 --------------------------------------------------------------------------- #}
 [pve_zfs_io_stall]
-{{ alert_delivery('pve_zfs_io_stall', 5) -}}
 description = Fires on a kernel hung-task warning for ZFS's txg_sync thread (state:D).
 search = index=os process=kernel "state:D" ("txg_sync" OR "blocked for more than") | rex "task:(?<task>\S+)" | stats count AS stalled_lines values(task) AS task BY host
+{{- alert_delivery(3, 'storage', 'A storage operation stalled.') -}}
 dispatch.earliest_time = -10m
 dispatch.latest_time = now
 cron_schedule = */5 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 5
-alert.suppress = 1
-alert.suppress.period = 24h
 alert.digest_mode = 0
 alert.suppress.fields = host
 alert.track = 1

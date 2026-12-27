@@ -12,7 +12,7 @@ ROOT = Path(__file__).parent.parent.parent
 TEMPLATES = ROOT / "roles/splunk_docker/templates"
 NTFY = "https://ntfy.example.test/keystone"
 DEFAULTS = load_defaults(ROOT)
-PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
+ALERT = NTFY.rsplit("/", 1)[0] + "/alert"
 rendered = ansible_env(TEMPLATES).get_template("savedsearches.conf.j2").render(
     **{**DEFAULTS, "splunk_docker_alert_ntfy_url": NTFY}
 )
@@ -55,10 +55,10 @@ else:
     ):
         if fragment not in search:
             errors.append(f"FAIL: search is missing {fragment!r}")
-    if value("action.webhook.param.url") is not None:
-        errors.append("FAIL: alert still renders a webhook; below the page threshold it is digest-delivered instead")
+    if "/alert?" not in (value("action.webhook.param.url") or ""):
+        errors.append("FAIL: expected delivery to alert")
     if value("alert.track") != "1":
-        errors.append("FAIL: alert is not tracked, so alert_digest_12h cannot count its firings")
+        errors.append("FAIL: alert is not tracked")
 
 ticker = re.search(r"^\[hermes_cron_ticker_silent\]$(.*?)(?=^\[|\Z)", rendered, re.M | re.S)
 if not ticker:
@@ -75,7 +75,7 @@ else:
         "cron_schedule": "*/15 * * * *",
         "disabled": "0",
         "alert.suppress.period": "24h",
-        "action.webhook.param.url": PAGE + DEFAULTS["splunk_docker_alert_ntfy_query"],
+        "action.webhook.param.url": ALERT + DEFAULTS["splunk_docker_alert_ntfy_query"] + "ai,firing",
     }.items():
         if tvalue(key) != expected_value:
             errors.append(f"FAIL: ticker {key} expected {expected_value!r}, got {tvalue(key)!r}")

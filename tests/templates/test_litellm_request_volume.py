@@ -33,7 +33,7 @@ else:
         "dispatch.latest_time": "now",
         "cron_schedule": "5 * * * *",
         "disabled": "0",
-        "alert.severity": "4",
+        "alert.severity": "1",
         "alert.suppress": "1",
         "alert.suppress.period": "24h",
         "alert.track": "1",
@@ -62,10 +62,10 @@ else:
         errors.append("FAIL: search contains an unrendered placeholder")
     if value("description") is None:
         errors.append("FAIL: alert has no description")
-    if value("action.webhook.param.url") is not None:
-        errors.append("FAIL: alert still renders a webhook; below the page threshold it is digest-delivered instead")
+    if "/info?" not in (value("action.webhook.param.url") or ""):
+        errors.append("FAIL: expected delivery to info")
     if value("alert.track") != "1":
-        errors.append("FAIL: alert is not tracked, so alert_digest_12h cannot count its firings")
+        errors.append("FAIL: alert is not tracked")
 
 if errors:
     print("\n".join(errors))

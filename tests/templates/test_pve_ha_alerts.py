@@ -12,7 +12,7 @@ ROOT = Path(__file__).parent.parent.parent
 DEFAULTS = load_defaults(ROOT)
 TEMPLATES = ROOT / "roles/splunk_docker/templates"
 NTFY = "https://ntfy.example.test/keystone"
-PAGE = NTFY.rsplit("/", 1)[0] + "/" + DEFAULTS["splunk_docker_alert_ntfy_page_topic"]
+HUB = NTFY.rsplit("/", 1)[0] + "/"
 
 render_values = dict(DEFAULTS)
 render_values["splunk_docker_alert_ntfy_url"] = NTFY
@@ -28,7 +28,7 @@ def value(body, key):
     return match.group(1) if match else None
 
 
-def check_alert(name, window_minutes, suppress_minutes):
+def check_alert(name, window_minutes, suppress_minutes, severity=3):
     body = stanzas.get(name)
     if body is None:
         return [f"FAIL: [{name}] was not rendered"]
@@ -38,7 +38,7 @@ def check_alert(name, window_minutes, suppress_minutes):
         "dispatch.latest_time": "now",
         "cron_schedule": DEFAULTS["splunk_docker_pve_ha_alerts"]["cron"],
         "enableSched": "1",
-        "alert.severity": "5",
+        "alert.severity": str(severity),
         "alert.suppress": "1",
         "alert.suppress.period": f"{suppress_minutes}m",
         "alert.suppress.fields": "host",
@@ -51,7 +51,7 @@ def check_alert(name, window_minutes, suppress_minutes):
                 f"FAIL: [{name}] {key} expected {expected_value!r}, got {value(body, key)!r}"
             )
     url = value(body, "action.webhook.param.url")
-    if not url or not url.startswith(PAGE + "?priority=high&tpl=yes"):
+    if not url or not url.startswith(HUB + {3: "alert", 5: "critical"}[severity] + "?tpl=yes"):
         issues.append(f"FAIL: [{name}] has no rendered alert hub destination: {url!r}")
     search = value(body, "search") or ""
     if "{{" in search or "{%" in search:
@@ -96,6 +96,7 @@ errors.extend(
         "pve_cluster_quorum_lost",
         pve_ha["quorum_window_minutes"],
         pve_ha["quorum_suppress_minutes"],
+        severity=5,
     )
 )
 quorum_search = value(quorum, "search") or ""

@@ -9,9 +9,9 @@
    assumes each event carries `model`, `suite`, and a numeric `score` field.
 --------------------------------------------------------------------------- #}
 [model_eval_regression]
-{{ alert_delivery('model_eval_regression', 3) -}}
 description = Alerts when a promptfoo model-eval run regresses: the latest score for a model+suite drops more than 0.05 below the previous run's score. Reads index=ai sourcetype=model_eval events (fields: model, suite, score). Catches quality regressions from a model swap or routing-policy change before they reach consumers.
 search = index=ai sourcetype=model_eval | sort 0 model suite -_time | streamstats count as run_rank by model suite | where run_rank <= 2 | stats first(score) as latest_score last(score) as prev_score by model suite | where (prev_score - latest_score) > 0.05 | table model suite latest_score prev_score
+{{- alert_delivery(1, 'ai', 'A model score fell by more than five percentage points.') -}}
 dispatch.earliest_time = -7d
 dispatch.latest_time = now
 cron_schedule = 15 * * * *
@@ -21,9 +21,6 @@ is_visible = 1
 # no rows to compare and cannot fire meaningfully until promptfoo actually
 # publishes into it. Not a false alarm — it is just inert.
 disabled = 0
-alert.severity = 3
-alert.suppress = 1
-alert.suppress.period = 24h
 # Models/suites are independent: scope suppression so one regression cannot
 # mask another model+suite regressing inside the window.
 alert.digest_mode = 0

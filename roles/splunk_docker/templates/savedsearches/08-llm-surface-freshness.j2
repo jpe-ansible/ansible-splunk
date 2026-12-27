@@ -27,6 +27,7 @@ search = | makeresults | eval surface="{{ splunk_docker_llm_freshness_indexes | 
   | table surface age_hours last_event | sort surface
 dispatch.earliest_time = -30d
 dispatch.latest_time = now
+alert.severity = 1
 enableSched = 0
 is_visible = 1
 disabled = 0

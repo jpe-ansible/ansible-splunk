@@ -74,10 +74,10 @@ else:
             errors.append(f"FAIL: data guest {name!r} is exempt")
     if value("description") is None:
         errors.append("FAIL: alert has no description")
-    if value("action.webhook.param.url") is not None:
-        errors.append("FAIL: alert still renders a webhook; below the page threshold it is digest-delivered instead")
+    if "/alert?" not in (value("action.webhook.param.url") or ""):
+        errors.append("FAIL: expected delivery to alert")
     if value("alert.track") != "1":
-        errors.append("FAIL: alert is not tracked, so alert_digest_12h cannot count its firings")
+        errors.append("FAIL: alert is not tracked")
 
     # Exempt names render verbatim in SPL quotes; only backslash and quote are escaped.
     odd_names = ["a<b&c'd", 'q"r', "x\\y"]

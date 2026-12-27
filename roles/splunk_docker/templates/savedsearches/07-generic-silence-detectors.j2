@@ -21,7 +21,6 @@
 {% from "savedsearches/00-silence-macros.j2" import host_gap_baseline, adaptive_host_threshold %}
 {% for det in splunk_docker_silence_detectors | default([]) if det.by_host | default(false) %}
 [{{ det.name }}_silence_detector]
-{{ alert_delivery(det.name ~ '_silence_detector', 3, 'host') -}}
 description = Alerts when {% if det.expected_roster | default(false) and splunk_docker_os_emitter_roster is defined %}an expected OS host has stopped sending to the OS event indexes{% else %}the {{ det.index }} index has received no events{% endif %} for more than {{ det.threshold_minutes }} minutes{% if det.sourcetype is defined %} (sourcetype={{ det.sourcetype }}){% endif %}{% if det.by_host | default(false) %}, detected per-host against each host's own cadence so a healthy emitter cannot mask a dead one{% endif %}. Catches the emitter, its Cribl pipeline, and Splunk HEC ingestion failing with a single signal.
 {# The expected-roster branch preserves its lookup rows with a left join;
    observed-host branches use the appendpipe sentinel because grouped tstats
@@ -38,12 +37,9 @@ description = Alerts when {% if det.expected_roster | default(false) and splunk_
 | eventstats values(host) as silent_hosts
 | eval silent_hosts=mvjoin(mvsort(silent_hosts), ",")
 {% endset %}
-search = {{ silence_search | replace('\n', ' ') | trim }}
-{% else %}
-search = {{ host_gap_baseline('index=' ~ det.index, det.sourcetype | default(none)) | replace('\n', ' ') | trim }} | appendpipe [ stats count as _rows | where _rows == 0 | eval host = "(no hosts reporting)", last_seen = 0, event_count = 0 | fields - _rows ] | where coalesce(active_bins, {{ det.min_active_bins | default(3) }}) >= {{ det.min_active_bins | default(3) }}{% if det.max_baseline_minutes is defined %} AND coalesce(p95_gap_minutes, 0) <= {{ det.max_baseline_minutes }}{% endif %} | eval host_threshold_minutes = case({% for host, mins in (det.host_overrides | default({})) | dictsort %}host="{{ host }}", {{ mins }}, {% endfor %}true(), {{ adaptive_host_threshold('p95_gap_minutes', det.cadence_multiplier | default(splunk_docker_silence_cadence_multiplier | default(3)), det.threshold_minutes) }}) | eval minutes_silent = (now() - coalesce(last_seen, 0)) / 60 | where minutes_silent > host_threshold_minutes | eventstats values(host) as silent_hosts | eval silent_hosts = mvjoin(mvsort(silent_hosts), ",")
-{% endif +%}
-{# Keep `+`: with trim_blocks=True the next comment otherwise joins the search
-   value. Template tests use the Ansible Jinja environment to check this. #}
+search = {{ silence_search | replace('\n', ' ') | trim }}{%- else %}
+search = {{ host_gap_baseline('index=' ~ det.index, det.sourcetype | default(none)) | replace('\n', ' ') | trim }} | appendpipe [ stats count as _rows | where _rows == 0 | eval host = "(no hosts reporting)", last_seen = 0, event_count = 0 | fields - _rows ] | where coalesce(active_bins, {{ det.min_active_bins | default(3) }}) >= {{ det.min_active_bins | default(3) }}{% if det.max_baseline_minutes is defined %} AND coalesce(p95_gap_minutes, 0) <= {{ det.max_baseline_minutes }}{% endif %} | eval host_threshold_minutes = case({% for host, mins in (det.host_overrides | default({})) | dictsort %}host="{{ host }}", {{ mins }}, {% endfor %}true(), {{ adaptive_host_threshold('p95_gap_minutes', det.cadence_multiplier | default(splunk_docker_silence_cadence_multiplier | default(3)), det.threshold_minutes) }}) | eval minutes_silent = (now() - coalesce(last_seen, 0)) / 60 | where minutes_silent > host_threshold_minutes | eventstats values(host) as silent_hosts | eval silent_hosts = mvjoin(mvsort(silent_hosts), ","){%- endif %}
+{{- alert_delivery(3, 'observability', 'An expected event feed stopped reporting.', period=det.suppress_minutes ~ 'm') -}}
 # Lookback defaults to threshold_minutes x the multiplier. expected_roster
 # preserves OS hosts beyond it; observed-only detectors remain window-bounded.
 dispatch.earliest_time = -{{ det.lookback_minutes | default(det.threshold_minutes * splunk_docker_silence_lookback_multiplier) | int }}m
@@ -52,9 +48,6 @@ cron_schedule = {{ det.cron }}
 enableSched = 1
 is_visible = 1
 disabled = {{ det.disabled | default(0) }}
-alert.severity = 3
-alert.suppress = 1
-alert.suppress.period = {{ det.suppress_minutes }}m
 # One notification per silent host, suppressed per host: each host pages once
 # per suppress period, and a host that newly goes silent pages at once.
 # silent_hosts stays on every row so each notification still names the full
@@ -89,6 +82,7 @@ search = {{ roster_search | replace('\n', ' ') | trim }}
 dispatch.earliest_time = -30d
 dispatch.latest_time = now
 cron_schedule = {{ splunk_docker_os_emitter_roster.refresh_cron }}
+alert.severity = 1
 enableSched = 1
 is_visible = 0
 disabled = 0
@@ -98,7 +92,6 @@ alert.track = 0
 {% if splunk_docker_syslog_plane_down is defined %}
 {% set syslog_plane = splunk_docker_syslog_plane_down %}
 [syslog_plane_down]
-{{ alert_delivery('syslog_plane_down', 5) -}}
 description = Alerts when the active syslog host count drops by at least {{ syslog_plane.minimum_silent_hosts }} from its highest {{ syslog_plane.silence_minutes }}-minute bucket in the previous {{ syslog_plane.reporting_window_minutes }} minutes.
 {% set plane_search %}
 index={{ syslog_plane.index }} sourcetype={{ syslog_plane.sourcetype }}
@@ -111,15 +104,13 @@ index={{ syslog_plane.index }} sourcetype={{ syslog_plane.sourcetype }}
 | table silent_host_count earliest_silent
 {% endset %}
 search = {{ plane_search | replace('\n', ' ') | trim }}
+{{- alert_delivery(3, 'observability', 'Multiple systems stopped sending logs.', period=syslog_plane.suppress_minutes ~ 'm') -}}
 dispatch.earliest_time = -{{ syslog_plane.reporting_window_minutes + syslog_plane.silence_minutes }}m
 dispatch.latest_time = now
 cron_schedule = {{ syslog_plane.cron }}
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 5
-alert.suppress = 1
-alert.suppress.period = {{ alert_page_suppress_period(5, syslog_plane.suppress_minutes ~ 'm') }}
 alert.track = 1
 counttype = number of events
 relation = greater than
@@ -178,9 +169,9 @@ quantity = 0
 {% set _ = exempt_detectors.append(det) %}
 {% endfor %}
 [index_gap_detector]
-{{ alert_delivery('index_gap_detector', 3, 'index') -}}
 description = Alerts when any index has gone silent longer than its configured threshold (default 1440 minutes), using the index's own last-write time rather than event time so a clock-skewed or unparsed sourcetype cannot hide behind a false "recently updated" reading. Replaces the flat per-index silence detectors with one report over every index this role creates. An index flagged exempt (see 11b-silence-exemptions.yml) never fires here regardless of age -- see [index_gap_exempt_report] below for the non-paging visibility into that exempt set.
 search = | tstats max(_indextime) as last_indexed where index=* _index_earliest=-{{ gap_lookback_minutes }}m _index_latest=now by index | append [ | makeresults | eval index="{{ gap_expected_indexes | join(',') }}" | eval index=split(index, ",") | mvexpand index | eval last_indexed=0 ] | stats max(last_indexed) as last_indexed by index | eval age_min = round((now() - last_indexed) / 60) | eval threshold_minutes = case({% for det in flat_detectors %}index="{{ det.index }}", {{ det.threshold_minutes }}, {% endfor %}true(), 1440){% if exempt_detectors %} | eval exempt = if(in(index{% for det in exempt_detectors %}, "{{ det.index }}"{% endfor %}), 1, 0) | where exempt=0 AND age_min > threshold_minutes{% else %} | where age_min > threshold_minutes{% endif %} | eventstats values(index) as indexes | eval indexes=mvjoin(mvsort(indexes), ",")
+{{- alert_delivery(3, 'observability', 'An index stopped receiving events.') -}}
 
 dispatch.earliest_time = -{{ gap_lookback_minutes }}m
 dispatch.latest_time = now
@@ -188,9 +179,6 @@ cron_schedule = */10 * * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 3
-alert.suppress = 1
-alert.suppress.period = 24h
 # One notification per silent index, suppressed per index: a standing gap
 # pages once per 24 hours, and a newly silent index pages at once. indexes
 # stays on every row so each notification still names the full set.
@@ -203,18 +191,15 @@ quantity = 0
 
 {% if exempt_detectors %}
 [index_gap_exempt_report]
-{{ status_delivery -}}
 description = Daily, non-paging visibility into the index_gap_detector exemption list (11b-silence-exemptions.yml): every currently-exempt index with its reason, so an exemption never silently stands unnoticed. Not an alert on a fault -- a healthy run always returns one row per exempt index.
 search = | makeresults | eval data="{% for det in exempt_detectors %}{{ det.index }}|{{ det.exempt_reason | replace('"', "'") }}|{{ det.review_by | default('') }};{% endfor %}" | eval row=split(data, ";") | mvexpand row | search row!="" | eval fields=split(row, "|") | eval index=mvindex(fields, 0), reason=mvindex(fields, 1), review_by=mvindex(fields, 2) | table index reason review_by
+{{- alert_delivery(1, 'observability', 'The list of indexes exempt from silence checks is ready.', period='1440m') -}}
 dispatch.earliest_time = -15m
 dispatch.latest_time = now
 cron_schedule = 0 8 * * *
 enableSched = 1
 is_visible = 1
 disabled = 0
-alert.severity = 1
-alert.suppress = 1
-alert.suppress.period = 1440m
 alert.track = 0
 counttype = number of events
 relation = greater than

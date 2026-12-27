@@ -4,40 +4,29 @@
 # app and the search; `settings` is plain YAML posted to
 # servicesNS/nobody/<app>/saved/searches/<name>, and only keys whose live
 # value differs are sent. Delivery is added to every entry from
-# splunk_docker_saved_search_delivery below, so it is not repeated here.
+# splunk_docker_saved_search_delivery_ntfy below, so it is not repeated here.
 # Empty here, like splunk_docker_roles: the entries live in inventory, and a
 # test instance that does not expose the management port declares none.
 splunk_docker_saved_search_overrides: []
 
-# REST API form of the webhook delivery in savedsearches.conf.j2. The API's
-# `actions` list controls which alert actions are enabled; `action.webhook` is
-# returned as the derived enabled state.
+# Splunk stores a number. The level name is also the ntfy topic.
+splunk_docker_alert_topics:
+  1: info
+  3: alert
+  5: critical
+
+# ntfy renders the encoded title and message against Splunk's webhook JSON.
+# The recovery report includes the job suffix in savedsearch_name.
+splunk_docker_alert_ntfy_query: "?tpl=yes\
+  &t=Splunk%3A%20%7B%7Bor%20.result.savedsearch_name%20.search_name%7D%7D\
+  %7B%7Bif%20.result.ticket_for%7D%7D%20-%20%7B%7B.result.ticket_for%7D%7D%7B%7Bend%7D%7D\
+  &m=%7B%7Bor%20.result.summary%20.result.proof%20.result.message%20%22See%20the%20search%20results.%22%7D%7D\
+  &click=$results_link$&tags="
+
+# REST enables the action through the actions list.
 splunk_docker_saved_search_delivery_ntfy:
   actions: webhook
-  action.webhook.param.url: "{{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_alert_ntfy_query }}"
-
-# Query string on every hub publish. ntfy renders Splunk's webhook JSON body
-# with these URL-encoded Go templates (tpl=yes):
-#   title:   Splunk: {{.search_name}}, and " - {{.result.ticket_for}}" if the row has that field: a ticket of its own
-#   message: {{.search_name}} fired in {{.app}}, <each first-result field as k=v>
-# so Slack and Zammad get a readable title (also the Zammad dedupe key) rather
-# than the raw JSON. Literal braces are URL-encoded, so Jinja leaves them alone.
-splunk_docker_alert_ntfy_query: "?priority=high&tpl=yes\
-  &t=Splunk%3A%20%7B%7B.search_name%7D%7D\
-  %7B%7Bif%20.result%7D%7D%7B%7Bif%20.result.ticket_for%7D%7D%20-%20%7B%7B.result.ticket_for%7D%7D%7B%7Bend%7D%7D%7B%7Bend%7D%7D\
-  &m=%7B%7B.search_name%7D%7D%20fired%20in%20%7B%7B.app%7D%7D%2C%20\
-  %7B%7Bif%20.result%7D%7D%7B%7Brange%20%24k%2C%20%24v%20%3A%3D%20.result%7D%7D\
-  %7B%7B%24k%7D%7D%3D%7B%7B%24v%7D%7D%20%7B%7Bend%7D%7D\
-  %7B%7Belse%7D%7Dno%20result%20fields%7B%7Bend%7D%7D"
-
-# Query string for the two "recovered" reports of the packaged app. The title is the one the alert itself was sent
-# with, and the tag tells the receiver that it is over:
-#   title:   Splunk: {{.result.savedsearch_name}}
-#   message: 🟢 recovered: last over the line {{.result.last_fired}}, {{.result.proof}}, the latest check {{.result.last_check}}
-# An app that sends no proof field has one rule only: three healthy checks in a row.
-splunk_docker_alert_ntfy_recovered_query: "?priority=default&tags=white_check_mark&tpl=yes\
-  &t=Splunk%3A%20%7B%7B.result.savedsearch_name%7D%7D\
-  &m=%F0%9F%9F%A2%20recovered%3A%20last%20over%20the%20line%20%7B%7B.result.last_fired%7D%7D%2C%20\
-  %7B%7Bif%20.result.proof%7D%7D%7B%7B.result.proof%7D%7D\
-  %7B%7Belse%7D%7Dthree%20healthy%20checks%20in%20a%20row%7B%7Bend%7D%7D%2C%20\
-  the%20latest%20check%20%7B%7B.result.last_check%7D%7D"
+  action.webhook.param.url: >-
+    {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/{{
+    splunk_docker_alert_topics[splunk_override.settings['alert.severity']]
+    }}{{ splunk_docker_alert_ntfy_query }}{{ splunk_override.area }},firing

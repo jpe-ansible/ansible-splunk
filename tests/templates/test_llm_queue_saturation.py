@@ -120,7 +120,7 @@ if "| append [" not in search:
 stanza_block = next(
     m.group(2) for m in STANZA_RE.finditer(rendered) if m.group(1) == NAME
 )
-if "{{ alert_delivery" not in Path(
+if "{{- alert_delivery" not in Path(
     ROOT / "roles/splunk_docker/templates/savedsearches/18-llm-queue-metrics.j2"
 ).read_text():
     errors.append(
