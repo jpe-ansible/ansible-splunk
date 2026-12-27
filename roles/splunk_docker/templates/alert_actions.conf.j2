@@ -1,9 +1,0 @@
-{{ ansible_managed | comment }}
-{# Alert-action plumbing for the ntfy hub webhook, the only delivery used by
-   saved searches in savedsearches.conf.j2. #}
-{% if splunk_docker_alert_ntfy_url %}
-[webhook]
-# Admit the old destinations during cutover and the per-result token before expansion.
-enable_allowlist = true
-allowlist.ntfy = ^{{ splunk_docker_alert_ntfy_base | regex_escape }}/({{ splunk_docker_alert_topics.values() | join('|') }}|keystone|status|\$result\.severity\$)(\?.*)?$
-{% endif %}

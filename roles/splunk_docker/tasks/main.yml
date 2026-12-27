@@ -280,12 +280,7 @@
 - name: Enforce Splunk outbound opt-outs
   ansible.builtin.include_tasks: configure_outbound_opt_outs.yml
 
-# The packaged splunk-homelab-alerts app ships delivery defaults that point its
-# detectors at an unconfigured Zammad action; homelab_alerts_delivery.yml
-# repoints them at the ntfy hub webhook. MUST come after "Install apps and
-# add-ons": apps.yml deletes the app directory on every upgrade, overlay
-# included.
-- name: Deliver splunk-homelab-alerts detectors through the hub webhook
+- name: Set the values of this installation in the alert app
   ansible.builtin.include_tasks: homelab_alerts_delivery.yml
   tags: [alerting]
 

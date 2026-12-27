@@ -51,18 +51,13 @@ rendered = env.get_template("savedsearches.conf.j2").render(
     splunk_docker_alert_ntfy_page_topic=DEFAULTS["splunk_docker_alert_ntfy_page_topic"],
     splunk_docker_alert_slack_webhook=None,
 )
-actions = env.get_template("alert_actions.conf.j2").render(
-    ansible_managed="test",
-    splunk_docker_alert_ntfy_url=NTFY,
+allowlist = re.compile(env.from_string(DEFAULTS["splunk_docker_alert_webhook_allowlist"]).render(
     splunk_docker_alert_ntfy_base=BASE,
-    splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
-    splunk_docker_alert_slack_webhook=None,
-)
+))
 stanzas = {
     m.group(1): m.group(2)
     for m in re.finditer(r"^\[(\S+)\]$(.*?)(?=^\[|\Z)", rendered, re.M | re.S)
 }
-allowlist = re.findall(r"^allowlist\.\S+ = (.*)$", actions, re.M)
 
 
 def value(body, key):
@@ -84,7 +79,7 @@ def test_index_gap_exempt_report_uses_status_delivery():
     assert "/status" in url
     assert "tpl=yes" in url, "exempt report URL is missing the ntfy template query parameter tpl=yes"
     # Splunk drops a webhook to an unlisted URL without an error.
-    assert any(re.match(p, url) for p in allowlist), "the status topic URL is not admitted by the webhook allowlist"
+    assert allowlist.match(url), "the status topic URL is not admitted by the webhook allowlist"
 
 
 errors = []
@@ -119,13 +114,15 @@ else:
     if 'latest(cef_id) as state_id' not in search or 'where state_id="100"' not in search:
         errors.append("FAIL: WAN-down state is not the latest Down/Restored event per WAN")
 
-# The keystone URL itself must still be admitted, and nothing else.
-if not any(re.match(p, NTFY + "?priority=high") for p in allowlist):
+if not allowlist.match(NTFY + "?priority=high"):
     errors.append("FAIL: the keystone URL is no longer admitted by the allowlist")
-if not any(re.match(p, PAGE + "?priority=high") for p in allowlist):
+if not allowlist.match(PAGE + "?priority=high"):
     errors.append("FAIL: the critical page URL is not admitted by the allowlist")
-if any(re.match(p, "https://ntfy.example.test/other?x=1") for p in allowlist):
+if allowlist.match("https://ntfy.example.test/other?x=1"):
     errors.append("FAIL: the allowlist admits an unrelated topic")
+
+if allowlist.match(BASE + ".other/critical"):
+    errors.append("FAIL: the allowlist admits a longer host name")
 
 if errors:
     for err in errors:
