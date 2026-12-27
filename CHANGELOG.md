@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.151.4](https://github.com/jpe-ansible/ansible-splunk/compare/v0.151.3...v0.151.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* **inventory:** read OpenBao with Ansible's own Python ([#1159](https://github.com/jpe-ansible/ansible-splunk/issues/1159)) ([9fa4e97](https://github.com/jpe-ansible/ansible-splunk/commit/9fa4e978765c3481ae902ed8c11820cae54dcf1d))
+
 ## [0.151.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.151.2...v0.151.3) (2026-12-27)
 
 
