@@ -270,12 +270,8 @@ ansible-playbook playbooks/validate.yml
 
 ### Ansible Collections (`requirements.yml`)
 
-| Collection | Version |
-| --- | --- |
-| `ansible.posix` | `>=2.1.0,<3.0.0` |
-| `community.general` | `>=12.4.0,<13.0.0` |
-| `community.docker` | `>=5.0.6,<6.0.0` |
-| `amazon.aws` | `>=9.0.0` |
+Every collection comes from its source repository at a fixed commit, so an install does not need the Galaxy server.
+`requirements.yml` lists them.
 
 ```bash
 ansible-galaxy install -r requirements.yml --force
