@@ -17,7 +17,7 @@ splunk_docker_alert_topics:
 
 # ntfy renders the encoded title and message against Splunk's webhook JSON.
 # The recovery report includes the job suffix in savedsearch_name.
-splunk_docker_alert_ntfy_query: "?tpl=yes\
+splunk_docker_alert_ntfy_template: "?tpl=yes\
   &t=Splunk%3A%20%7B%7Bor%20.result.savedsearch_name%20.search_name%7D%7D\
   %7B%7Bif%20.result.ticket_for%7D%7D%20-%20%7B%7B.result.ticket_for%7D%7D%7B%7Bend%7D%7D\
   &m=%7B%7Bor%20.result.summary%20.result.proof%20.result.message%20%22See%20the%20search%20results.%22%7D%7D\
@@ -29,4 +29,4 @@ splunk_docker_saved_search_delivery_ntfy:
   action.webhook.param.url: >-
     {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/{{
     splunk_docker_alert_topics[splunk_override.settings['alert.severity']]
-    }}{{ splunk_docker_alert_ntfy_query }}{{ splunk_override.area }},firing
+    }}{{ splunk_docker_alert_ntfy_template }}{{ splunk_override.area }},firing

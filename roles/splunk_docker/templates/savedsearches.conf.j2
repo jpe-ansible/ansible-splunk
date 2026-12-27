@@ -7,7 +7,7 @@ alert.suppress = 1
 alert.suppress.period = {{ alert_page_suppress_period(severity, period) }}
 {% if splunk_docker_alert_ntfy_url %}
 action.webhook = 1
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/{{ splunk_docker_alert_topics[severity] }}{{ splunk_docker_alert_ntfy_query }}{{ area }},firing
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/{{ splunk_docker_alert_topics[severity] }}{{ splunk_docker_alert_ntfy_template }}{{ area }},firing
 {% endif %}
 {% endmacro %}
 

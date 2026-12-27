@@ -122,7 +122,7 @@ def render(**overrides):
         "splunk_docker_openbao_raft_expected_voters": DEFAULTS["splunk_docker_openbao_raft_expected_voters"],
         "splunk_docker_alert_ntfy_url": NTFY,
         "splunk_docker_alert_topics": DEFAULTS["splunk_docker_alert_topics"],
-        "splunk_docker_alert_ntfy_query": DEFAULTS["splunk_docker_alert_ntfy_query"],
+        "splunk_docker_alert_ntfy_template": DEFAULTS["splunk_docker_alert_ntfy_template"],
     }
     values.update({key: DEFAULTS[key] for key in LATENCY_KEYS})
     values.update(overrides)

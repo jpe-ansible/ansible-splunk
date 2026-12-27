@@ -49,7 +49,7 @@ rendered = env.get_template("savedsearches.conf.j2").render(
     splunk_docker_openbao_voter_io_wait_s=DEFAULTS["splunk_docker_openbao_voter_io_wait_s"],
     splunk_docker_alert_ntfy_url="https://ntfy.example.test/keystone",
     splunk_docker_alert_topics=DEFAULTS["splunk_docker_alert_topics"],
-    splunk_docker_alert_ntfy_query=DEFAULTS["splunk_docker_alert_ntfy_query"],
+    splunk_docker_alert_ntfy_template=DEFAULTS["splunk_docker_alert_ntfy_template"],
     splunk_docker_alert_slack_webhook=None,
 )
 stanzas = {

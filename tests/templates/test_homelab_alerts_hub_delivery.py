@@ -32,7 +32,7 @@ env.filters["regex_findall"] = lambda value, pattern: re.findall(pattern, value)
 env.filters["regex_search"] = lambda value, pattern: re.search(pattern, value)
 
 DEFAULTS = load_defaults(ROOT)
-QUERY = DEFAULTS["splunk_docker_alert_ntfy_query"]
+QUERY = DEFAULTS["splunk_docker_alert_ntfy_template"]
 
 # Shaped like the app's default/savedsearches.conf: a [default] stanza
 # enabling Zammad for everything, one detector inheriting it, and two

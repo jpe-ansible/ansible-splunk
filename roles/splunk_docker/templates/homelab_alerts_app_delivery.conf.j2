@@ -34,7 +34,7 @@ alert.suppress.fields = check
 {% set area = 'ai' if daily else stanza_body | regex_findall('homelab_s2\\("[^"]+",\\s*"[^"]+",\\s*"([^"]+)"') | first %}
 {% endif %}
 action.webhook = 1
-action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/{{ topic }}{{ splunk_docker_alert_ntfy_query }}{{ area }},{{ 'resolved' if recovered else 'firing' }}
+action.webhook.param.url = {{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}/{{ topic }}{{ splunk_docker_alert_ntfy_template }}{{ area }},{{ 'resolved' if recovered else 'firing' }}
 {% else %}
 action.webhook = 0
 {% endif %}

@@ -75,7 +75,7 @@ else:
         "cron_schedule": "*/15 * * * *",
         "disabled": "0",
         "alert.suppress.period": "24h",
-        "action.webhook.param.url": ALERT + DEFAULTS["splunk_docker_alert_ntfy_query"] + "ai,firing",
+        "action.webhook.param.url": ALERT + DEFAULTS["splunk_docker_alert_ntfy_template"] + "ai,firing",
     }.items():
         if tvalue(key) != expected_value:
             errors.append(f"FAIL: ticker {key} expected {expected_value!r}, got {tvalue(key)!r}")
