@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.151.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.151.2...v0.151.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** take every collection from its source repository ([#1157](https://github.com/jpe-ansible/ansible-splunk/issues/1157)) ([ad94b32](https://github.com/jpe-ansible/ansible-splunk/commit/ad94b32a43007411d096ae23b27d0ecfb94b1cb3))
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.46.1 ([#1156](https://github.com/jpe-ansible/ansible-splunk/issues/1156)) ([d5e1b67](https://github.com/jpe-ansible/ansible-splunk/commit/d5e1b67febb969f95de16372ca032bf927815bcf))
+* read the Splunk admin password from its own OpenBao path ([#1155](https://github.com/jpe-ansible/ansible-splunk/issues/1155)) ([c24dc93](https://github.com/jpe-ansible/ansible-splunk/commit/c24dc93187a1f00dd9920eaa07827de339658837))
+
 ## [0.151.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.151.1...v0.151.2) (2026-12-26)
 
 
