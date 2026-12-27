@@ -1,16 +1,27 @@
 ---
 collections:
-  - name: ansible.posix
-    version: ">=2.1.0,<3.0.0"
-  - name: community.general
-    version: ">=14.1.0,<14.2.0"
-  - name: community.docker
-    version: ">=5.0.6,<6.0.0"
+  # Every collection comes from its source repository, so an install does not
+  # need the Galaxy server.
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: cc761228a823927e5e9e85a6d8b0683aa0269ddd # 14.1.0
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: ade613b433b4511d918141ad926b88b5c623a207 # 5.4.2
+  # community.docker depends on it.
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f # 1.1.5
   # RustFS inventory resolver: s3_object
-  - name: amazon.aws
-    version: ">=11.3.0"
-  - name: community.hashi_vault
-    version: ">=6.0.0"
+  - name: https://github.com/ansible-collections/amazon.aws.git
+    type: git
+    version: f0a5a5eb42e381cf1783d93ebc819cd385c82ee7 # 12.2.0
+  - name: https://github.com/ansible-collections/community.hashi_vault.git
+    type: git
+    version: 1b1698a6e065d88663c8cd460bdb1998aca00aeb # 7.1.0
 
   # Shared homelab roles (inventory_resolve). A collection, not a `roles:` git
   # entry: `ansible-galaxy role install` archives the whole repo, then picks
