@@ -65,10 +65,13 @@ jobs:
           restore-keys: |
             ansible-galaxy-v2-${{ runner.os }}-
 
-      - name: Install Ansible dependencies
+      - name: Install Ansible collections
         if: steps.galaxy-cache.outputs.cache-hit != 'true'
-        run: |
-          ansible-galaxy install -r requirements.yml --force
+        uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
+
+      - name: Install Ansible roles
+        if: steps.galaxy-cache.outputs.cache-hit != 'true'
+        run: ansible-galaxy role install -r requirements.yml --force
 
       - name: Syntax check deploy.yml
         run: |
@@ -166,9 +169,11 @@ jobs:
 
       - name: Install Ansible collections
         if: steps.galaxy-cache.outputs.cache-hit != 'true'
-        run: |
-          ansible-galaxy collection install ansible.utils
-          ansible-galaxy install -r requirements.yml --force
+        uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
+
+      - name: Install Ansible roles
+        if: steps.galaxy-cache.outputs.cache-hit != 'true'
+        run: ansible-galaxy role install -r requirements.yml --force
 
       - name: Verify tofu inventory loads correctly
         env:
