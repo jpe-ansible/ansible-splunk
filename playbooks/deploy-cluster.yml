@@ -13,7 +13,7 @@
 #     playbooks/deploy-cluster.yml
 #
 # Required environment:
-#   SPLUNK_PASSWORD, SPLUNK_PACKAGE_URL_FULL, SPLUNK_IDXC_PASS4SYMMKEY,
+#   SPLUNK_PACKAGE_URL_FULL, SPLUNK_IDXC_PASS4SYMMKEY,
 #   SPLUNK_GENERAL_PASS4SYMMKEY, PROXMOX_DOMAIN, PROXMOX_SSH_KEY_PATH,
 #   SPLUNK_LICENSE (raw .lic XML — clustering cannot run on a Free license)
 
@@ -28,7 +28,7 @@
     - name: Assert required environment variables
       ansible.builtin.assert:
         that:
-          - lookup('env', 'SPLUNK_PASSWORD') | length > 0
+          - splunk_admin_password | default('') | length > 0
           - lookup('env', 'SPLUNK_PACKAGE_URL_FULL') | length > 0
           - lookup('env', 'SPLUNK_IDXC_PASS4SYMMKEY') | length > 0
           - lookup('env', 'SPLUNK_GENERAL_PASS4SYMMKEY') | length > 0
@@ -36,7 +36,7 @@
           - lookup('env', 'SPLUNK_LICENSE') | length > 0
           - lookup('env', 'PROXMOX_SSH_KEY_PATH') | length > 0
         fail_msg: >-
-          Set SPLUNK_PASSWORD, SPLUNK_PACKAGE_URL_FULL,
+          Provide the admin password (OpenBao) and set SPLUNK_PACKAGE_URL_FULL,
           SPLUNK_IDXC_PASS4SYMMKEY, SPLUNK_GENERAL_PASS4SYMMKEY,
           PROXMOX_DOMAIN, SPLUNK_LICENSE and PROXMOX_SSH_KEY_PATH.
 

@@ -183,24 +183,20 @@ Key defaults in `roles/splunk_docker/defaults/main/`:
 
 ## Secrets
 
-The playbooks read these as plain environment variables.
+The playbooks read these as plain environment variables. The Splunk admin password is not one of them:
+`inventory/load_tofu.yml` reads it from OpenBao into `splunk_admin_password`.
 
 | Environment variable | Ansible Variable | Purpose |
 | --- | --- | --- |
-| `SPLUNK_PASSWORD` | `splunk_docker_password` | Splunk admin password |
 | `HEC_NAMESPACE` | `splunk_docker_hec_namespace` | UUID namespace for per-index HEC token derivation (required) |
 | `SPLUNK_HEC_TOKEN` | `splunk_docker_hec_token_values.legacy` | Shared legacy HEC token (always required) |
 | `SPLUNK_MCP_TOKEN` | — | MCP Server Bearer token (client-side). Minted per managed user by the role — see [Managed service users](#managed-service-users) |
 | `PROXMOX_SSH_KEY_PATH` | — | SSH key for VM access |
 
-> **Rotating `SPLUNK_PASSWORD`:** the splunk/splunk image seeds the admin password
-> from `SPLUNK_PASSWORD` only on the container's first boot, when
-> `/opt/splunk/etc/passwd` is absent. Because `etc/` is a persistent disk mount,
-> changing `SPLUNK_PASSWORD` afterward does **not** update the running admin — the
-> entrypoint's Ansible then loops on a "Get existing HEC token" 401. After any
-> rotation you must reset the container admin via the standard
-> [user-seed.conf](https://docs.splunk.com/Documentation/Splunk/latest/Admin/User-seedconf)
-> procedure on the persistent `etc/` mount.
+> **Rotating the admin password:** the rotation writes the new value to OpenBao and starts the site playbook.
+> The splunk/splunk image seeds the admin only on the container's first boot, so the role compares the running
+> admin with the stored value and, on a mismatch, resets it through
+> [user-seed.conf](https://docs.splunk.com/Documentation/Splunk/latest/Admin/User-seedconf).
 
 ## Managed service users
 

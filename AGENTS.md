@@ -90,7 +90,8 @@ documented once at
 
 ### External services
 
-- **Environment**: `SPLUNK_PASSWORD`, `HEC_NAMESPACE`,
+- **OpenBao**: the admin password (`splunk_admin_password`, read by `inventory/load_tofu.yml`).
+- **Environment**: `HEC_NAMESPACE`,
   `SPLUNK_HEC_TOKEN`, `PROXMOX_SSH_KEY_PATH`,
   `OBJECT_STORAGE_ROOT_USER`, `OBJECT_STORAGE_ROOT_PASSWORD`,
   `SPLUNK_DOCKER_ADDONS_PRIVATE` (JSON list of extra add-on entries; empty when unset).
@@ -232,7 +233,6 @@ enabled:
 
 | Secret | Purpose |
 | --- | --- |
-| `SPLUNK_PASSWORD` | Admin password |
 | `HEC_NAMESPACE` | UUID namespace for per-index HEC token derivation (required) |
 | `SPLUNK_HEC_TOKEN` | Shared legacy HEC token (always required) |
 | `SPLUNK_MCP_TOKEN` | Client-side MCP Bearer token minted per managed user and published with `SPLUNK_MCP_URL` to the secret store |

@@ -14,7 +14,7 @@
     validate_certs: false
     method: GET
     user: admin
-    password: "{{ splunk_docker_password | default(lookup('env', 'SPLUNK_PASSWORD')) }}"
+    password: "{{ splunk_docker_password | default(splunk_admin_password) }}"
     force_basic_auth: true
     status_code: 200
   register: splunk_docker_verify_hec_live_stanzas
@@ -30,7 +30,7 @@
       Could not query Splunk's HEC input list (status
       {{ splunk_docker_verify_hec_live_stanzas.status | default('unknown') }}) --
       cannot verify index completeness. Check that Splunk is up and
-      SPLUNK_PASSWORD is correct.
+      the admin password is correct.
   when: (splunk_docker_verify_hec_live_stanzas.status | default(0)) != 200
 
 - name: Compute which configured indexes are missing a live, enabled HEC stanza

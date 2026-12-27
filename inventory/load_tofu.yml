@@ -26,6 +26,17 @@
         inventory_resolve_required_keys: [splunk_vm]
         inventory_resolve_fail_when_unresolved: false
 
+    # The rotation writes the admin password to this path only. A play that needs
+    # it asserts splunk_admin_password (group_vars/all.yml), so a run without a
+    # secret store still loads the inventory.
+    - name: Read the Splunk admin password from OpenBao
+      ansible.builtin.include_role:
+        name: dryvist.homelab.openbao_secrets
+      vars:
+        openbao_secrets_domains:
+          - name: observability
+            paths: [platform/splunk/main]
+
     # Static fallback (hosts.yml splunk-01) needs SPLUNK_VM_HOST, named
     # explicitly. The hostname is not defaulted anywhere outside deployment.json
     # — see hosts.yml for why a second copy of it is a silent-staleness bug.

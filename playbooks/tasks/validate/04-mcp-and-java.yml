@@ -2,7 +2,7 @@
 - name: Validate MCP Server REST API
   when:
     - splunk_docker_mcp_app_exists
-    - lookup('env', 'SPLUNK_PASSWORD') | length > 0
+    - splunk_admin_password | default('') | length > 0
   vars:
     mcp_app_dir: >-
       {{ (splunk_docker_addons
@@ -16,7 +16,7 @@
           https://localhost:{{ (splunk_docker_mgmt_port | default(_splunk_docker_defaults.splunk_docker_mgmt_port)) }}/services/apps/local/{{ mcp_app_dir }}
         method: GET
         user: admin
-        password: "{{ lookup('env', 'SPLUNK_PASSWORD') }}"
+        password: "{{ splunk_admin_password }}"
         force_basic_auth: true
         validate_certs: false
         status_code: 200

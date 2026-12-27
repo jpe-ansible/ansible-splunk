@@ -14,7 +14,6 @@ splunk_package_arch: linux-amd64
 
 # --- Admin identity ---
 splunk_admin_username: admin
-splunk_admin_password: "{{ lookup('env', 'SPLUNK_PASSWORD') }}"
 
 # --- Cluster domain (FQDN-first; never an IP) ---
 splunk_cluster_domain: "{{ lookup('env', 'PROXMOX_DOMAIN') }}"

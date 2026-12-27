@@ -20,16 +20,16 @@
     - name: Validate required environment variables
       ansible.builtin.assert:
         that:
-          - lookup('env', 'SPLUNK_PASSWORD') | length > 0
+          - splunk_admin_password | default('') | length > 0
           - lookup('env', 'SPLUNK_HEC_TOKEN') | length > 0
         fail_msg: >-
-          SPLUNK_PASSWORD and SPLUNK_HEC_TOKEN environment variables must be set
+          The admin password (OpenBao) and SPLUNK_HEC_TOKEN (environment) must be set
       run_once: true
       delegate_to: localhost
 
     - name: Set Splunk credentials from environment
       ansible.builtin.set_fact:
-        splunk_docker_password: "{{ lookup('env', 'SPLUNK_PASSWORD') }}"
+        splunk_docker_password: "{{ splunk_admin_password }}"
         splunk_docker_hec_token: "{{ lookup('env', 'SPLUNK_HEC_TOKEN') }}"
       no_log: true
 
