@@ -51,12 +51,11 @@ splunk_docker_password: ""
 # Saved-search alert delivery: the ntfy alert hub, which fans out to Slack and
 # Zammad. Required: assert_alerting_gates.yml fails the converge when empty.
 #
-# Full topic URL, delivered via Splunk's built-in webhook alert action (the URL
-# is allowlisted in alert_actions.conf.j2). ntfy is a Traefik ingress route, so
+# Topic URL. The role keeps its base and sets the level as the topic. ntfy is a Traefik ingress route, so
 # its name lives under the ingress subdomain (PROXMOX_SUBDOMAIN, the same base
 # the traefik role serves), never the apex.
 splunk_docker_alert_ntfy_url: >-
-  {{ ('https://ntfy.' ~ lookup('env', 'PROXMOX_SUBDOMAIN') ~ '/keystone')
+  {{ ('https://ntfy.' ~ lookup('env', 'PROXMOX_SUBDOMAIN') ~ '/alert')
      if lookup('env', 'PROXMOX_SUBDOMAIN') else '' }}
 
 # Splunk Web base used by saved-search links. The ingress name comes from the
@@ -64,11 +63,6 @@ splunk_docker_alert_ntfy_url: >-
 splunk_docker_web_base_url: >-
   {{ ('https://splunk.' ~ lookup('env', 'PROXMOX_SUBDOMAIN'))
      if lookup('env', 'PROXMOX_SUBDOMAIN') else '' }}
-
-# Paging alerts (severity >= splunk_docker_alert_page_min_severity) publish to
-# the hub's critical topic, which also posts to the critical-alerts channel.
-# Same hub as splunk_docker_alert_ntfy_url, only the topic differs.
-splunk_docker_alert_ntfy_page_topic: critical
 
 # Splunk General Terms acceptance string for SPLUNK_GENERAL_TERMS env var.
 # Override in staging to point at non-prod terms acceptance strings if Splunk

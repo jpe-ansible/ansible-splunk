@@ -19,27 +19,13 @@ splunk_docker_alert_ntfy_template: "?tpl=yes\
   &m=%7B%7Bor%20.result.summary%20.result.proof%20.result.message%20%22See%20the%20search%20results.%22%7D%7D\
   &click=$results_link$&tags="
 
-# Searches that still use the role's delivery settings need keystone and status.
+# $result.severity$ is there because Splunk checks the address before it fills in the level.
 splunk_docker_alert_webhook_allowlist: >-
-  ^{{ splunk_docker_alert_ntfy_base | regex_escape }}/(critical|alert|info|keystone|status|\$result\.severity\$)(\?.*)?$
+  ^{{ splunk_docker_alert_ntfy_base | regex_escape }}/(critical|alert|info|\$result\.severity\$)(\?.*)?$
 
-# REST API form of the webhook delivery in savedsearches.conf.j2. The API's
+# Delivery of the overridden searches, which ship in other apps. The API's
 # `actions` list controls which alert actions are enabled; `action.webhook` is
 # returned as the derived enabled state.
 splunk_docker_saved_search_delivery_ntfy:
   actions: webhook
-  action.webhook.param.url: "{{ splunk_docker_alert_ntfy_url }}{{ splunk_docker_alert_ntfy_query }}"
-
-# Query string on every hub publish. ntfy renders Splunk's webhook JSON body
-# with these URL-encoded Go templates (tpl=yes):
-#   title:   Splunk: {{.search_name}}, and " - {{.result.ticket_for}}" if the row has that field: a ticket of its own
-#   message: {{.search_name}} fired in {{.app}}, <each first-result field as k=v>
-# so Slack and Zammad get a readable title (also the Zammad dedupe key) rather
-# than the raw JSON. Literal braces are URL-encoded, so Jinja leaves them alone.
-splunk_docker_alert_ntfy_query: "?priority=high&tpl=yes\
-  &t=Splunk%3A%20%7B%7B.search_name%7D%7D\
-  %7B%7Bif%20.result%7D%7D%7B%7Bif%20.result.ticket_for%7D%7D%20-%20%7B%7B.result.ticket_for%7D%7D%7B%7Bend%7D%7D%7B%7Bend%7D%7D\
-  &m=%7B%7B.search_name%7D%7D%20fired%20in%20%7B%7B.app%7D%7D%2C%20\
-  %7B%7Bif%20.result%7D%7D%7B%7Brange%20%24k%2C%20%24v%20%3A%3D%20.result%7D%7D\
-  %7B%7B%24k%7D%7D%3D%7B%7B%24v%7D%7D%20%7B%7Bend%7D%7D\
-  %7B%7Belse%7D%7Dno%20result%20fields%7B%7Bend%7D%7D"
+  action.webhook.param.url: "{{ splunk_docker_alert_ntfy_base }}/alert{{ splunk_docker_alert_ntfy_template }}observability,firing"

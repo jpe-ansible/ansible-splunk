@@ -1,77 +1,9 @@
 ---
-# The scheduler runs saved searches in an app context.
-- name: Create the homelab_alerts app directories
+# The packaged app splunk-homelab-alerts owns every alert rule.
+- name: Remove the alert app that this role rendered itself
   ansible.builtin.file:
-    path: "{{ splunk_docker_etc_dir }}/apps/homelab_alerts/{{ item }}"
-    state: directory
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0755'
-  loop: [default, local, lookups, metadata]
-  tags: [alerting]
-
-- name: Deploy the homelab_alerts app manifest
-  ansible.builtin.copy:
-    content: |
-      # Managed by the splunk_docker Ansible role.
-      [install]
-      state = enabled
-      [package]
-      id = homelab_alerts
-      [ui]
-      is_visible = 0
-      label = Homelab Alerts
-    dest: "{{ splunk_docker_etc_dir }}/apps/homelab_alerts/default/app.conf"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0644'
-  notify: Restart Splunk container
-  tags: [alerting]
-
-# export = system reproduces the sharing the searches already had in the system
-# namespace, so they stay visible (and their Triggered Alerts stay reachable)
-# from the Search app rather than being hidden inside an is_visible=0 app.
-- name: Deploy the homelab_alerts app metadata
-  ansible.builtin.copy:
-    content: |
-      # Managed by the splunk_docker Ansible role.
-      []
-      access = read : [ * ], write : [ admin ]
-      export = system
-    dest: "{{ splunk_docker_etc_dir }}/apps/homelab_alerts/metadata/local.meta"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0644'
-  notify: Restart Splunk container
-  tags: [alerting]
-
-# CSV lookups are read at search time, so roster changes need no restart.
-- name: Render PVE OS emitter roster from published inventory
-  ansible.builtin.template:
-    src: lookups/os_pve_emitters.csv.j2
-    dest: "{{ splunk_docker_etc_dir }}/apps/homelab_alerts/lookups/{{ splunk_docker_os_emitter_roster.pve_lookup }}"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0644'
-  tags: [alerting]
-
-- name: Seed the rolling OS expected-host lookup from PVE inventory
-  ansible.builtin.template:
-    src: lookups/os_pve_emitters.csv.j2
-    dest: "{{ splunk_docker_etc_dir }}/apps/homelab_alerts/lookups/{{ splunk_docker_os_emitter_roster.expected_lookup }}"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0644'
-    force: false
-  tags: [alerting]
-
-- name: Deploy savedsearches.conf for pipeline-silence alerts
-  ansible.builtin.template:
-    src: savedsearches.conf.j2
-    dest: "{{ splunk_docker_etc_dir }}/apps/homelab_alerts/local/savedsearches.conf"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0644'
+    path: "{{ splunk_docker_etc_dir }}/apps/homelab_alerts"
+    state: absent
   notify: Restart Splunk container
   tags: [alerting]
 

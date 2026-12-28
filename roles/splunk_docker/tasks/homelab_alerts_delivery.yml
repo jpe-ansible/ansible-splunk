@@ -46,3 +46,14 @@
   when: splunk_docker_homelab_alerts_app.stat.exists
   notify: Restart Splunk container
   tags: [alerting]
+
+# The weekly list of silent systems reads this file at search time, so a change needs no restart.
+- name: Write the inventory's systems into the alert app
+  ansible.builtin.template:
+    src: lookups/os_pve_emitters.csv.j2
+    dest: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/lookups/pve_os_emitters.csv"
+    owner: "{{ splunk_docker_user }}"
+    group: "{{ splunk_docker_group }}"
+    mode: '0644'
+  when: splunk_docker_homelab_alerts_app.stat.exists
+  tags: [alerting]

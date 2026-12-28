@@ -194,9 +194,7 @@
 - name: Configure the role-owned configuration files
   ansible.builtin.include_tasks: configure_managed_configs.yml
 
-# The alerts live in an app, NOT in system/local -- the contract, the tasks
-# and the `alerting` tag scope live in deploy_alerting.yml.
-- name: Deploy the alerting app and its delivery config
+- name: Remove alert settings outside the packaged alert app
   ansible.builtin.include_tasks: deploy_alerting.yml
   tags: [alerting]
 

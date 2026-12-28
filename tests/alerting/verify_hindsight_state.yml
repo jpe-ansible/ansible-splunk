@@ -5,8 +5,6 @@
   gather_facts: false
   vars:
     splunk_docker_alert_ntfy_url: https://example.test/alerts
-    splunk_docker_silence_detectors: []
-    splunk_docker_indexes: []
   tasks:
     - name: Accept absent and Boolean desired state
       ansible.builtin.include_tasks: ../../roles/splunk_docker/tasks/assert_alerting_gates.yml
