@@ -159,10 +159,10 @@ splunk_docker_roles:
       - vscode
     srch_indexes_default: *e2e_search_indexes
     srch_filter: >-
-      (TERM(e2e-*) (source="http:*" OR source="syslog:*"))
-      OR index=netflow
-      OR (index=llm sourcetype="mlx:metrics")
-      OR (index=firewall sourcetype="macos:firewall")
+      ((TERM(e2e-*) (source::http:* OR source::syslog:*))
+      OR index::netflow
+      OR (index::llm sourcetype::mlx:metrics)
+      OR (index::firewall sourcetype::macos:firewall))
     srch_jobs_quota: 10
     capabilities:
       - search
