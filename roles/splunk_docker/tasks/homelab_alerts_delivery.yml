@@ -1,64 +1,48 @@
 ---
-# Delivery overlay for the packaged splunk-homelab-alerts app, included from
-# main.yml after "Install apps and add-ons" -- apps.yml deletes the whole app
-# directory on every version upgrade, so an overlay rendered before it is
-# wiped in the same run.
-#
-# The app ships its own default/savedsearches.conf whose [default] stanza
-# turns action.zammad on for every detector, but no Zammad alert action is
-# configured on this instance -- Zammad and Slack are reached only through
-# the ntfy hub webhook (see the header of savedsearches.conf.j2 and
-# assert_alerting_gates.yml), so as shipped those detectors deliver
-# nowhere. A same-app local/ file layers above the packaged default and
-# item-merges with it: the dead Zammad action goes off, the hub webhook
-# goes on, and every other packaged default (scheduling, tracking,
-# severities) is left untouched.
-#
-# A stanza whose own body sets action.zammad = 0 is one of the app's
-# scheduled reports, not a detector, and would inherit action.webhook = 1
-# from the [default] above -- posting to the hub on every scheduled run.
-# Each one is therefore re-disabled per stanza, derived from the INSTALLED
-# file at converge time: a hand-maintained copy here would drift from the
-# packaged app on its next release.
-
-- name: Read the installed splunk-homelab-alerts savedsearches.conf
-  ansible.builtin.slurp:
-    src: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/default/savedsearches.conf"
-  register: splunk_docker_homelab_alerts_app_savedsearches
-  failed_when: false  # app not installed -> the overlay tasks below skip
+# The app must be installed before its local settings are written.
+- name: Check that the alert app is installed
+  ansible.builtin.stat:
+    path: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/default/app.conf"
+  register: splunk_docker_homelab_alerts_app
   tags: [alerting]
 
-- name: Ensure the splunk-homelab-alerts app-local directory exists
+- name: Ensure the alert app local directory exists
   ansible.builtin.file:
     path: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/local"
     state: directory
     owner: "{{ splunk_docker_user }}"
     group: "{{ splunk_docker_group }}"
     mode: '0755'
-  when: splunk_docker_homelab_alerts_app_savedsearches.content is defined
+  when: splunk_docker_homelab_alerts_app.stat.exists
   tags: [alerting]
 
-- name: Render the splunk-homelab-alerts delivery overlay
-  ansible.builtin.template:
-    src: homelab_alerts_app_delivery.conf.j2
-    dest: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/local/savedsearches.conf"
+# Each file is written whole: an update keeps local/, and a leftover per-search setting would win over the app's own.
+- name: Set the alert app's local delivery and web address
+  ansible.builtin.copy:
+    dest: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/local/{{ item.file }}.conf"
+    content: "[{{ item.section }}]\n{{ item.settings }}"
     owner: "{{ splunk_docker_user }}"
     group: "{{ splunk_docker_group }}"
     mode: '0644'
-  vars:
-    splunk_docker_homelab_alerts_app_conf: >-
-      {{ splunk_docker_homelab_alerts_app_savedsearches.content | b64decode }}
-  when: splunk_docker_homelab_alerts_app_savedsearches.content is defined
-  notify: Restart Splunk container
-  tags: [alerting]
+  loop:
+    - file: savedsearches
+      section: default
+      settings: |
+        action.webhook = 1
+        action.webhook.param.url = {{ splunk_docker_alert_ntfy_base }}/$result.severity${{ splunk_docker_alert_ntfy_template }}$result.hub_tags$
+    - file: macros
+      section: agent_evals_web_base
+      settings: |
+        definition = {{ splunk_docker_web_base_url | to_json }}
+    - file: alert_actions
+      section: default
+      settings: |
+        hostname = {{ splunk_docker_web_base_url }}
 
-- name: Render the splunk-homelab-alerts agent-evals macro override
-  ansible.builtin.template:
-    src: homelab_alerts_app_macros.conf.j2
-    dest: "{{ splunk_docker_etc_dir }}/apps/splunk-homelab-alerts/local/macros.conf"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0644'
-  when: splunk_docker_homelab_alerts_app_savedsearches.content is defined
+        [webhook]
+        allowlist.ntfy = {{ splunk_docker_alert_webhook_allowlist }}
+  loop_control:
+    label: "{{ item.file }}"
+  when: splunk_docker_homelab_alerts_app.stat.exists
   notify: Restart Splunk container
   tags: [alerting]

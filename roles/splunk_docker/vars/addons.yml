@@ -114,12 +114,17 @@ splunk_docker_addons:
     app_dir: splunk-homelab-alerts
     github_repo: JacobPEvans/splunk-homelab-alerts
     # renovate: datasource=github-releases depName=JacobPEvans/splunk-homelab-alerts
-    pin_version: "v0.46.1"
+    pin_version: "v0.48.0"
   - filename: splunk-homelab-dashboards.tar
     app_dir: splunk-homelab-dashboards
     github_repo: JacobPEvans/splunk-homelab-dashboards
     # renovate: datasource=github-releases depName=JacobPEvans/splunk-homelab-dashboards
     pin_version: "v0.2.0"
+  - filename: criblvision.spl
+    app_dir: criblvision
+    github_repo: criblio/criblvision
+    # renovate: datasource=github-releases depName=criblio/criblvision
+    pin_version: "v4.6.1"
 
 # App directories this role removes. An entry that is also declared above stays installed.
 splunk_docker_retired_apps:

@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.154.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.153.1...v0.154.0) (2026-12-27)
+
+
+### Features
+
+* **splunk_docker:** install CriblVision ([#1176](https://github.com/jpe-ansible/ansible-splunk/issues/1176)) ([ddc89b9](https://github.com/jpe-ansible/ansible-splunk/commit/ddc89b9151b05b67a6479741d8d703fa9788b587))
+
+## [0.153.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.153.0...v0.153.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.47.2 ([#1172](https://github.com/jpe-ansible/ansible-splunk/issues/1172)) ([bd7d1cd](https://github.com/jpe-ansible/ansible-splunk/commit/bd7d1cd83f7a1a63ac667c1a4a6a74f739fb7e1f))
+
+## [0.153.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.152.2...v0.153.0) (2026-12-27)
+
+
+### Features
+
+* **splunk_docker:** send packaged alerts to the topic of their level ([#1168](https://github.com/jpe-ansible/ansible-splunk/issues/1168)) ([c33728b](https://github.com/jpe-ansible/ansible-splunk/commit/c33728b66dc60992160359f5d5ee1b1a31437a93))
+
+## [0.152.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.152.1...v0.152.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.47.1 ([#1169](https://github.com/jpe-ansible/ansible-splunk/issues/1169)) ([665df4a](https://github.com/jpe-ansible/ansible-splunk/commit/665df4a6d7bc7d407cca9fb4c1490b3d25338e57))
+
+## [0.152.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.152.0...v0.152.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.47.0 ([#1165](https://github.com/jpe-ansible/ansible-splunk/issues/1165)) ([fa3c5f4](https://github.com/jpe-ansible/ansible-splunk/commit/fa3c5f41ec2004627871d3626a788cf057f51108))
+
+## [0.152.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.151.5...v0.152.0) (2026-12-27)
+
+
+### Features
+
+* **splunk_docker:** accept a second shared HEC token ([#1163](https://github.com/jpe-ansible/ansible-splunk/issues/1163)) ([e57e91b](https://github.com/jpe-ansible/ansible-splunk/commit/e57e91b4078ae19d6c44f42bde7ae6c9b0348169))
+
 ## [0.151.5](https://github.com/jpe-ansible/ansible-splunk/compare/v0.151.4...v0.151.5) (2026-12-27)
 
 
