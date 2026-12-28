@@ -4,6 +4,7 @@
     that:
       - lookup('env', 'SPLUNKBASE_USERNAME') | length > 0
       - lookup('env', 'SPLUNKBASE_PASSWORD') | length > 0
+      - ((openbao_secrets_by_domain | default({})).splunk_addons_s3 | default({})).AWS_ACCESS_KEY_ID | default('') | length > 0
       - ((openbao_secrets_by_domain | default({})).splunk_addons_s3 | default({})).AWS_SECRET_ACCESS_KEY | default('') | length > 0
     fail_msg: >-
       Missing SPLUNKBASE_USERNAME or SPLUNKBASE_PASSWORD in the environment, or
