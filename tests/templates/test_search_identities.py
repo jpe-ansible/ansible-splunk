@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Assert the declared Splunk search identities retain their intended boundaries."""
 
+import re
 from pathlib import Path
 
 import yaml
@@ -64,5 +65,8 @@ assert e2e_role["imported_roles"] == []
 assert e2e_role["capabilities"] == ["search"]
 assert set(e2e_role["srch_indexes_allowed"]) <= set(declared_indexes)
 assert set(e2e_role["srch_indexes_allowed"]) != set(declared_indexes)
+# Anything outside the marker lines is limited to three named feeds, so no agent session is readable.
+assert e2e_role["srch_filter"].startswith('(TERM(e2e-*) (source="http:*" OR source="syslog:*")) OR ')
+assert re.findall(r"index=(\w+)", e2e_role["srch_filter"]) == ["netflow", "llm", "firewall"]
 
 print("PASS: release-test search has only search capability on a declared subset of indexes")
