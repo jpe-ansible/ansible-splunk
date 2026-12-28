@@ -22,7 +22,7 @@ splunk_docker_token_list:
       - name: live-future-expiry
         content:
           status: enabled
-          claims: { sub: hermes, aud: mcp, nbr: "{{ (now(utc=true, fmt='%s') | int) - 500 }}", exp: "{{ (now(utc=true, fmt='%s') | int) + 100000 }}" }
+          claims: { sub: hermes, aud: mcp, nbr: "{{ (now(utc=true, fmt='%s') | int) - 500 }}", exp: "{{ (now(utc=true, fmt='%s') | int) + 3000000 }}" }
       - name: live-no-expiry
         content:
           status: enabled
