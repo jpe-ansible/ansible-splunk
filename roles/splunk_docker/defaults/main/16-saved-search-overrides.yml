@@ -4,16 +4,10 @@
 # app and the search; `settings` is plain YAML posted to
 # servicesNS/nobody/<app>/saved/searches/<name>, and only keys whose live
 # value differs are sent. Delivery is added to every entry from
-# splunk_docker_saved_search_delivery below, so it is not repeated here.
+# splunk_docker_saved_search_delivery_ntfy below, so it is not repeated here.
 # Empty here, like splunk_docker_roles: the entries live in inventory, and a
 # test instance that does not expose the management port declares none.
 splunk_docker_saved_search_overrides: []
-
-# Splunk stores a number. The level name is also the ntfy topic.
-splunk_docker_alert_topics:
-  1: info
-  3: alert
-  5: critical
 
 splunk_docker_alert_ntfy_base: "{{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}"
 
@@ -24,6 +18,10 @@ splunk_docker_alert_ntfy_template: "?tpl=yes\
   %7B%7Bif%20.result.ticket_for%7D%7D%20-%20%7B%7B.result.ticket_for%7D%7D%7B%7Bend%7D%7D\
   &m=%7B%7Bor%20.result.summary%20.result.proof%20.result.message%20%22See%20the%20search%20results.%22%7D%7D\
   &click=$results_link$&tags="
+
+# Searches that still use the role's delivery settings need keystone and status.
+splunk_docker_alert_webhook_allowlist: >-
+  ^{{ splunk_docker_alert_ntfy_base | regex_escape }}/(critical|alert|info|keystone|status|\$result\.severity\$)(\?.*)?$
 
 # REST API form of the webhook delivery in savedsearches.conf.j2. The API's
 # `actions` list controls which alert actions are enabled; `action.webhook` is

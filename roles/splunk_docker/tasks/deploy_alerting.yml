@@ -1,24 +1,5 @@
 ---
-# The alerting pipeline deployment: the homelab_alerts app (manifest,
-# metadata, lookups, saved searches), the removal of the legacy system-namespace
-# copy, and the system-local alert_actions.conf that allowlists the hub webhook.
-# Included from main.yml before the container starts, so a first converge comes
-# up with its alerts already in place.
-#
-# The alerts live in an app, NOT in system/local. Splunk's scheduler dispatches
-# saved searches per app context and never walks the system namespace, so a
-# scheduled search in etc/system/local/savedsearches.conf is accepted, reports
-# enableSched=1, and is never run: next_scheduled_time stays empty forever and
-# no scheduler row for it is ever logged. The failure is silent in every
-# direction, which is what makes the path a contract rather than a detail --
-# tests/templates/test_alerts_app_namespace.py guards it. Alert ACTIONS
-# (alert_actions.conf below) are unaffected and stay in system/local; only
-# saved searches need the app context.
-# The `alerting` tag scopes a converge to the alert configuration alone. The
-# role previously carried no tags at all, which made `--tags <anything>` run
-# zero tasks and exit 0 — indistinguishable from "already converged", and the
-# same silent-success shape that hid the original pipeline outage. Deploying
-# alert config without also rotating service tokens needs this scope.
+# The scheduler runs saved searches in an app context.
 - name: Create the homelab_alerts app directories
   ansible.builtin.file:
     path: "{{ splunk_docker_etc_dir }}/apps/homelab_alerts/{{ item }}"
@@ -94,9 +75,6 @@
   notify: Restart Splunk container
   tags: [alerting]
 
-# Without this the old stanzas survive in the system namespace as a second,
-# permanently-dead copy of every alert name, which is exactly the state that
-# made the defect hard to see in the first place.
 - name: Remove the never-dispatched system-namespace savedsearches.conf
   ansible.builtin.file:
     path: "{{ splunk_docker_etc_dir }}/system/local/savedsearches.conf"
@@ -104,15 +82,13 @@
   notify: Restart Splunk container
   tags: [alerting]
 
-# 0600 + diff:false, not 0644: carries the Slack webhook URL (a credential),
-# so neither the file on disk nor the converge diff may expose it.
-- name: Deploy alert_actions.conf for ntfy webhook allowlist + Slack delivery
-  ansible.builtin.template:
-    src: alert_actions.conf.j2
-    dest: "{{ splunk_docker_etc_dir }}/system/local/alert_actions.conf"
-    owner: "{{ splunk_docker_user }}"
-    group: "{{ splunk_docker_group }}"
-    mode: '0600'
-  diff: false
+# Only the packaged app supplies the webhook allowlist.
+- name: Remove webhook settings outside the alert app
+  ansible.builtin.file:
+    path: "{{ splunk_docker_etc_dir }}/{{ item }}"
+    state: absent
+  loop:
+    - system/local/alert_actions.conf
+    - apps/alert_webhook/local/alert_actions.conf
   notify: Restart Splunk container
   tags: [alerting]
