@@ -58,3 +58,11 @@ assert "admin" not in hermes_role["capabilities"]
 assert "user" in hermes_role["imported_roles"]
 
 print("PASS: platform search has only search capability on declared non-internal indexes")
+
+e2e_role = next(role for role in inventory["splunk_docker_roles"] if role["name"] == "e2e_search")
+assert e2e_role["imported_roles"] == []
+assert e2e_role["capabilities"] == ["search"]
+assert set(e2e_role["srch_indexes_allowed"]) <= set(declared_indexes)
+assert set(e2e_role["srch_indexes_allowed"]) != set(declared_indexes)
+
+print("PASS: release-test search has only search capability on a declared subset of indexes")

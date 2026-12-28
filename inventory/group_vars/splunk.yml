@@ -122,6 +122,44 @@ splunk_docker_roles:
     srch_indexes_default: "{{ splunk_docker_indexes | map(attribute='name') | list }}"
     capabilities:
       - search
+  # Read-only search for the release tests of the logging pipeline, limited to
+  # the indexes those tests query. The matrix runs its suites in parallel.
+  - name: e2e_search
+    imported_roles: []
+    srch_indexes_allowed: &e2e_search_indexes
+      - agentgateway
+      - claude
+      - clickhouse
+      - codex
+      - dify
+      - dns
+      - docling
+      - e2e
+      - firewall
+      - gemini
+      - hermes
+      - hindsight
+      - honeypot
+      - langflow
+      - langfuse
+      - langgraph
+      - llm
+      - netflow
+      - openai
+      - openbao_audit
+      - os
+      - os_proxmox
+      - otel_traces
+      - phoenix
+      - proxy
+      - qdrant
+      - semaphore
+      - unifi
+      - vscode
+    srch_indexes_default: *e2e_search_indexes
+    srch_jobs_quota: 10
+    capabilities:
+      - search
   # Grants ONLY the capability to mint/manage tokens for other users — no
   # imported_roles, no index access. Held by svc-mcp-rotator (below), never by
   # hermes: minting is a separate identity from searching.
@@ -146,6 +184,13 @@ splunk_docker_users:
       - platform_search
     token_audience: "platform-search"
     token_openbao_path: "platform/splunk/search"
+    token_openbao_key: "SPLUNK_TOKEN"
+    url_openbao_key: ""
+  - name: svc-e2e-search
+    roles:
+      - e2e_search
+    token_audience: "e2e-search"
+    token_openbao_path: "apps/e2e-splunk"
     token_openbao_key: "SPLUNK_TOKEN"
     url_openbao_key: ""
 
