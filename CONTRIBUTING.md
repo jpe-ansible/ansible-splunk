@@ -54,7 +54,7 @@ ansible-playbook playbooks/validate.yml --syntax-check
 
 ```bash
 yamllint .
-ansible-lint playbooks/ roles/
+ansible-lint
 ```
 
 ### Molecule Tests

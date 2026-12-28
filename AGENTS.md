@@ -253,7 +253,8 @@ enabled:
   `.pre-commit-config.yaml`):
   `pre-commit/pre-commit-hooks@v6.0.0` meta-pack,
   `DavidAnson/markdownlint-cli2@v0.22.0`, `gitleaks/gitleaks@v8.30.1`,
-  `adrienverge/yamllint`, local `ansible-lint`.
+  `adrienverge/yamllint`. `ansible-lint` runs at every push, from the shared
+  machine-wide git hook, and in CI on the whole repository.
 
 Do NOT commit local copies of `.markdownlint-cli2.{jsonc,yaml}` that
 drift from the dryvist canonical, and do NOT re-introduce leniency
