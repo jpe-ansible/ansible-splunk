@@ -34,6 +34,7 @@ assert not allowlist.match(url.replace(base, "https://$result.hub$"))
 query = parse_qs(urlsplit(url).query)
 assert query["tpl"] == ["yes"] and query["click"] == ["$results_link$"]
 assert "splunk_docker_web_base_url" in settings["alert_actions"]["hostname"], "the Open link needs the public address"
+assert {i["file"]: i["section"] for i in task["loop"]}["alert_actions"] == "webhook", "only [webhook] is shared with all apps"
 assert query["tags"] == ["$result.hub_tags$"]
 assert query["t"] == ["Splunk: {{or .result.savedsearch_name .search_name}}{{if .result.ticket_for}} - {{.result.ticket_for}}{{end}}"]
 assert ".result.proof" in query["m"][0]
