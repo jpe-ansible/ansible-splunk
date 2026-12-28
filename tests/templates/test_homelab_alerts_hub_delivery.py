@@ -15,11 +15,10 @@ defaults = load_defaults(root)
 env = ansible_env(role / "templates")
 env.filters["regex_escape"] = re.escape
 base = env.from_string(defaults["splunk_docker_alert_ntfy_base"]).render(
-    splunk_docker_alert_ntfy_url="https://ntfy.example.test/keystone"
+    splunk_docker_alert_ntfy_url="https://ntfy.example.test/alert"
 )
 tasks = yaml.safe_load((role / "tasks/homelab_alerts_delivery.yml").read_text())
-task = tasks[-1]
-assert "ansible.builtin.copy" in task, "the files are written whole, so no old per-search setting survives"
+[task] = [t for t in tasks if "ansible.builtin.copy" in t]  # whole files, so no old per-search setting survives
 settings = {i["file"]: dict(line.split(" = ", 1) for line in i["settings"].splitlines() if " = " in line) for i in task["loop"]}
 assert settings["savedsearches"]["action.webhook"] == "1"
 context = {**defaults, "splunk_docker_alert_ntfy_base": base}
