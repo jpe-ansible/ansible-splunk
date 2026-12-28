@@ -24,38 +24,6 @@ repos:
 
   - repo: local
     hooks:
-      - id: ansible-lint
-        name: ansible-lint
-        # `env -u GIT_DIR ...` is required, not cosmetic. Git exports GIT_DIR,
-        # GIT_INDEX_FILE and GIT_WORK_TREE to every hook and children inherit
-        # them. ansible-lint auto-installs requirements.yml, and for a
-        # git-source entry that means `git clone` then `git checkout <sha>` —
-        # which, with GIT_DIR inherited, runs against THIS repo's object store
-        # instead of the clone. The pinned commit is genuinely not a ref here,
-        # so it fails with "upload-pack: not our ref" naming a SHA that is
-        # perfectly valid upstream.
-        # Lints only the staged files, one run at a time per machine; CI runs the full-repo lint.
-        entry: |-
-          sh -c '
-          mkdir -p "$HOME/.cache" && exec 9>"$HOME/.cache/pre-commit-ansible-lint.lock" || exit 1
-          msg="another ansible-lint is running on this machine; retry later"
-          if [ -x /usr/bin/lockf ]; then
-            # File mode: lockf waiting on a descriptor busy-polls a CPU core on macOS.
-            /usr/bin/lockf -s -t 900 "$HOME/.cache/pre-commit-ansible-lint.lock" \
-              env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE ansible-lint "$@"
-            rc=$?; [ "$rc" -eq 75 ] && echo "$msg"; exit "$rc"
-          elif command -v flock >/dev/null 2>&1; then
-            flock -w 900 9 || { echo "$msg"; exit 1; }
-          else
-            echo "ansible-lint: no lockf/flock found; running without the machine-wide lock" >&2
-          fi
-          exec env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE ansible-lint "$@"
-          ' ansible-lint
-        language: system
-        files: ^(playbooks|roles|inventory)/.*\.(yaml|yml)$
-        pass_filenames: true
-        stages: [pre-commit]
-
       - id: template-tests
         name: template render tests
         # tests/templates/*.py were reachable only by hand: 29 workflows and
