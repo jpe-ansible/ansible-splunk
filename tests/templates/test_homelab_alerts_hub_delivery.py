@@ -20,7 +20,7 @@ base = env.from_string(defaults["splunk_docker_alert_ntfy_base"]).render(
 tasks = yaml.safe_load((role / "tasks/homelab_alerts_delivery.yml").read_text())
 task = tasks[-1]
 assert "ansible.builtin.copy" in task, "the files are written whole, so no old per-search setting survives"
-settings = {i["file"]: dict(line.split(" = ", 1) for line in i["settings"].splitlines()) for i in task["loop"]}
+settings = {i["file"]: dict(line.split(" = ", 1) for line in i["settings"].splitlines() if " = " in line) for i in task["loop"]}
 assert settings["savedsearches"]["action.webhook"] == "1"
 context = {**defaults, "splunk_docker_alert_ntfy_base": base}
 allowlist = re.compile(env.from_string(env.from_string(
@@ -34,6 +34,7 @@ for level in ("$result.severity$", "critical", "alert", "info"):
 assert not allowlist.match(url.replace(base, "https://$result.hub$"))
 query = parse_qs(urlsplit(url).query)
 assert query["tpl"] == ["yes"] and query["click"] == ["$results_link$"]
+assert "splunk_docker_web_base_url" in settings["alert_actions"]["hostname"], "the Open link needs the public address"
 assert query["tags"] == ["$result.hub_tags$"]
 assert query["t"] == ["Splunk: {{or .result.savedsearch_name .search_name}}{{if .result.ticket_for}} - {{.result.ticket_for}}{{end}}"]
 assert ".result.proof" in query["m"][0]
