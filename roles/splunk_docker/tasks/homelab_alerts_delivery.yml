@@ -34,12 +34,11 @@
       section: agent_evals_web_base
       settings: |
         definition = {{ splunk_docker_web_base_url | to_json }}
+    # The app shares [webhook] with every app but not [default], so only here the address reaches all alerts.
     - file: alert_actions
-      section: default
+      section: webhook
       settings: |
         hostname = {{ splunk_docker_web_base_url }}
-
-        [webhook]
         allowlist.ntfy = {{ splunk_docker_alert_webhook_allowlist }}
   loop_control:
     label: "{{ item.file }}"
