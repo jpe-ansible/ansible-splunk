@@ -35,8 +35,11 @@
       settings: |
         definition = {{ splunk_docker_web_base_url | to_json }}
     - file: alert_actions
-      section: webhook
+      section: default
       settings: |
+        hostname = {{ splunk_docker_web_base_url }}
+
+        [webhook]
         allowlist.ntfy = {{ splunk_docker_alert_webhook_allowlist }}
   loop_control:
     label: "{{ item.file }}"
