@@ -2,6 +2,7 @@
 # Java Runtime for Splunk DB Connect
 # Disabled by default; enable in inventory for hosts that need DB Connect.
 splunk_docker_java_enabled: false
+# renovate: ignore - a Java release line, not a version
 splunk_docker_java_version: "21"
 # Pin to major version; for full pin use e.g. temurin-21-jre=21.0.7+6-1
 splunk_docker_java_package: "temurin-{{ splunk_docker_java_version }}-jre"
@@ -13,6 +14,7 @@ splunk_docker_java_container_home: "/opt/java"
 # MS SQL Server JDBC driver for DB Connect
 # Downloads mssql-jdbc from Maven Central into the DB Connect drivers/ directory.
 splunk_docker_mssql_driver_enabled: false
+# renovate: datasource=maven depName=com.microsoft.sqlserver:mssql-jdbc versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\.(?<compatibility>jre\d+)$
 splunk_docker_mssql_driver_version: "12.8.1.jre11"
 # SHA-256 that Maven Central publishes for this version; the two change together.
 splunk_docker_mssql_driver_sha256: "e6933c0711e598a224060e52ed31392f720a4a7664e85d8ae37c52a85b67ebb0"
