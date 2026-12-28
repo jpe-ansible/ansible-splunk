@@ -32,7 +32,7 @@
 #
 # Credentials (environment):
 #   SPLUNKBASE_USERNAME      / SPLUNKBASE_PASSWORD          — Splunk.com account (login returns the bearer token; download only)
-#   OBJECT_STORAGE_ROOT_USER / OBJECT_STORAGE_ROOT_PASSWORD — object-storage bucket write auth
+#   The key of the add-on bucket comes from OpenBao (inventory/load_tofu.yml).
 #
 # Usage:
 #   ansible-playbook playbooks/sync-splunkbase.yml
@@ -75,8 +75,8 @@
     # ever written to ~/.aws. The region is unused by the object store but the
     # SigV4 signer refuses to run without one.
     s3_env:
-      AWS_ACCESS_KEY_ID: "{{ lookup('env', 'OBJECT_STORAGE_ROOT_USER') }}"
-      AWS_SECRET_ACCESS_KEY: "{{ lookup('env', 'OBJECT_STORAGE_ROOT_PASSWORD') }}"
+      AWS_ACCESS_KEY_ID: "{{ openbao_secrets_by_domain.splunk_addons_s3.AWS_ACCESS_KEY_ID }}"
+      AWS_SECRET_ACCESS_KEY: "{{ openbao_secrets_by_domain.splunk_addons_s3.AWS_SECRET_ACCESS_KEY }}"
       AWS_DEFAULT_REGION: us-east-1
       AWS_ENDPOINT_URL: >-
         http://{{ hostvars['localhost']['tofu_data']['containers']['s3']['ip'] }}:{{
