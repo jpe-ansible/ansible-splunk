@@ -31,8 +31,9 @@ for level in ("$result.severity$", "critical", "alert", "info"):
     assert allowlist.match(delivery)
     assert not allowlist.match(delivery.replace("ntfy.example", "ntfy-example"))
 assert not allowlist.match(url.replace(base, "https://$result.hub$"))
-query = parse_qs(urlsplit(url).query)
-assert query["tpl"] == ["yes"] and query["click"] == ["$results_link$"]
+query = parse_qs(urlsplit(env.from_string(url).render(splunk_docker_web_base_url="https://logs.example.test")).query)
+assert query["tpl"] == ["yes"]
+assert query["click"] == ["https://logs.example.test/app/splunk-homelab-alerts/@go?sid=$job.sid$"]
 assert "splunk_docker_web_base_url" in settings["alert_actions"]["hostname"], "the Open link needs the public address"
 assert {i["file"]: i["section"] for i in task["loop"]}["alert_actions"] == "webhook", "only [webhook] is shared with all apps"
 assert query["tags"] == ["$result.hub_tags$"]
