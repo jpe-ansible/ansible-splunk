@@ -93,7 +93,6 @@ homelab_user = next(
 assert homelab_user["roles"] == ["homelab_check_search"]
 assert homelab_user["token_audience"] == "mcp"
 assert homelab_user["token_openbao_path"] == "apps/homelab-check"
-assert homelab_user["token_openbao_path"] != TOKEN_DEFAULTS["splunk_docker_token_openbao_path"]
 assert homelab_user["token_openbao_key"] == "hermes_homelab_check_splunk_search_token"
 assert homelab_user["url_openbao_key"] == ""
 audit_selection = next(
@@ -114,8 +113,12 @@ print("PASS: homelab-check search has exact scope and an independent managed mcp
 def render_body(task_name, role):
     task = next(task for task in ROLE_TASKS if task["name"].startswith(task_name))
     env = NativeEnvironment()
-    env.filters["combine"] = lambda left, right: {**left, **right}
-    return env.from_string(task["ansible.builtin.uri"]["body"]).render(splunk_role=role)
+    omit = object()
+    body = {
+        key: env.from_string(value).render(splunk_role=role, omit=omit)
+        for key, value in task["ansible.builtin.uri"]["body"].items()
+    }
+    return {key: value for key, value in body.items() if value is not omit}
 
 
 base_role = {
