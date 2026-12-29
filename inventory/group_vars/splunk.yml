@@ -144,7 +144,6 @@ splunk_docker_roles:
     srch_disk_quota: 200
     srch_time_win: 691200
     srch_time_earliest: 7776000
-    srch_max_time: 2m
     capabilities:
       - mcp_tool_execute
       - search

@@ -86,7 +86,6 @@ assert homelab_role["srch_jobs_quota"] == 2
 assert homelab_role["srch_disk_quota"] == 200
 assert homelab_role["srch_time_win"] == 691200
 assert homelab_role["srch_time_earliest"] == 7776000
-assert homelab_role["srch_max_time"] == "2m"
 
 homelab_user = next(
     user for user in inventory["splunk_docker_users"] if user["name"] == "svc-homelab-check-search"
@@ -113,8 +112,6 @@ print("PASS: homelab-check search has exact scope and an independent managed mcp
 
 
 def render_body(task_name, role):
-    from jinja2.nativetypes import NativeEnvironment
-
     task = next(task for task in ROLE_TASKS if task["name"].startswith(task_name))
     env = NativeEnvironment()
     env.filters["combine"] = lambda left, right: {**left, **right}
@@ -142,17 +139,15 @@ expected_create = {
 expected_reconcile = {key: value for key, value in expected_create.items() if key != "name"}
 assert render_body("Create Splunk role", base_role) == expected_create
 assert render_body("Reconcile Splunk role", base_role) == expected_reconcile
-limited_role = {**base_role, "srch_time_win": 691200, "srch_time_earliest": 7776000, "srch_max_time": "2m"}
+limited_role = {**base_role, "srch_time_win": 691200, "srch_time_earliest": 7776000}
 assert render_body("Create Splunk role", limited_role) == {
     **expected_create,
     "srchTimeWin": 691200,
     "srchTimeEarliest": 7776000,
-    "srchMaxTime": "2m",
 }
 assert render_body("Reconcile Splunk role", limited_role) == {
     **expected_reconcile,
     "srchTimeWin": 691200,
     "srchTimeEarliest": 7776000,
-    "srchMaxTime": "2m",
 }
 print("PASS: undeclared time fields leave the role requests unchanged")
