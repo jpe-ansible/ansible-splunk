@@ -54,7 +54,9 @@
 # A token is returned once, at creation: mint only with an OpenBao delivery
 # path, and never revoke the predecessor before the replacement is published.
 - name: "Ensure a live token for {{ splunk_user.name }}"
-  when: splunk_docker_token_publish_openbao | bool
+  when:
+    - splunk_docker_token_publish_openbao | bool
+    - splunk_user.token | default(true) | bool
   block:
     - name: "List existing tokens for {{ splunk_user.name }}"
       ansible.builtin.uri:

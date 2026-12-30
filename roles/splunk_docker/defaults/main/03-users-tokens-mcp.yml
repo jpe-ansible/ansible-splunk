@@ -11,6 +11,7 @@ splunk_docker_manage_users: false
 # and url_openbao_key overrides.
 #   name  - Splunk username (also the token owner / audience owner).
 #   roles - Splunk roles granted (e.g. [admin], [user], [power]).
+#   token - false creates the user without a token (default: true).
 #   token_extra_audiences - audiences this user may hold for other consumers;
 #                           these tokens are excluded from cleanup (default: []).
 #   token_audience - the audience this role mints and reconciles.
@@ -40,6 +41,7 @@ splunk_docker_retired_users: []
 #   imported_roles       - roles whose grants are inherited (e.g. [user])
 #   srch_indexes_allowed - searchable indexes; "_*" is required for internal
 #   srch_indexes_default - searched when a query names no index
+#   srch_filter          - search terms added to every search of the role
 #   capabilities         - capabilities granted on top of the imported roles
 #   srch_jobs_quota      - concurrent search jobs allowed (default: 3)
 #   srch_disk_quota      - search-job disk usage in MB (default: 100)

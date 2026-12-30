@@ -2,8 +2,8 @@
 # Create/reconcile ONE custom Splunk role. Included per-item from
 # manage_roles.yml with loop_var: splunk_role
 # ({ name, imported_roles: [..], srch_indexes_allowed: [..],
-#    srch_indexes_default: [..], capabilities: [..], srch_jobs_quota,
-#    srch_disk_quota }).
+#    srch_indexes_default: [..], srch_filter, capabilities: [..],
+#    srch_jobs_quota, srch_disk_quota }).
 #
 # Shape follows manage_one_role's sibling, manage_one_user.yml: look up, create
 # when absent, then reconcile. The reconcile POST also follows a create, because
@@ -43,6 +43,7 @@
       imported_roles: "{{ splunk_role.imported_roles | default([]) }}"
       srchIndexesAllowed: "{{ splunk_role.srch_indexes_allowed | default([]) }}"
       srchIndexesDefault: "{{ splunk_role.srch_indexes_default | default([]) }}"
+      srchFilter: "{{ splunk_role.srch_filter | default('') }}"
       capabilities: "{{ splunk_role.capabilities | default([]) }}"
       srchJobsQuota: "{{ splunk_role.srch_jobs_quota | default(3) }}"
       srchDiskQuota: "{{ splunk_role.srch_disk_quota | default(100) }}"
@@ -63,6 +64,7 @@
       imported_roles: "{{ splunk_role.imported_roles | default([]) }}"
       srchIndexesAllowed: "{{ splunk_role.srch_indexes_allowed | default([]) }}"
       srchIndexesDefault: "{{ splunk_role.srch_indexes_default | default([]) }}"
+      srchFilter: "{{ splunk_role.srch_filter | default('') }}"
       capabilities: "{{ splunk_role.capabilities | default([]) }}"
       srchJobsQuota: "{{ splunk_role.srch_jobs_quota | default(3) }}"
       srchDiskQuota: "{{ splunk_role.srch_disk_quota | default(100) }}"
@@ -102,6 +104,7 @@
         | difference(_live.srchIndexesDefault | default([])) | length == 0
       - (_live.srchIndexesDefault | default([]))
         | difference(splunk_role.srch_indexes_default | default([])) | length == 0
+      - (_live.srchFilter | default('', true)) == (splunk_role.srch_filter | default(''))
       - (splunk_role.capabilities | default([]))
         | difference(_live.capabilities | default([])) | length == 0
       - (_live.capabilities | default([]))

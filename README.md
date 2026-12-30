@@ -206,9 +206,13 @@ and list them in `splunk_docker_users`:
 
 ```yaml
 splunk_docker_users:
-  - name: hermes
-    roles: [admin]   # narrow to a custom read/search role once known
+  - name: example-agent
+    roles: [example_search]
 ```
+
+Declare the role in `splunk_docker_roles` with the indexes and capabilities it needs. The inventory sorts every index
+into one class of `splunk_search_classes`, and no login can search a new index until it is in a class. Give each login
+one role: the rights of several roles add up.
 
 After the REST API is up, the role (`tasks/manage_users.yml`) idempotently:
 
