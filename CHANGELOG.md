@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.157.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.8...v0.157.0) (2026-12-30)
+
+
+### Features
+
+* **splunk:** renew a published token before it ends ([#1203](https://github.com/jpe-ansible/ansible-splunk/issues/1203)) ([5b97373](https://github.com/jpe-ansible/ansible-splunk/commit/5b97373224e335d1540595b95c6aae4c28b94d38))
+
 ## [0.156.8](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.7...v0.156.8) (2026-12-30)
 
 
