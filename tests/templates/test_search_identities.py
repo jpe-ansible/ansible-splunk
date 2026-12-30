@@ -70,3 +70,36 @@ assert e2e_role["srch_filter"].startswith("((TERM(e2e-*) (source::http:* OR sour
 assert re.findall(r"index::(\w+)", e2e_role["srch_filter"]) == ["netflow", "llm", "firewall"]
 
 print("PASS: release-test search has only search capability on a declared subset of indexes")
+
+
+def named_task(tasks, prefix):
+    """Return the task whose name starts with prefix, at any block depth."""
+    for task in tasks:
+        if task["name"].startswith(prefix):
+            return task
+        for section in ("block", "rescue", "always"):
+            if found := named_task(task.get(section, []), prefix):
+                return found
+    return None
+
+
+user_tasks = yaml.safe_load((ROOT / "roles/splunk_docker/tasks/manage_one_user.yml").read_text())
+publish = named_task(user_tasks, "Publish ")
+assert publish["no_log"] is True
+publish_env = NativeEnvironment()
+publish_env.filters["combine"] = lambda base, extra: {**base, **extra}
+for user, hec_field in (({"hec_token_index": "e2e"}, {"SPLUNK_HEC_TOKEN": "fixture-e2e"}), ({}, {})):
+    written = publish_env.from_string(publish["ansible.builtin.uri"]["body"]["data"]).render(
+        splunk_docker_bao_source_data={"SIBLING_FIELD": "kept"},
+        splunk_docker_user_token_openbao_key="SPLUNK_TOKEN",
+        splunk_docker_token_mint_value="fixture-search",
+        splunk_docker_user_url_openbao_key="",
+        splunk_docker_hec_token_values={"e2e": "fixture-e2e", "main": "fixture-main"},
+        splunk_user=user,
+    )
+    assert written == {"SIBLING_FIELD": "kept", "SPLUNK_TOKEN": "fixture-search", **hec_field}
+
+e2e_user = next(user for user in inventory["splunk_docker_users"] if user["name"] == "svc-e2e-search")
+assert e2e_user["hec_token_index"] in {index["name"] for index in index_registry}
+
+print("PASS: a user with hec_token_index publishes that index's HEC token beside the search token")

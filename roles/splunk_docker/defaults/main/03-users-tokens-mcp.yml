@@ -16,6 +16,8 @@ splunk_docker_manage_users: false
 #   token_audience - the audience this role mints and reconciles.
 #   token_probe - probe endpoint used to verify the token: "mcp" or "search";
 #                 defaults to "mcp" for audience "mcp", otherwise "search".
+#   hec_token_index - index whose HEC token is written beside the user's token as
+#                     SPLUNK_HEC_TOKEN, each time the token is minted (default: none).
 # The user's password is randomly generated once at creation and never rotated
 # here — the minted token is the credential that clients actually use.
 splunk_docker_users: []

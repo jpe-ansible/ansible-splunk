@@ -245,6 +245,9 @@
                      }) | combine(
                        ({splunk_docker_user_url_openbao_key: splunk_docker_mcp_url}
                         if splunk_docker_user_url_openbao_key | length > 0 else {})
+                     ) | combine(
+                       ({'SPLUNK_HEC_TOKEN': splunk_docker_hec_token_values[splunk_user.hec_token_index]}
+                        if splunk_user.hec_token_index is defined else {})
                      ) }}
               options:
                 cas: "{{ splunk_docker_bao_cas_version | int }}"
