@@ -17,22 +17,22 @@
 - name: Add every listed Splunkbase release to the history catalogue
   ansible.builtin.set_fact:
     release_history_candidates: >-
-      {% set ns = namespace(entries=[]) %}
-      {% for release_pair in (
+      {%- set ns = namespace(entries=[]) -%}
+      {%- for release_pair in (
         splunkbase_app_details
         | selectattr('releases', 'defined') | list
         | subelements('releases')
-      ) %}
-      {% if release_pair[1] is mapping
+      ) -%}
+      {%- if release_pair[1] is mapping
             and release_pair[1].release_name is defined
-            and release_pair[1].path is defined %}
-      {% set ns.entries = ns.entries + [release_pair[0] | combine({
+            and release_pair[1].path is defined -%}
+      {%- set ns.entries = ns.entries + [release_pair[0] | combine({
         'version': release_pair[1].release_name,
         'download_path': release_pair[1].path
-      })] %}
-      {% endif %}
-      {% endfor %}
-      {{ ns.entries }}
+      })] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{- ns.entries -}}
   when: splunkbase_sync_release_history | bool
 
 - name: Add every GitHub release asset to the history catalogue
@@ -50,17 +50,17 @@
 - name: Compute every resolved release's desired version
   ansible.builtin.set_fact:
     splunkbase_desired_all: >-
-      {% set ns = namespace(entries=[]) %}
-      {% for entry in splunkbase_app_details %}
-      {% set desired_version = (
+      {%- set ns = namespace(entries=[]) -%}
+      {%- for entry in splunkbase_app_details -%}
+      {%- set desired_version = (
         entry.pin_version if entry.pin_version is defined
         else (entry.resolved_version if entry.resolved_version is defined else '')
-      ) %}
-      {% set ns.entries = ns.entries + [entry | combine({
+      ) -%}
+      {%- set ns.entries = ns.entries + [entry | combine({
         'desired_version': desired_version
-      })] %}
-      {% endfor %}
-      {{ ns.entries }}
+      })] -%}
+      {%- endfor -%}
+      {{- ns.entries -}}
 
 - name: Warn about entries whose latest version could not be resolved
   ansible.builtin.debug:
@@ -139,19 +139,19 @@
 - name: Compute sync decisions (bucket tag vs resolved latest)
   ansible.builtin.set_fact:
     splunkbase_plan: >-
-      {% set ns = namespace(entries=[]) %}
-      {% for result in object_storage_tag_query.results %}
-      {% set current_tags = (
+      {%- set ns = namespace(entries=[]) -%}
+      {%- for result in object_storage_tag_query.results -%}
+      {%- set current_tags = (
         result.stdout | from_json | default([], true)
         | items2dict(key_name='Key', value_name='Value')
-      ) if result.rc == 0 else {} %}
-      {% set desired_object_tags = {
+      ) if result.rc == 0 else {} -%}
+      {%- set desired_object_tags = {
         'channel': 'latest',
         'version': result.item.desired_version | string | trim,
         'splunkbase_id': result.item.splunkbase_id | string,
         'tier': result.item.tier | default('community', true) | string
-      } %}
-      {% set ns.entries = (
+      } -%}
+      {%- set ns.entries = (
         ns.entries | rejectattr('filename', 'equalto', result.item.filename) | list
       ) + [result.item | combine({
         'current_tags': current_tags,
@@ -161,9 +161,9 @@
           or current_tags.get('version', '') != desired_object_tags.version
         ),
         'needs_tag': result.rc != 0 or current_tags != desired_object_tags
-      })] %}
-      {% endfor %}
-      {{ ns.entries }}
+      })] -%}
+      {%- endfor -%}
+      {{- ns.entries -}}
 
 - name: Initialize versioned release object plan
   ansible.builtin.set_fact:

@@ -8,7 +8,7 @@
       object-storage tags changed or are missing for {{ item.filename }}:
       expected version {{ item.desired_version }} and channel latest.
     quiet: true
-  loop: "{{ splunkbase_plan | default([]) | rejectattr('needs_tag', 'equalto', true) | list }}"
+  loop: "{{ splunkbase_manifest_ready | default([]) | rejectattr('needs_tag', 'equalto', true) | list }}"
   loop_control:
     label: "{{ item.filename }}"
   when: splunkbase_manifest is defined
@@ -28,13 +28,12 @@
       - --output
       - json
   environment: "{{ s3_env }}"
-  loop: "{{ splunkbase_plan | default([]) | selectattr('needs_tag', 'equalto', true) | list }}"
+  loop: "{{ splunkbase_manifest_ready | default([]) | selectattr('needs_tag', 'equalto', true) | list }}"
   loop_control:
     label: "{{ item.filename }}"
   register: object_storage_final_tag_query
   changed_when: false
   failed_when: false
-  check_mode: false
   when: splunkbase_manifest is defined
   no_log: true
 

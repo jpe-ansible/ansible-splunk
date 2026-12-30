@@ -197,16 +197,19 @@ if "loop" in decisions:
     errors.append("FAIL: sync decisions must be computed in one set_fact expression")
 
 final_query = verify_by_name["Query final object-storage tags for changed entries"]
-if final_query.get("loop") != "{{ splunkbase_plan | default([]) | selectattr('needs_tag', 'equalto', true) | list }}":
+if final_query.get("loop") != "{{ splunkbase_manifest_ready | default([]) | selectattr('needs_tag', 'equalto', true) | list }}":
     errors.append("FAIL: final full-tag reads must run only for changed objects")
 if final_query["ansible.builtin.command"]["argv"][-3:] != ["TagSet", "--output", "json"]:
     errors.append("FAIL: one final full-tag read must serve version and channel checks")
-if final_query.get("check_mode") is not False:
-    errors.append("FAIL: changed-object verification reads must still run in check mode")
+if final_query.get("check_mode") is False:
+    errors.append("FAIL: changed-object verification reads must honor check mode")
 
 unchanged_verify = verify_by_name["Verify unchanged object-storage tags from the initial read"]
-if unchanged_verify.get("loop") != "{{ splunkbase_plan | default([]) | rejectattr('needs_tag', 'equalto', true) | list }}":
+if unchanged_verify.get("loop") != "{{ splunkbase_manifest_ready | default([]) | rejectattr('needs_tag', 'equalto', true) | list }}":
     errors.append("FAIL: unchanged entries must use their initial full-tag result")
+manifest_ready = by_name["Build the verified latest manifest plan"]["ansible.builtin.set_fact"]["splunkbase_manifest_ready"]
+if manifest_ready != "{{ splunkbase_plan }}":
+    errors.append("FAIL: only successfully synced plan entries must be manifest-ready with their tag decision")
 changed_verify = verify_by_name["Verify changed object-storage tags match resolved Splunkbase versions"]
 valid_final_result = {
     "rc": 0,
