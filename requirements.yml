@@ -43,6 +43,7 @@ collections:
 roles:
   # Official Splunk Ansible role - use for REST API-based app management
   # and future cluster topology (indexer cluster, SHC) expansion.
+  # renovate: datasource=github-tags depName=splunk/ansible-role-for-splunk currentValue=v2.1.6
   - name: splunk.splunk
     src: https://github.com/splunk/ansible-role-for-splunk
     version: 3f20b065a4e7d3e6104826dd2d5e6b9080dd430b # v2.1.6
