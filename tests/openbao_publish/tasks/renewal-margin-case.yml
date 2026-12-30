@@ -1,0 +1,7 @@
+---
+- name: Evaluate the token
+  ansible.builtin.include_tasks: ../../../roles/splunk_docker/tasks/evaluate_canonical_token.yml
+
+- name: Require the expected verdict for the days left
+  ansible.builtin.assert:
+    that: splunk_docker_bao_token_valid | bool == margin_case.valid
