@@ -25,15 +25,20 @@
     token_final_list_task: "{{ token_workflow | selectattr('name', 'search', '^Re-list tokens after final reconciliation') | first }}"
     token_final_assert_task: "{{ token_workflow | selectattr('name', 'search', '^Verify sole eligible token') | first }}"
 
+- name: Load extracted mint-publication workflow
+  ansible.builtin.set_fact:
+    mint_publish_workflow: "{{ lookup('ansible.builtin.file', '../../../roles/splunk_docker/tasks/mint_and_publish_token.yml') | from_yaml }}"
+
 - name: Extract mint-publication workflow
   ansible.builtin.set_fact:
-    mint_publish_names: "{{ mint_publish_owner.block | map(attribute='name') | list }}"
-    mint_publish_rescue_names: "{{ mint_publish_owner.rescue | map(attribute='name') | list }}"
-    token_publish_task: "{{ mint_publish_owner.block | selectattr('name', 'search', '^Publish ') | first }}"
-    token_mint_value_task: "{{ mint_publish_owner.block | selectattr('name', 'search', '^Extract .* token for') | first }}"
-    token_mint_task: "{{ mint_publish_owner.block | selectattr('name', 'search', '^Mint .* token for') | first }}"
-    token_post_mint_list_task: "{{ mint_publish_owner.block | selectattr('name', 'search', '^Re-list tokens after minting') | first }}"
-    token_cleanup_task: "{{ mint_publish_owner.rescue | selectattr('name', 'search', '^Remove unpublished replacement') | first }}"
+    mint_publish_owner: "{{ mint_publish_workflow | first }}"
+    mint_publish_names: "{{ (mint_publish_workflow | first).block | map(attribute='name') | list }}"
+    mint_publish_rescue_names: "{{ (mint_publish_workflow | first).rescue | map(attribute='name') | list }}"
+    token_publish_task: "{{ (mint_publish_workflow | first).block | selectattr('name', 'search', '^Publish ') | first }}"
+    token_mint_value_task: "{{ (mint_publish_workflow | first).block | selectattr('name', 'search', '^Extract .* token for') | first }}"
+    token_mint_task: "{{ (mint_publish_workflow | first).block | selectattr('name', 'search', '^Mint .* token for') | first }}"
+    token_post_mint_list_task: "{{ (mint_publish_workflow | first).block | selectattr('name', 'search', '^Re-list tokens after minting') | first }}"
+    token_cleanup_task: "{{ (mint_publish_workflow | first).rescue | selectattr('name', 'search', '^Remove unpublished replacement') | first }}"
 
 - name: Extract the probe task from its own file
   ansible.builtin.set_fact:
