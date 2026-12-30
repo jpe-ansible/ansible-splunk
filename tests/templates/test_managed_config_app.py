@@ -25,13 +25,17 @@ def task_named(tasks, name):
     return next((task for task in tasks if task.get("name") == name), {})
 
 
+def included_file(value):
+    return value.get("file") if isinstance(value, dict) else value
+
+
 def normalized(value):
     return re.sub(r"\s+", " ", str(value))
 
 
 main_tasks = read_tasks(TASKS / "main.yml")
 main_include = task_named(main_tasks, "Configure the role-owned configuration files")
-if main_include.get("ansible.builtin.include_tasks") != "configure_managed_configs.yml":
+if included_file(main_include.get("ansible.builtin.include_tasks")) != "configure_managed_configs.yml":
     errors.append("FAIL: main.yml must include the split managed-config task file")
 
 config_tasks = read_tasks(TASKS / "configure_managed_configs.yml")
@@ -67,7 +71,7 @@ for filename, (template_name, prepare_name, deploy_name) in configs.items():
     template = deploy.get("ansible.builtin.template", {})
     expected_dest = f"{{{{ splunk_docker_managed_config_app_dir }}}}/local/{filename}"
     if (
-        prepare.get("ansible.builtin.include_tasks") != "prepare_managed_config.yml"
+        included_file(prepare.get("ansible.builtin.include_tasks")) != "prepare_managed_config.yml"
         or prepare.get("vars", {}).get("splunk_docker_managed_config_file") != filename
         or prepare.get("vars", {}).get("splunk_docker_managed_config_template") != template_name
     ):
@@ -93,7 +97,7 @@ if "not splunk_docker_managed_config_app_stat.stat.exists" not in normalized(
     migration_gate.get("when")
 ):
     errors.append("FAIL: migration must run only before the app-local file is first created")
-if migration_gate.get("ansible.builtin.include_tasks") != "migrate_system_local.yml":
+if included_file(migration_gate.get("ansible.builtin.include_tasks")) != "migrate_system_local.yml":
     errors.append("FAIL: migration must be isolated in migrate_system_local.yml")
 
 whole_sections = task_named(
