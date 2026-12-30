@@ -37,9 +37,6 @@ jobs:
       pull-requests: read
     uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
-      # ansible-lint runs yamllint internally on ansible content; scope it to the
-      # same dirs the retired local lint job used.
-      lint_args: "playbooks/ roles/"
       renovate_annotations: true
       molecule_requirements: requirements-ci.txt
       # Pull requests use the focused scenario; the nightly run is the full suite.

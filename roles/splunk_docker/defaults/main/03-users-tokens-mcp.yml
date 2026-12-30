@@ -68,8 +68,7 @@ splunk_docker_token_owner_exceptions: []
 splunk_docker_token_expires_on: "+47d"
 
 # A published token with fewer days left than this is replaced by the converge.
-# Longer than one weekly converge interval, so a token never expires in between.
-splunk_docker_token_renew_before_days: 14
+splunk_docker_token_renew_before_days: 7
 
 # When true, publish the shared MCP connection to OpenBao. Reads a
 # write-capable OpenBao token (see the

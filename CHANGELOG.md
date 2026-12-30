@@ -5,6 +5,55 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.156.8](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.7...v0.156.8) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update splunk-homelab-alerts to v0.58.0 ([#1201](https://github.com/jpe-ansible/ansible-splunk/issues/1201)) ([e45ea83](https://github.com/jpe-ansible/ansible-splunk/commit/e45ea83b464236801b2c51325c97f278b10df481))
+
+## [0.156.7](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.6...v0.156.7) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.57.0 ([#1197](https://github.com/jpe-ansible/ansible-splunk/issues/1197)) ([5b40452](https://github.com/jpe-ansible/ansible-splunk/commit/5b40452e0c302635d50621b357e3145fbc1b6b7f))
+
+## [0.156.6](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.5...v0.156.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* **splunk_docker:** link every alert to the public web address ([#1195](https://github.com/jpe-ansible/ansible-splunk/issues/1195)) ([5a1c419](https://github.com/jpe-ansible/ansible-splunk/commit/5a1c419f53fb12ddba719598e9f8562ced8b1364))
+
+## [0.156.5](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.4...v0.156.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.56.0 ([#1192](https://github.com/jpe-ansible/ansible-splunk/issues/1192)) ([a1c18a9](https://github.com/jpe-ansible/ansible-splunk/commit/a1c18a98c3173a5894b2d2499b28df94cadaf2e6))
+
+## [0.156.4](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.3...v0.156.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.55.0 ([#1190](https://github.com/jpe-ansible/ansible-splunk/issues/1190)) ([cbc71e6](https://github.com/jpe-ansible/ansible-splunk/commit/cbc71e65cbd95121dbb2dca8fa736973b9a17ecd))
+
+## [0.156.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.2...v0.156.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.54.0 ([#1188](https://github.com/jpe-ansible/ansible-splunk/issues/1188)) ([35507f3](https://github.com/jpe-ansible/ansible-splunk/commit/35507f3a0d4ce178589c1585cdb883e674526e4d))
+
+## [0.156.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.1...v0.156.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **splunk_docker:** share the public web address with every alert ([#1185](https://github.com/jpe-ansible/ansible-splunk/issues/1185)) ([4028067](https://github.com/jpe-ansible/ansible-splunk/commit/4028067c33b207d36a1231bda25dd93d0816fc41))
+
 ## [0.156.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.0...v0.156.1) (2026-12-28)
 
 

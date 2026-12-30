@@ -12,12 +12,14 @@ splunk_docker_saved_search_overrides: []
 splunk_docker_alert_ntfy_base: "{{ splunk_docker_alert_ntfy_url.rsplit('/', 1)[0] }}"
 
 # ntfy renders the encoded title and message against Splunk's webhook JSON.
-# The recovery report includes the job suffix in savedsearch_name.
+# The recovery report includes the job suffix in savedsearch_name. The link is built
+# from the search ID, because $results_link$ ignores the web address for an alert
+# that reports each result by itself.
 splunk_docker_alert_ntfy_template: "?tpl=yes\
   &t=Splunk%3A%20%7B%7Bor%20.result.savedsearch_name%20.search_name%7D%7D\
   %7B%7Bif%20.result.ticket_for%7D%7D%20-%20%7B%7B.result.ticket_for%7D%7D%7B%7Bend%7D%7D\
   &m=%7B%7Bor%20.result.summary%20.result.proof%20.result.message%20%22See%20the%20search%20results.%22%7D%7D\
-  &click=$results_link$&tags="
+  &click={{ splunk_docker_web_base_url | urlencode }}/app/splunk-homelab-alerts/@go%3Fsid%3D$job.sid$&tags="
 
 # $result.severity$ is there because Splunk checks the address before it fills in the level.
 splunk_docker_alert_webhook_allowlist: >-
