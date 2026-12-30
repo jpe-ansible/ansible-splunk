@@ -32,7 +32,7 @@ def _pythonize(rendered):
     if not isinstance(rendered, str):
         return rendered
     try:
-        return ast.literal_eval(rendered)
+        return ast.literal_eval(rendered.strip())
     except (ValueError, SyntaxError, MemoryError, RecursionError):
         return rendered
 

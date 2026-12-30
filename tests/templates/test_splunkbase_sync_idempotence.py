@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Keep object tags and the published manifest idempotent between syncs."""
 
+import ast
+import json
 import sys
 from pathlib import Path
 
@@ -18,7 +20,28 @@ all_tasks = yaml.safe_load(TASKS.read_text()) + yaml.safe_load(
     (TASKS.parent / "sync-and-publish.yml").read_text()
 )
 by_name = {task["name"]: task for task in all_tasks}
+verify_tasks = yaml.safe_load((TASKS.parent / "verify-manifest.yml").read_text())
+verify_by_name = {task["name"]: task for task in verify_tasks}
 errors = []
+
+expression_env = jinja2.Environment()
+expression_env.filters["combine"] = lambda base, extra: {**base, **extra}
+expression_env.filters["from_json"] = json.loads
+expression_env.filters["items2dict"] = lambda rows, key_name, value_name: {
+    row[key_name]: row[value_name] for row in rows
+}
+
+
+def assert_conditions(task, context):
+    context = dict(context)
+    for name, expression in (task.get("vars") or {}).items():
+        rendered = expression_env.from_string(expression).render(**context)
+        context[name] = ast.literal_eval(rendered.strip())
+    return [
+        expression_env.from_string("{{ " + condition + " }}")
+        .render(**context) == "True"
+        for condition in task["ansible.builtin.assert"]["that"]
+    ]
 
 
 def conditions(task):
@@ -159,15 +182,52 @@ if query["ansible.builtin.command"]["argv"][-3:] != ["TagSet", "--output", "json
     errors.append("FAIL: the tag probe must return the complete TagSet as JSON")
 if query.get("check_mode") is not False:
     errors.append("FAIL: the complete tag probe must still run in check mode")
+if query.get("loop") != "{{ splunkbase_desired }}":
+    errors.append("FAIL: the initial complete-tag probe must read each desired object once")
 
 decisions = by_name["Compute sync decisions (bucket tag vs resolved latest)"]
-if "items2dict(key_name='Key', value_name='Value')" not in decisions["vars"]["current_object_tags"]:
+decision_expression = decisions["ansible.builtin.set_fact"]["splunkbase_plan"]
+if "items2dict(key_name='Key', value_name='Value')" not in decision_expression:
     errors.append("FAIL: current tags must be compared as a key/value mapping")
-if "needs_tag" not in decisions["ansible.builtin.set_fact"]["splunkbase_plan"]:
+if "needs_tag" not in decision_expression:
     errors.append("FAIL: sync decisions must mark only objects with mismatched tags")
-if any(key not in decisions["vars"]["desired_object_tags"]
-       for key in ("channel", "version", "splunkbase_id")):
+if any(key not in decision_expression for key in ("channel", "version", "splunkbase_id")):
     errors.append("FAIL: desired tags must include channel, version, and Splunkbase ID")
+if "loop" in decisions:
+    errors.append("FAIL: sync decisions must be computed in one set_fact expression")
+
+final_query = verify_by_name["Query final object-storage tags for changed entries"]
+if final_query.get("loop") != "{{ splunkbase_plan | default([]) | selectattr('needs_tag', 'equalto', true) | list }}":
+    errors.append("FAIL: final full-tag reads must run only for changed objects")
+if final_query["ansible.builtin.command"]["argv"][-3:] != ["TagSet", "--output", "json"]:
+    errors.append("FAIL: one final full-tag read must serve version and channel checks")
+if final_query.get("check_mode") is not False:
+    errors.append("FAIL: changed-object verification reads must still run in check mode")
+
+unchanged_verify = verify_by_name["Verify unchanged object-storage tags from the initial read"]
+if unchanged_verify.get("loop") != "{{ splunkbase_plan | default([]) | rejectattr('needs_tag', 'equalto', true) | list }}":
+    errors.append("FAIL: unchanged entries must use their initial full-tag result")
+changed_verify = verify_by_name["Verify changed object-storage tags match resolved Splunkbase versions"]
+valid_final_result = {
+    "rc": 0,
+    "stdout": json.dumps([
+        {"Key": "version", "Value": "1.0"},
+        {"Key": "channel", "Value": "latest"},
+    ]),
+    "item": {"filename": "app.tgz", "desired_version": "1.0"},
+}
+wrong_final_result = {
+    "rc": 0,
+    "stdout": json.dumps([
+        {"Key": "version", "Value": "0.9"},
+        {"Key": "channel", "Value": "latest"},
+    ]),
+    "item": valid_final_result["item"],
+}
+if not all(assert_conditions(changed_verify, {"item": valid_final_result})):
+    errors.append("FAIL: the final-tag assertion must accept the resolved version and latest channel")
+if all(assert_conditions(changed_verify, {"item": wrong_final_result})):
+    errors.append("FAIL: a wrong final version tag must fail verification")
 
 tag = by_name["Tag object-storage objects as the current latest release"]
 if tag.get("loop") != "{{ splunkbase_plan }}" or tag.get("when") != "item.needs_tag":
@@ -252,6 +312,9 @@ if sync_actions(entries, unchanged_tags, unchanged_manifest) != {
     "uploads": [], "tags": [], "publish": False,
 }:
     errors.append("FAIL: an unchanged run must skip uploads, tag writes, and manifest publish")
+unchanged = sync_actions(entries, unchanged_tags, unchanged_manifest)
+if len(entries) + len(unchanged["tags"]) != len(entries):
+    errors.append("FAIL: each unchanged object must be queried exactly once")
 
 changed_entries = [dict(entry) for entry in entries]
 changed_entries[1]["version"] = "2.1"

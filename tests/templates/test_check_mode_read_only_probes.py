@@ -32,6 +32,9 @@ PROBES = {
         "Query current object-storage version tag for each entry",
         "Check whether each versioned release object already exists",
     ],
+    "playbooks/tasks/sync-splunkbase/verify-manifest.yml": [
+        "Query final object-storage tags for changed entries",
+    ],
     "playbooks/tasks/sync-splunkbase/resolve-app-detail.yml": [
         "Fetch the Splunkbase app detail (v2)",
     ],

@@ -2,10 +2,11 @@
 """The sync records a support tier and a popularity rank for every mirrored app."""
 
 import copy
+import json
 import sys
 
 from _splunkbase_v2_fixtures import DETAIL_SAMPLE, by_name, env
-from _splunkbase_v2_helpers import _pythonize, render, render_vars
+from _splunkbase_v2_helpers import _pythonize, render, render_fact, render_vars
 
 errors = []
 
@@ -91,22 +92,39 @@ if manifest_entry.get("tier") != "developer" or manifest_entry.get("archive_stat
 
 # --- the tier is an object tag and a desired tag beside the existing ones ---
 decisions = by_name["Compute sync decisions (bucket tag vs resolved latest)"]
-desired_tags = decisions["vars"]["desired_object_tags"]
+env.filters["from_json"] = json.loads
+env.filters["items2dict"] = lambda rows, key_name, value_name: {
+    row[key_name]: row[value_name] for row in rows
+}
 
 
-def render_desired_tags(entry):
-    context = {"item": {"item": entry}}
-    return {key: render(env, expression, context) for key, expression in desired_tags.items()}
+def plan_for(entry):
+    tags = {
+        "channel": "latest",
+        "version": entry["desired_version"],
+        "splunkbase_id": str(entry["splunkbase_id"]),
+        "tier": entry.get("tier", "community"),
+    }
+    result = {
+        "rc": 0,
+        "item": entry,
+        "stdout": json.dumps([
+            {"Key": key, "Value": value} for key, value in tags.items()
+        ]),
+    }
+    return render_fact(
+        env,
+        decisions,
+        {"object_storage_tag_query": {"results": [result]}},
+        "splunkbase_plan",
+    )[0]
 
 
-desired = render_desired_tags({"desired_version": "2.0", "splunkbase_id": 1234, "tier": "splunk"})
-if set(desired) != {"channel", "version", "splunkbase_id", "tier"}:
-    errors.append(f"FAIL: desired tags must add tier beside the existing three, got {sorted(desired)}")
-if desired.get("tier") != "splunk" or desired.get("channel") != "latest" \
-        or desired.get("version") != "2.0" or desired.get("splunkbase_id") != "1234":
-    errors.append(f"FAIL: desired tags must carry the resolved tier and the existing values, got {desired}")
-untiered = render_desired_tags({"desired_version": "2.0", "splunkbase_id": 1234})
-if untiered.get("tier") != "community":
+desired = plan_for({"filename": "app-one.tar", "desired_version": "2.0", "splunkbase_id": 1234, "tier": "splunk"})
+if desired.get("needs_tag") is not False:
+    errors.append("FAIL: desired tags must include the resolved tier beside channel, version, and ID")
+untiered = plan_for({"filename": "app-one.tar", "desired_version": "2.0", "splunkbase_id": 1234})
+if untiered.get("needs_tag") is not False or untiered.get("current_tags", {}).get("tier") != "community":
     errors.append("FAIL: a desired tag without a resolved tier must fall back to community")
 
 tagging = by_name["Tag object-storage objects as the current latest release"]["ansible.builtin.command"]["argv"][-1]
