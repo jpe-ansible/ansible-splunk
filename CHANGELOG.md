@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.157.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.157.1...v0.157.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** install the splunk.splunk role by commit ([#1209](https://github.com/jpe-ansible/ansible-splunk/issues/1209)) ([8e2703c](https://github.com/jpe-ansible/ansible-splunk/commit/8e2703c6afe8bccc45b25bca69e5643f208f9b6c))
+
 ## [0.157.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.157.0...v0.157.1) (2026-12-30)
 
 
