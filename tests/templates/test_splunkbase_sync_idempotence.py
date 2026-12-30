@@ -313,7 +313,28 @@ if sync_actions(entries, unchanged_tags, unchanged_manifest) != {
 }:
     errors.append("FAIL: an unchanged run must skip uploads, tag writes, and manifest publish")
 unchanged = sync_actions(entries, unchanged_tags, unchanged_manifest)
-if len(entries) + len(unchanged["tags"]) != len(entries):
+unchanged_query_plan = [
+    {"filename": entry["filename"], "needs_tag": False}
+    for entry in entries
+]
+initial_query_items = ast.literal_eval(
+    expression_env.from_string(query["loop"])
+    .render(splunkbase_desired=unchanged_query_plan)
+    .strip()
+)
+final_query_items = ast.literal_eval(
+    expression_env.from_string(final_query["loop"])
+    .render(splunkbase_plan=unchanged_query_plan)
+    .strip()
+)
+query_counts = {
+    entry["filename"]: sum(
+        queried["filename"] == entry["filename"]
+        for queried in initial_query_items + final_query_items
+    )
+    for entry in unchanged_query_plan
+}
+if query_counts != {entry["filename"]: 1 for entry in unchanged_query_plan}:
     errors.append("FAIL: each unchanged object must be queried exactly once")
 
 changed_entries = [dict(entry) for entry in entries]
