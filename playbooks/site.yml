@@ -43,24 +43,17 @@
         - apt_cache_client
     - role: splunk_host_guard
 
-# Configure NTP time synchronization BEFORE deploying Splunk. Splunk's
-# _time correlation depends on accurate clocks; points at the Proxmox
-# hosts (stratum-2 servers managed by ansible-proxmox): PROXMOX_NTP_SERVERS
-# when set, otherwise the commissioned nodes in the inventory.
-- name: Configure NTP time synchronization
+# Splunk's _time correlation depends on accurate clocks. The baseline sets the
+# time sources; Splunk deploys only after the clock follows them.
+- name: Wait for time synchronization
   hosts: splunk
   become: true
   gather_facts: true
   tags:
     - ntp
     - time
-  roles:
-    - role: ntp
-  post_tasks:
-    - name: Flush NTP handlers so the timesyncd restart runs before Splunk deploys
-      ansible.builtin.meta: flush_handlers
-
-    - name: Wait for the clock to synchronize via systemd-timesyncd
+  tasks:
+    - name: Wait for the clock to synchronize
       ansible.builtin.command: timedatectl show --property=NTPSynchronized --value
       register: ntp_synced
       changed_when: false

@@ -7,24 +7,6 @@ ansible_python_interpreter: /usr/bin/python3
 # System configuration
 system_timezone: UTC
 
-# NTP: point systemd-timesyncd at the self-hosted Proxmox stratum-2 servers.
-# PROXMOX_NTP_SERVERS (comma-separated bare IPs/hostnames) wins when it is set;
-# otherwise the list is every commissioned node in the published inventory.
-# The ntp role renders these as timesyncd NTP= (bare host list), with the Debian
-# public pool as FallbackNTP=.
-# Splunk _time correlation depends on accurate clocks.
-ntp_servers: >-
-  {%- set servers = lookup('env', 'PROXMOX_NTP_SERVERS')
-     | split(',') | map('trim') | reject('equalto', '') | list -%}
-  {%- if servers | length == 0 -%}
-  {%- for node in (tofu_data.nodes | default({})) | dict2items -%}
-  {%- if node.value.commissioned | default(true) -%}
-  {%- set _ = servers.append((node.value.role | default(node.key, true)) ~ '.' ~ tofu_data.domain) -%}
-  {%- endif -%}
-  {%- endfor -%}
-  {%- endif -%}
-  {{ servers }}
-
 # Read by inventory/load_tofu.yml from the path the rotation writes. Undefined when it
 # was not read, so no play can set an empty admin password.
 splunk_admin_password: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_PASSWORD }}"
