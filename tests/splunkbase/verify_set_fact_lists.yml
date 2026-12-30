@@ -4,6 +4,11 @@
   connection: local
   gather_facts: false
   vars:
+    task_names:
+      - Add every listed Splunkbase release to the history catalogue
+      - Compute every resolved release's desired version
+      - Compute sync decisions (bucket tag vs resolved latest)
+    splunkbase_sync_release_history: true
     splunkbase_app_details:
       - app_dir: first
         filename: first.tgz
@@ -43,69 +48,24 @@
           stdout: >-
             [{"Key":"channel","Value":"latest"},{"Key":"version","Value":"4.5.5"},{"Key":"splunkbase_id","Value":"202"},{"Key":"tier","Value":"community"}]
   tasks:
-    - name: Build the release history catalogue
-      ansible.builtin.set_fact:
-        release_history_candidates: >-
-          {%- set ns = namespace(entries=[]) -%}
-          {%- for release_pair in (
-            splunkbase_app_details
-            | selectattr('releases', 'defined') | list
-            | subelements('releases')
-          ) -%}
-          {%- if release_pair[1] is mapping
-                and release_pair[1].release_name is defined
-                and release_pair[1].path is defined -%}
-          {%- set ns.entries = ns.entries + [release_pair[0] | combine({
-            'version': release_pair[1].release_name,
-            'download_path': release_pair[1].path
-          })] -%}
-          {%- endif -%}
-          {%- endfor -%}
-          {{- ns.entries -}}
+    - name: Create a file for the tasks under test
+      ansible.builtin.tempfile:
+        suffix: .yml
+      register: tasks_under_test
+      changed_when: false
 
-    - name: Compute every resolved release's desired version
-      ansible.builtin.set_fact:
-        splunkbase_desired_all: >-
-          {%- set ns = namespace(entries=[]) -%}
-          {%- for entry in splunkbase_app_details -%}
-          {%- set desired_version = (
-            entry.pin_version if entry.pin_version is defined
-            else (entry.resolved_version if entry.resolved_version is defined else '')
-          ) -%}
-          {%- set ns.entries = ns.entries + [entry | combine({
-            'desired_version': desired_version
-          })] -%}
-          {%- endfor -%}
-          {{- ns.entries -}}
+    # The tasks come from the playbook itself, so a change there is tested here.
+    - name: Copy the tasks under test out of the playbook
+      ansible.builtin.copy:
+        content: >-
+          {{ lookup('ansible.builtin.file', playbook_dir ~ '/../../playbooks/tasks/sync-splunkbase/resolve-and-sync.yml')
+             | from_yaml | selectattr('name', 'in', task_names) | list | to_yaml }}
+        dest: "{{ tasks_under_test.path }}"
+        mode: "0600"
+      changed_when: false
 
-    - name: Compute sync decisions
-      ansible.builtin.set_fact:
-        splunkbase_plan: >-
-          {%- set ns = namespace(entries=[]) -%}
-          {%- for result in object_storage_tag_query.results -%}
-          {%- set current_tags = (
-            result.stdout | from_json | default([], true)
-            | items2dict(key_name='Key', value_name='Value')
-          ) if result.rc == 0 else {} -%}
-          {%- set desired_object_tags = {
-            'channel': 'latest',
-            'version': result.item.desired_version | string | trim,
-            'splunkbase_id': result.item.splunkbase_id | string,
-            'tier': result.item.tier | default('community', true) | string
-          } -%}
-          {%- set ns.entries = (
-            ns.entries | rejectattr('filename', 'equalto', result.item.filename) | list
-          ) + [result.item | combine({
-            'current_tags': current_tags,
-            'current_version': current_tags.get('version', ''),
-            'needs_sync': (
-              result.rc != 0
-              or current_tags.get('version', '') != desired_object_tags.version
-            ),
-            'needs_tag': result.rc != 0 or current_tags != desired_object_tags
-          })] -%}
-          {%- endfor -%}
-          {{- ns.entries -}}
+    - name: Run the tasks under test
+      ansible.builtin.include_tasks: "{{ tasks_under_test.path }}"
 
     - name: Assert native list types and fixture results
       ansible.builtin.assert:

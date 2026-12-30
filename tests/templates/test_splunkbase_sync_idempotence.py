@@ -201,7 +201,7 @@ if final_query.get("loop") != "{{ splunkbase_manifest_ready | default([]) | sele
     errors.append("FAIL: final full-tag reads must run only for changed objects")
 if final_query["ansible.builtin.command"]["argv"][-3:] != ["TagSet", "--output", "json"]:
     errors.append("FAIL: one final full-tag read must serve version and channel checks")
-if final_query.get("check_mode") is not False:
+if final_query.get("check_mode") is False:
     errors.append("FAIL: changed-object verification reads must honor check mode")
 
 unchanged_verify = verify_by_name["Verify unchanged object-storage tags from the initial read"]
@@ -327,7 +327,7 @@ initial_query_items = ast.literal_eval(
 )
 final_query_items = ast.literal_eval(
     expression_env.from_string(final_query["loop"])
-    .render(splunkbase_plan=unchanged_query_plan)
+    .render(splunkbase_manifest_ready=unchanged_query_plan)
     .strip()
 )
 query_counts = {
