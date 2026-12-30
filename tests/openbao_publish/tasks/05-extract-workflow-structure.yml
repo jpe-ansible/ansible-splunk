@@ -2,6 +2,7 @@
 - name: Load managed-user task structure
   ansible.builtin.set_fact:
     managed_user_tasks: "{{ lookup('ansible.builtin.file', '../../../roles/splunk_docker/tasks/manage_one_user.yml') | from_yaml }}"
+    mint_publish_tasks: "{{ lookup('ansible.builtin.file', '../../../roles/splunk_docker/tasks/mint_and_publish_token.yml') | from_yaml }}"
 
 - name: Extract workflow structures
   ansible.builtin.set_fact:
@@ -19,7 +20,7 @@
     token_metadata_task: "{{ token_workflow | selectattr('name', 'search', '^Read current OpenBao metadata') | first }}"
     token_undelete_task: "{{ token_workflow | selectattr('name', 'search', '^Undelete current OpenBao') | first }}"
     token_recovered_read_task: "{{ token_workflow | selectattr('name', 'search', '^Re-read recovered OpenBao') | first }}"
-    mint_publish_owner: "{{ token_workflow | selectattr('name', 'search', '^Mint and publish replacement') | first }}"
+    mint_publish_owner: "{{ mint_publish_tasks | selectattr('name', 'search', '^Mint and publish replacement') | first }}"
     token_post_publish_list_task: "{{ token_workflow | selectattr('name', 'search', '^Re-list eligible tokens after publication') | first }}"
     token_revoke_task: "{{ token_workflow | selectattr('name', 'search', '^Revoke noncanonical eligible tokens') | first }}"
     token_final_list_task: "{{ token_workflow | selectattr('name', 'search', '^Re-list tokens after final reconciliation') | first }}"
