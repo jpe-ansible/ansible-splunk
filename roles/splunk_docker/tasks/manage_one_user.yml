@@ -77,7 +77,6 @@
         file: plan_token_reconciliation.yml
         apply:
           tags: [splunk_users]
-      tags: [splunk_users]
 
     - name: "Read current OpenBao secret at {{ splunk_docker_user_token_openbao_path }}"
       ansible.builtin.uri:
@@ -156,7 +155,6 @@
         file: extract_openbao_state.yml
         apply:
           tags: [splunk_users]
-      tags: [splunk_users]
 
     - name: "Validate canonical OpenBao token for {{ splunk_user.name }}"
       vars:
@@ -165,21 +163,18 @@
         file: probe_mcp_token.yml
         apply:
           tags: [splunk_users]
-      tags: [splunk_users]
 
     - name: "Evaluate canonical OpenBao token for {{ splunk_user.name }}"
       ansible.builtin.include_tasks:
         file: evaluate_canonical_token.yml
         apply:
           tags: [splunk_users]
-      tags: [splunk_users]
 
     - name: "Plan token delivery for {{ splunk_user.name }}"
       ansible.builtin.include_tasks:
         file: plan_token_delivery.yml
         apply:
           tags: [splunk_users]
-      tags: [splunk_users]
 
     - name: "Mint and publish replacement token for {{ splunk_user.name }}"
       ansible.builtin.include_tasks:
@@ -187,7 +182,6 @@
         apply:
           tags: [splunk_users]
       when: splunk_docker_token_mint_required
-      tags: [splunk_users]
 
     # Re-enumerate after publication so tokens minted concurrently after the
     # original snapshot are also reconciled. Never revoke the published jti.
@@ -214,7 +208,6 @@
         apply:
           tags: [splunk_users]
       when: splunk_docker_token_mint_required
-      tags: [splunk_users]
 
     - name: "Plan noncanonical token cleanup for {{ splunk_user.name }}"
       ansible.builtin.include_tasks:
@@ -222,7 +215,6 @@
         apply:
           tags: [splunk_users]
       when: splunk_docker_token_mint_required
-      tags: [splunk_users]
 
     - name: "Revoke noncanonical eligible tokens for {{ splunk_user.name }} / {{ splunk_docker_user_token_audience }}"
       ansible.builtin.uri:
@@ -264,7 +256,6 @@
         apply:
           tags: [splunk_users]
       when: splunk_docker_token_mint_required
-      tags: [splunk_users]
 
     - name: "Verify sole eligible token is published for {{ splunk_user.name }}"
       ansible.builtin.assert:

@@ -172,7 +172,6 @@
     file: apps_replace.yml
     apply:
       tags: [splunk_apps]
-  tags: [splunk_apps]
 
 # --- GitHub-release apps (AI Observability) — unchanged; see air-gap follow-up ---
 
@@ -209,7 +208,7 @@
   loop_control:
     label: "{{ item.app_dir }} {{ item.pin_version }}"
   register: splunk_docker_github_pinned_marker
-  tags: [splunk_apps, alerting]
+  tags: [alerting]
 
 # The Splunk guest has no internet access, so the controller downloads the release.
 - name: Download pinned GitHub-release add-ons to the controller
@@ -223,7 +222,7 @@
   loop_control:
     label: "{{ item.app_dir }} {{ item.pin_version }}"
   ignore_errors: true  # noqa: ignore-errors  # the install below reports the add-on as failed
-  tags: [splunk_apps, alerting]
+  tags: [alerting]
 
 - name: Install pinned GitHub-release add-ons
   ansible.builtin.unarchive:
@@ -237,7 +236,7 @@
   register: splunk_docker_github_pinned_install
   ignore_errors: true  # noqa: ignore-errors  # fail-soft: config handlers must still flush
   notify: Restart Splunk container
-  tags: [splunk_apps, alerting]
+  tags: [alerting]
 
 # A failed download must not record a marker, or the next run would never retry.
 - name: Record the release marker of pinned GitHub-release add-ons
@@ -250,7 +249,7 @@
   loop: "{{ splunk_docker_github_pinned_install.results | default([]) | rejectattr('failed') | list }}"
   loop_control:
     label: "{{ item.item.app_dir }} {{ item.item.pin_version }}"
-  tags: [splunk_apps, alerting]
+  tags: [alerting]
 
 # Surface exactly which add-ons failed (from the registered loop results) and why the
 # converge is proceeding anyway, so a broken download is loud but non-fatal.
@@ -286,7 +285,7 @@
           | selectattr('failed', 'defined') | selectattr('failed')
           | map(attribute='msg') | list) }}
   when: _splunk_docker_failed_addons | length > 0
-  tags: [splunk_apps, alerting]
+  tags: [alerting]
 
 # Splunk container runs as uid 41812; ensure every extracted app/TA is owned
 # by that user so the running process can read/write its own config.

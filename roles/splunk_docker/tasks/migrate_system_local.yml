@@ -25,7 +25,6 @@
   no_log: "{{ splunk_docker_migration_file == 'inputs.conf' }}"
   diff: false
   notify: Restart Splunk container
-  tags: [splunk_config]
 
 - name: Select shared sections from legacy {{ splunk_docker_migration_file }}
   ansible.builtin.include_tasks:
@@ -44,4 +43,3 @@
     label: "{{ splunk_docker_migration_shared_section.key }}"
   when: splunk_docker_legacy_config.stat.exists
   no_log: "{{ splunk_docker_migration_file == 'inputs.conf' }}"
-  tags: [splunk_config]

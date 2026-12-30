@@ -78,7 +78,6 @@
   loop_control:
     loop_var: splunk_retired_role
     label: "{{ splunk_retired_role }}"
-  tags: [splunk_users]
 
 - name: Order existing retired roles so importers are deleted first
   ansible.builtin.set_fact:
@@ -143,7 +142,6 @@
   loop_control:
     loop_var: splunk_retired_user
     label: "{{ splunk_retired_user }}"
-  tags: [splunk_users]
 
 - name: Delete retired Splunk roles after their users are gone
   ansible.builtin.include_tasks:
@@ -154,4 +152,3 @@
   loop_control:
     loop_var: splunk_retired_role
     label: "{{ splunk_retired_role }}"
-  tags: [splunk_users]

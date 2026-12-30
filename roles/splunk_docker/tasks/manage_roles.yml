@@ -35,4 +35,3 @@
       loop_control:
         loop_var: splunk_role
         label: "{{ splunk_role.name }}"
-      tags: [splunk_users]

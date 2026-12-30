@@ -65,4 +65,3 @@
     file: record_token_probe_outcome.yml
     apply:
       tags: [splunk_users]
-  tags: [splunk_users]

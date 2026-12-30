@@ -60,7 +60,6 @@
         file: record_minted_identity.yml
         apply:
           tags: [splunk_users]
-      tags: [splunk_users]
 
     - name: "Probe minted token for {{ splunk_user.name }}"
       vars:
@@ -69,14 +68,12 @@
         file: probe_mcp_token.yml
         apply:
           tags: [splunk_users]
-      tags: [splunk_users]
 
     - name: "Verify minted token identity for {{ splunk_user.name }}"
       ansible.builtin.include_tasks:
         file: verify_minted_identity.yml
         apply:
           tags: [splunk_users]
-      tags: [splunk_users]
 
     # KV v2 writes replace the whole secret. Merge sibling data and use the
     # metadata endpoint's current_version so a soft-deleted latest version

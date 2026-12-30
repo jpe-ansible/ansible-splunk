@@ -5,7 +5,6 @@
   register: splunk_docker_managed_config_app_stat
   no_log: "{{ splunk_docker_managed_config_file == 'inputs.conf' }}"
   diff: false
-  tags: [splunk_config]
 
 - name: Migrate {{ splunk_docker_managed_config_file }} from system/local once
   ansible.builtin.include_tasks:
@@ -17,4 +16,3 @@
     splunk_docker_migration_template: "{{ splunk_docker_managed_config_template }}"
   when: not splunk_docker_managed_config_app_stat.stat.exists
   no_log: "{{ splunk_docker_managed_config_file == 'inputs.conf' }}"
-  tags: [splunk_config]

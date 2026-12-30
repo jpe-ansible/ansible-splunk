@@ -64,7 +64,6 @@
     file: select_live_tokens.yml
     apply:
       tags: [splunk_users]
-  tags: [splunk_users]
 
 - name: Select live tokens with an undeclared owner or audience
   ansible.builtin.set_fact:

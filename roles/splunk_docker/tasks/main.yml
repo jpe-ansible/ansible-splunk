@@ -2,8 +2,6 @@
 - name: Assert alerting is configured for real delivery, on real indexes
   ansible.builtin.include_tasks:
     file: assert_alerting_gates.yml
-    apply:
-      tags: [alerting]
   tags: [alerting]
 
 # Check if Docker is already installed to skip installation tasks
@@ -180,7 +178,7 @@
     apply:
       tags: [frozen_archive, splunk_config]
   when: splunk_docker_frozen_archive_enabled | bool
-  tags: [always, frozen_archive, splunk_config]
+  tags: [always]
 
 - name: Deploy docker-compose.yml
   ansible.builtin.template:
@@ -235,8 +233,6 @@
 - name: Remove alert settings outside the packaged alert app
   ansible.builtin.include_tasks:
     file: deploy_alerting.yml
-    apply:
-      tags: [alerting]
   tags: [alerting]
 
 # Runs before the container starts so a first converge comes up licensed
@@ -294,9 +290,9 @@
   ansible.builtin.include_tasks:
     file: reconcile_admin_password.yml
     apply:
-      tags: [always]
+      tags: [splunk_container, splunk_config, splunk_apps, alerting, splunk_users]
   when: splunk_docker_wait_enabled
-  tags: [always]
+  tags: [splunk_container, splunk_config, splunk_apps, alerting, splunk_users]
 
 - name: Wait for Splunk to be ready
   # `always` so --tags reaches the tasks inside; rationale: roles/splunk_docker/README.md ("Tags on dynamic includes").
@@ -323,7 +319,7 @@
     file: apps.yml
     apply:
       tags: [splunk_apps]
-  tags: [always, splunk_apps]
+  tags: [always]
 
 - name: Remove retired apps
   ansible.builtin.file:
@@ -343,8 +339,6 @@
 - name: Set the values of this installation in the alert app
   ansible.builtin.include_tasks:
     file: homelab_alerts_delivery.yml
-    apply:
-      tags: [alerting]
   tags: [alerting]
 
 - name: Configure CriblVision
@@ -427,7 +421,7 @@
   ansible.builtin.file:
     path: "{{ splunk_docker_etc_dir }}/passwd.stale"
     state: absent
-  tags: [always]
+  tags: [splunk_users]
 
 # Configure DB Connect post-install (Java path for Task/Query servers)
 - name: Configure DB Connect

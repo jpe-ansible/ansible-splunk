@@ -67,18 +67,17 @@ reconciliation. The `splunk_container` tag also selects the existing
 `docker_daemon` tasks. The `splunk_config` tag also selects the existing
 `frozen_archive` tasks.
 
-Each part runs the shared preparation it needs: the play sets the Splunk password
-and HEC token facts, the role reconciles the admin password and waits for
-readiness, and the frozen-archive credential is loaded before the compose template
-uses it. These preparation tasks carry `always`; the five part tags still filter
-the remaining tasks. The Splunk restart, Docker restart, and firewall handlers run
-only when a selected task notifies them.
+Shared read and fact preparation carries `always`. Admin-password repair runs
+with all five part tags because each REST-backed part may need access. The stale
+password copy is removed only with `splunk_users`. The readiness wait and frozen
+archive credential setup run as shared preparation. Handlers carry the tags of
+the parts that notify them and run only when a selected changed task notifies
+them.
 
-Dynamic includes need tags at both levels. The include task must match the
-requested tag, and `apply: {tags: [...]}` passes it to tasks in the included file.
-A nested include needs the same pattern to pass the tag to its own tasks. The
-add-on mirror play keeps its `splunkbase` tag, so it is skipped when any of the
-five part tags is selected.
+The first include needs the requested tag, and `apply: {tags: [...]}` passes it
+to tasks in the included file. A nested include inherits that tag; its own
+`apply` passes the tag to its children. The add-on mirror play keeps its
+`splunkbase` tag, so it is skipped when any of the five part tags is selected.
 
 ## File Ownership
 
