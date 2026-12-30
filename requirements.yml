@@ -45,4 +45,4 @@ roles:
   # and future cluster topology (indexer cluster, SHC) expansion.
   - name: splunk.splunk
     src: https://github.com/splunk/ansible-role-for-splunk
-    version: "v2.1.6"
+    version: 3f20b065a4e7d3e6104826dd2d5e6b9080dd430b # v2.1.6
