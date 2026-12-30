@@ -61,11 +61,24 @@ Use one of these tags to run a functional part of the role:
 | `alerting` | Alert settings, delivery values, saved-search overrides, and the pinned GitHub-release add-on installation tasks |
 | `splunk_users` | Roles, service users and tokens, retired identities, token audit, and the rotator identity |
 
-The pinned GitHub-release add-on tasks in `apps.yml` carry both `splunk_apps` and `alerting`, so `alerting` installs the alert app without running the rest of app reconciliation. The `splunk_container` tag also selects the existing `docker_daemon` tasks. The `splunk_config` tag also selects the existing `frozen_archive` tasks.
+The pinned GitHub-release add-on tasks in `apps.yml` carry both `splunk_apps` and
+`alerting`, so `alerting` installs the alert app without running the rest of app
+reconciliation. The `splunk_container` tag also selects the existing
+`docker_daemon` tasks. The `splunk_config` tag also selects the existing
+`frozen_archive` tasks.
 
-Each part runs the shared preparation it needs: the play sets the Splunk password and HEC token facts, the role reconciles the admin password and waits for readiness, and the frozen-archive credential is loaded before the compose template uses it. These preparation tasks carry `always`; the five part tags still filter the remaining tasks. The Splunk restart, Docker restart, and firewall handlers run only when a selected task notifies them.
+Each part runs the shared preparation it needs: the play sets the Splunk password
+and HEC token facts, the role reconciles the admin password and waits for
+readiness, and the frozen-archive credential is loaded before the compose template
+uses it. These preparation tasks carry `always`; the five part tags still filter
+the remaining tasks. The Splunk restart, Docker restart, and firewall handlers run
+only when a selected task notifies them.
 
-Dynamic includes need tags at both levels. The include task must match the requested tag, and `apply: {tags: [...]}` passes it to tasks in the included file. A nested include needs the same pattern to pass the tag to its own tasks. The add-on mirror play keeps its `splunkbase` tag, so it is skipped when any of the five part tags is selected.
+Dynamic includes need tags at both levels. The include task must match the
+requested tag, and `apply: {tags: [...]}` passes it to tasks in the included file.
+A nested include needs the same pattern to pass the tag to its own tasks. The
+add-on mirror play keeps its `splunkbase` tag, so it is skipped when any of the
+five part tags is selected.
 
 ## File Ownership
 
