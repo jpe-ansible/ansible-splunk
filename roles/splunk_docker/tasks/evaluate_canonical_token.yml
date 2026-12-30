@@ -19,5 +19,8 @@
          and (splunk_docker_token_probe_ok | bool)
          and (splunk_docker_eligible_tokens | length == 1)
          and ((splunk_docker_eligible_tokens | first).content.claims.aud | default('')
-              == splunk_docker_user_token_audience) }}
+              == splunk_docker_user_token_audience)
+         and ((splunk_docker_eligible_tokens | first).content.claims.exp | default(0) | int == 0
+              or (splunk_docker_eligible_tokens | first).content.claims.exp | default(0) | int
+                 > now(utc=true, fmt='%s') | int + splunk_docker_token_renew_before_days | int * 86400) }}
   no_log: true
