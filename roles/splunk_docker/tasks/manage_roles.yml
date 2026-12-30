@@ -27,8 +27,12 @@
     - splunk_docker_roles | length > 0
   block:
     - name: Reconcile each declared role
-      ansible.builtin.include_tasks: manage_one_role.yml
+      ansible.builtin.include_tasks:
+        file: manage_one_role.yml
+        apply:
+          tags: [splunk_users]
       loop: "{{ splunk_docker_roles }}"
       loop_control:
         loop_var: splunk_role
         label: "{{ splunk_role.name }}"
+      tags: [splunk_users]

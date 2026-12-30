@@ -33,6 +33,7 @@
       that binds deletes data instead of archiving it.
     quiet: true
   no_log: true
+  tags: [always]
 
 - name: Fetch the frozen-archive credential
   community.hashi_vault.vault_login:
@@ -53,6 +54,7 @@
   # dry run fails on an undefined token rather than validating anything, which
   # makes --check useless for exactly the config most worth checking first.
   check_mode: false
+  tags: [always]
 
 - name: Read the frozen-archive secret
   ansible.builtin.uri:
@@ -68,6 +70,7 @@
   become: false
   # Read-only fetch; same reasoning as the login above.
   check_mode: false
+  tags: [always]
 
 # Fail on a missing field rather than deploying a script that will refuse every
 # freeze at runtime. A converge-time failure is visible; a freeze that quietly
@@ -86,6 +89,7 @@
     - "{{ splunk_docker_frozen_key_id_field }}"
     - "{{ splunk_docker_frozen_app_key_field }}"
   no_log: true
+  tags: [always]
 
 - name: Expose the frozen-archive settings to the container templates
   ansible.builtin.set_fact:
@@ -100,6 +104,7 @@
         {{ splunk_docker_frozen_secret.json.data.data[splunk_docker_frozen_app_key_field] }}
       SPLUNK_FROZEN_S3_REGION: "{{ splunk_docker_frozen_region }}"
   no_log: true
+  tags: [always]
 
 # The archive scripts shell out to rclone rather than speaking S3 themselves.
 # It handles signing, multipart uploads with parallel parts, retry, and

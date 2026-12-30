@@ -11,6 +11,95 @@
     splunk_docker_config_dir: /opt/splunk-config
     splunk_docker_etc_dir: /opt/splunk/etc
     splunk_docker_managed_config_app_dir: "{{ splunk_docker_etc_dir }}/apps/homelab_config"
+    splunk_docker_part_mutation_tasks:
+      - name: Install Docker prerequisites
+        tags: [splunk_container]
+      - name: Create Docker keyring directory
+        tags: [splunk_container]
+      - name: Download Docker GPG key
+        tags: [splunk_container]
+      - name: Add Docker repository
+        tags: [splunk_container]
+      - name: Install Docker packages
+        tags: [splunk_container]
+      - name: Ensure Docker service is running
+        tags: [splunk_container]
+      - name: Configure the Docker daemon
+        tags: [splunk_container]
+      - name: Create splunk group on host (matches container UID/GID)
+        tags: [splunk_container]
+      - name: Create splunk user on host (matches container UID/GID)
+        tags: [splunk_container]
+      - name: Create Splunk data directories
+        tags: [splunk_container]
+      - name: Resolve the filesystem behind each Splunk volume
+        tags: [splunk_container]
+      - name: Tune reserved blocks on the Splunk index volume
+        tags: [splunk_container]
+      - name: Ensure Splunk system/local directory exists
+        tags: [splunk_container]
+      - name: Verify Splunk volume caps can actually bound their filesystems
+        tags: [splunk_container]
+      - name: Deploy docker-compose.yml
+        tags: [splunk_container]
+      - name: Pull Splunk Docker image
+        tags: [splunk_container]
+      - name: Start Splunk container with docker-compose
+        tags: [splunk_container]
+      - name: Deploy firewall rules
+        tags: [splunk_container]
+      - name: Prepare the role-owned configuration app
+        tags: [splunk_config]
+      - name: Remove out-of-band index definitions from app-local scope
+        tags: [splunk_config]
+      - name: Configure the role-owned configuration files
+        tags: [splunk_config]
+      - name: Reconcile the Splunk license
+        tags: [splunk_config]
+      - name: Enforce Splunk outbound opt-outs
+        tags: [splunk_config]
+      - name: Install Java runtime for DB Connect
+        tags: [splunk_apps]
+      - name: Ensure Splunk apps directory exists
+        tags: [splunk_apps, alerting]
+      - name: Install or upgrade the marked add-ons
+        tags: [splunk_apps]
+      - name: Install Splunk add-ons from GitHub Releases
+        tags: [splunk_apps]
+      - name: Install pinned GitHub-release add-ons
+        tags: [splunk_apps, alerting]
+      - name: Download pinned GitHub-release add-ons to the controller
+        tags: [splunk_apps, alerting]
+      - name: Record the release marker of pinned GitHub-release add-ons
+        tags: [splunk_apps, alerting]
+      - name: Warn about add-ons that failed to install (fail-soft)
+        tags: [splunk_apps, alerting]
+      - name: Set correct ownership on Splunk apps directory
+        tags: [splunk_apps]
+      - name: Remove retired apps
+        tags: [splunk_apps]
+      - name: Configure CriblVision
+        tags: [splunk_apps]
+      - name: Configure MCP Server
+        tags: [splunk_apps]
+      - name: Configure DB Connect
+        tags: [splunk_apps]
+      - name: Remove alert settings outside the packaged alert app
+        tags: [alerting]
+      - name: Set the values of this installation in the alert app
+        tags: [alerting]
+      - name: Apply saved-search overrides through the REST API
+        tags: [alerting]
+      - name: Manage custom Splunk roles
+        tags: [splunk_users]
+      - name: Manage Splunk service users and tokens
+        tags: [splunk_users]
+      - name: Remove retired Splunk identities
+        tags: [splunk_users]
+      - name: Audit for auth tokens outside the managed set
+        tags: [splunk_users]
+      - name: Manage the MCP-token rotator identity
+        tags: [splunk_users]
 
   tasks:
     - name: Check Splunk config directory exists
@@ -234,3 +323,48 @@
           - "daemon_data['storage-driver'] == 'overlay2'"
           - "daemon_data['registry-mirrors'] == ['https://mirror.gcr.io']"
         fail_msg: "Docker daemon.json does not cap container logs"
+
+    - name: Run each Splunk role part in check mode with its own tag
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - --check
+          - --inventory
+          - "{{ lookup('env', 'MOLECULE_INVENTORY_FILE') }}"
+          - --tags
+          - "{{ item.tag }}"
+          - "{{ playbook_dir }}/converge.yml"
+        chdir: "{{ playbook_dir }}/../.."
+      loop:
+        - tag: splunk_container
+          expected: Deploy docker-compose.yml
+        - tag: splunk_config
+          expected: Deploy indexes.conf
+        - tag: splunk_apps
+          expected: Ensure Splunk apps directory exists
+        - tag: alerting
+          expected: Install pinned GitHub-release add-ons
+        - tag: splunk_users
+          expected: Manage custom Splunk roles
+      register: splunk_docker_tagged_part_runs
+      changed_when: false
+      delegate_to: localhost
+      become: false
+      run_once: true
+
+    - name: Assert each tagged run reaches only its part's change tasks
+      ansible.builtin.assert:
+        that:
+          - item.rc == 0
+          - "('TASK [splunk_docker : ' ~ item.item.expected ~ ']') in item.stdout"
+          - >-
+            {{ splunk_docker_part_mutation_tasks
+               | rejectattr('tags', 'contains', item.item.tag)
+               | map(attribute='name')
+               | select('in', item.stdout)
+               | list | length == 0 }}
+        fail_msg: "The {{ item.item.tag }} check-mode run did not isolate its role part"
+      loop: "{{ splunk_docker_tagged_part_runs.results }}"
+      delegate_to: localhost
+      become: false
+      run_once: true

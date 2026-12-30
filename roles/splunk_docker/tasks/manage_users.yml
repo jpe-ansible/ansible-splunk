@@ -61,7 +61,10 @@
                   | list)
 
     - name: Reconcile each managed user and its token
-      ansible.builtin.include_tasks: manage_one_user.yml
+      ansible.builtin.include_tasks:
+        file: manage_one_user.yml
+        apply:
+          tags: [splunk_users]
       loop: "{{ splunk_docker_users }}"
       vars:
         splunk_docker_user_token_audience: "{{ splunk_user.token_audience | default(splunk_docker_token_audience) }}"
@@ -71,3 +74,4 @@
       loop_control:
         loop_var: splunk_user
         label: "{{ splunk_user.name }}"
+      tags: [splunk_users]

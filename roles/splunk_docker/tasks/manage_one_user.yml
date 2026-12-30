@@ -73,7 +73,11 @@
       no_log: true
 
     - name: "Plan token state for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: plan_token_reconciliation.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_reconciliation.yml
+        apply:
+          tags: [splunk_users]
+      tags: [splunk_users]
 
     - name: "Read current OpenBao secret at {{ splunk_docker_user_token_openbao_path }}"
       ansible.builtin.uri:
@@ -148,18 +152,34 @@
       no_log: true
 
     - name: "Extract canonical OpenBao state for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: extract_openbao_state.yml
+      ansible.builtin.include_tasks:
+        file: extract_openbao_state.yml
+        apply:
+          tags: [splunk_users]
+      tags: [splunk_users]
 
     - name: "Validate canonical OpenBao token for {{ splunk_user.name }}"
       vars:
         splunk_docker_token_to_probe: "{{ splunk_docker_bao_published_token }}"
-      ansible.builtin.include_tasks: probe_mcp_token.yml
+      ansible.builtin.include_tasks:
+        file: probe_mcp_token.yml
+        apply:
+          tags: [splunk_users]
+      tags: [splunk_users]
 
     - name: "Evaluate canonical OpenBao token for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: evaluate_canonical_token.yml
+      ansible.builtin.include_tasks:
+        file: evaluate_canonical_token.yml
+        apply:
+          tags: [splunk_users]
+      tags: [splunk_users]
 
     - name: "Plan token delivery for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: plan_token_delivery.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_delivery.yml
+        apply:
+          tags: [splunk_users]
+      tags: [splunk_users]
 
     - name: "Mint and publish replacement token for {{ splunk_user.name }}"
       when: splunk_docker_token_mint_required
@@ -218,15 +238,27 @@
           no_log: true
 
         - name: "Record minted token identity for {{ splunk_user.name }}"
-          ansible.builtin.include_tasks: record_minted_identity.yml
+          ansible.builtin.include_tasks:
+            file: record_minted_identity.yml
+            apply:
+              tags: [splunk_users]
+          tags: [splunk_users]
 
         - name: "Probe minted token for {{ splunk_user.name }}"
           vars:
             splunk_docker_token_to_probe: "{{ splunk_docker_token_mint_value }}"
-          ansible.builtin.include_tasks: probe_mcp_token.yml
+          ansible.builtin.include_tasks:
+            file: probe_mcp_token.yml
+            apply:
+              tags: [splunk_users]
+          tags: [splunk_users]
 
         - name: "Verify minted token identity for {{ splunk_user.name }}"
-          ansible.builtin.include_tasks: verify_minted_identity.yml
+          ansible.builtin.include_tasks:
+            file: verify_minted_identity.yml
+            apply:
+              tags: [splunk_users]
+          tags: [splunk_users]
 
         # KV v2 writes replace the whole secret. Merge sibling data and use the
         # metadata endpoint's current_version so a soft-deleted latest version
@@ -297,12 +329,20 @@
     - name: "Plan post-publication token reconciliation for {{ splunk_user.name }}"
       vars:
         splunk_docker_token_list: "{{ splunk_docker_token_list_after_publication }}"
-      ansible.builtin.include_tasks: plan_token_reconciliation.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_reconciliation.yml
+        apply:
+          tags: [splunk_users]
       when: splunk_docker_token_mint_required
+      tags: [splunk_users]
 
     - name: "Plan noncanonical token cleanup for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: plan_token_cleanup.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_cleanup.yml
+        apply:
+          tags: [splunk_users]
       when: splunk_docker_token_mint_required
+      tags: [splunk_users]
 
     - name: "Revoke noncanonical eligible tokens for {{ splunk_user.name }} / {{ splunk_docker_user_token_audience }}"
       ansible.builtin.uri:
@@ -339,8 +379,12 @@
     - name: "Plan final token state for {{ splunk_user.name }}"
       vars:
         splunk_docker_token_list: "{{ splunk_docker_token_list_after_reconciliation }}"
-      ansible.builtin.include_tasks: plan_token_reconciliation.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_reconciliation.yml
+        apply:
+          tags: [splunk_users]
       when: splunk_docker_token_mint_required
+      tags: [splunk_users]
 
     - name: "Verify sole eligible token is published for {{ splunk_user.name }}"
       ansible.builtin.assert:

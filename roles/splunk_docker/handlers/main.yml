@@ -15,6 +15,7 @@
     cmd: "{{ splunk_docker_config_dir }}/firewall.sh"
   changed_when: true
   listen: Apply firewall rules
+  tags: always
 
 # Docker reads daemon.json only at daemon start, so a changed file takes
 # effect solely through this restart.

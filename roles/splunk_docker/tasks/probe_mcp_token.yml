@@ -61,4 +61,8 @@
   no_log: true
 
 - name: Record token probe outcome
-  ansible.builtin.include_tasks: record_token_probe_outcome.yml
+  ansible.builtin.include_tasks:
+    file: record_token_probe_outcome.yml
+    apply:
+      tags: [splunk_users]
+  tags: [splunk_users]
