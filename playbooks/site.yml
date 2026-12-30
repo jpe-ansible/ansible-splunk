@@ -6,12 +6,6 @@
 - name: Load OpenTofu inventory
   ansible.builtin.import_playbook: ../inventory/load_tofu.yml
 
-- name: Configure monitoring for Splunk guests
-  ansible.builtin.import_playbook: jacobpevans.platform.baseline
-  vars:
-    baseline_hosts: splunk:splunk_sh
-    baseline_monitoring_only: true
-
 # Resolve the latest Splunkbase app versions and mirror them into the
 # object-storage bucket BEFORE deploying, so every run installs current apps. Runs
 # entirely on the controller (which has internet egress); the Splunk VM stays
@@ -42,6 +36,13 @@
         - apt_proxy
         - apt_cache_client
     - role: splunk_host_guard
+
+# After the package cache above: a new guest has no other way to its packages.
+- name: Configure monitoring for Splunk guests
+  ansible.builtin.import_playbook: jacobpevans.platform.baseline
+  vars:
+    baseline_hosts: splunk:splunk_sh
+    baseline_monitoring_only: true
 
 # Splunk's _time correlation depends on accurate clocks. The baseline sets the
 # time sources; Splunk deploys only after the clock follows them.
