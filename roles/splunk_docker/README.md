@@ -56,7 +56,7 @@ Use one of these tags to run a functional part of the role:
 | Tag | Tasks |
 | --- | --- |
 | `splunk_container` | Docker packages and daemon, host users and directories, volume checks, compose file, image pull, container start, and firewall rules |
-| `splunk_config` | Role-owned configuration files, indexes, frozen archive, license, and outbound opt-outs |
+| `splunk_config` | Role-owned configuration files, indexes and their volume checks, frozen archive, license, and outbound opt-outs |
 | `splunk_apps` | Java, apps and add-ons, retired apps, CriblVision, MCP Server settings, and DB Connect |
 | `alerting` | Alert settings, delivery values, saved-search overrides, and the pinned GitHub-release add-on installation tasks |
 | `splunk_users` | Roles, service users and tokens, retired identities, token audit, and the rotator identity |

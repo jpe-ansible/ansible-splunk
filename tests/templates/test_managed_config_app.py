@@ -38,6 +38,14 @@ main_include = task_named(main_tasks, "Configure the role-owned configuration fi
 if included_file(main_include.get("ansible.builtin.include_tasks")) != "configure_managed_configs.yml":
     errors.append("FAIL: main.yml must include the split managed-config task file")
 
+# A run with only the config tag writes indexes.conf, so it must check the volume caps too.
+for name in ("Resolve the filesystem behind each Splunk volume",
+             "Verify Splunk volume caps can actually bound their filesystems"):
+    task = task_named(main_tasks, name)
+    applied = task.get("ansible.builtin.include_tasks", {}).get("apply", {}).get("tags", [])
+    if not set(main_include["tags"]) <= set(task.get("tags", [])) & set(applied):
+        errors.append(f"FAIL: {name!r} must run with every tag that writes indexes.conf")
+
 config_tasks = read_tasks(TASKS / "configure_managed_configs.yml")
 prepare_tasks = read_tasks(TASKS / "prepare_managed_config.yml")
 migration_tasks = read_tasks(TASKS / "migrate_system_local.yml")

@@ -33,7 +33,7 @@
       - name: Create Splunk data directories
         tags: [splunk_container]
       - name: Resolve the filesystem behind each Splunk volume
-        tags: [splunk_container]
+        tags: [splunk_container, splunk_config]
       - name: Tune reserved blocks on the Splunk index volume
         tags: [splunk_container]
       - name: Ensure Splunk system/local directory exists
