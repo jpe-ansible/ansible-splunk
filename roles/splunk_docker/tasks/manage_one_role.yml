@@ -13,6 +13,13 @@
 # have to reimplement Splunk's own list normalisation — which is how a "no
 # change needed" bug gets written.
 
+# An empty filter hides nothing, so a declared one must have a value.
+- name: "Require a value for the declared search filter of {{ splunk_role.name }}"
+  ansible.builtin.assert:
+    that: "'srch_filter' not in splunk_role or splunk_role.srch_filter | trim | length > 0"
+    fail_msg: "Role {{ splunk_role.name }} declares a search filter that is empty."
+  no_log: true
+
 - name: "Look up Splunk role {{ splunk_role.name }}"
   ansible.builtin.uri:
     url: "https://127.0.0.1:{{ splunk_docker_mgmt_port }}/services/authorization/roles/{{ splunk_role.name }}?output_mode=json"

@@ -2,6 +2,12 @@
 # Reconcile ONE Splunk user and, when a delivery path exists, its live token.
 # Included per item with loop_var: splunk_user.
 
+- name: "Require a value for the declared password of {{ splunk_user.name }}"
+  ansible.builtin.assert:
+    that: "'password' not in splunk_user or splunk_user.password | trim | length > 0"
+    fail_msg: "User {{ splunk_user.name }} declares a password that is empty."
+  no_log: true
+
 - name: "Look up Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
     url: "https://127.0.0.1:{{ splunk_docker_mgmt_port }}/services/authentication/users/{{ splunk_user.name }}?output_mode=json"
@@ -52,7 +58,10 @@
   no_log: true
 
 - name: Apply the declared password
-  ansible.builtin.include_tasks: apply_user_password.yml
+  ansible.builtin.include_tasks:
+    file: apply_user_password.yml
+    apply:
+      tags: [splunk_users]
   when: "'password' in splunk_user"
 
 # A token is returned once, at creation: mint only with an OpenBao delivery
