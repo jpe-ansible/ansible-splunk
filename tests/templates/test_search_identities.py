@@ -88,3 +88,11 @@ assert value(roles["hermes_search"], "srch_filter")
 assert all(len(user["roles"]) == 1 for user in inventory["splunk_docker_users"])
 
 print("PASS: each login has one role, which reads only its classes")
+
+passwords = {user["name"]: user["password"] for user in inventory["splunk_docker_users"] if "password" in user}
+assert {name: text.split(".")[-1] for name, text in passwords.items()} == {
+    "operator": "SPLUNK_OPERATOR_PASSWORD }}",
+    "svc-investigation": "SPLUNK_INVESTIGATION_PASSWORD }}",
+}, "each login with a password reads its own field of the secret store"
+
+print("PASS: the logins without a token take their password from the secret store")

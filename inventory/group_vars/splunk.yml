@@ -179,10 +179,12 @@ splunk_docker_users:
     roles:
       - operator_search
     token: false
+    password: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_OPERATOR_PASSWORD }}"
   - name: svc-investigation
     roles:
       - investigation_search
     token: false
+    password: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_INVESTIGATION_PASSWORD }}"
 
 # An administrator mints this token for one case, for one day.
 splunk_docker_token_owner_exceptions:

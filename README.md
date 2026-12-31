@@ -217,8 +217,10 @@ one role: the rights of several roles add up.
 After the REST API is up, the role (`tasks/manage_users.yml`) idempotently:
 
 1. **Enables token authentication** deployment-wide.
-2. **Creates each user** with its roles (password is random, set once at
-   creation — never rotated here, since the token is the real credential).
+2. **Creates each user** with its roles. A user with a `password` key gets that
+   password, also after a change in the store; `playbooks/service-logins.yml`
+   applies only these. Every other user gets a random one, since its token is
+   the real credential.
 3. **Validates the canonical authorization token** (JWT) from OpenBao and mints
    a replacement when it is missing, invalid, outside its validity window, or
    duplicated in Splunk, and when explicitly rotated.

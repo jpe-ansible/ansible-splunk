@@ -12,13 +12,14 @@ splunk_docker_manage_users: false
 #   name  - Splunk username (also the token owner / audience owner).
 #   roles - Splunk roles granted (e.g. [admin], [user], [power]).
 #   token - false creates the user without a token (default: true).
+#   password - the user's password, set again when the login refuses it.
 #   token_extra_audiences - audiences this user may hold for other consumers;
 #                           these tokens are excluded from cleanup (default: []).
 #   token_audience - the audience this role mints and reconciles.
 #   token_probe - probe endpoint used to verify the token: "mcp" or "search";
 #                 defaults to "mcp" for audience "mcp", otherwise "search".
-# The user's password is randomly generated once at creation and never rotated
-# here — the minted token is the credential that clients actually use.
+# Without `password` the user gets a random one at creation, stored nowhere:
+# the minted token is the credential that clients use.
 splunk_docker_users: []
 
 # Identities scheduled for removal. Retired users have their remaining auth
