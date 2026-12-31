@@ -121,8 +121,9 @@
       live {{ _live.srchIndexesAllowed | default([]) }}; declared default indexes
       {{ splunk_role.srch_indexes_default | default([]) }}, live
       {{ _live.srchIndexesDefault | default([]) }}.
-      Declared search filter [{{ splunk_role.srch_filter | default('') }}],
-      live [{{ _live.srchFilter | default('', true) }}].
+      Search filter declared: {{ splunk_role.srch_filter | default('') | length > 0 }},
+      equal to the live one:
+      {{ (_live.srchFilter | default('', true)) == (splunk_role.srch_filter | default('')) }}.
       Declared capabilities {{ splunk_role.capabilities | default([]) }},
       live {{ _live.capabilities | default([]) }}; declared imported roles
       {{ splunk_role.imported_roles | default([]) }}, live
