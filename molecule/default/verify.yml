@@ -39,7 +39,7 @@
       - name: Ensure Splunk system/local directory exists
         tags: [splunk_container]
       - name: Verify Splunk volume caps can actually bound their filesystems
-        tags: [splunk_container]
+        tags: [splunk_container, splunk_config]
       - name: Deploy docker-compose.yml
         tags: [splunk_container]
       - name: Pull Splunk Docker image
