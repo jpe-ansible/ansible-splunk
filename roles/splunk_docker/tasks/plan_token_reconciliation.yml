@@ -27,7 +27,10 @@
   no_log: true
 
 - name: "Apply the token liveness rule for {{ splunk_user.name }}"
-  ansible.builtin.include_tasks: select_live_tokens.yml
+  ansible.builtin.include_tasks:
+    file: select_live_tokens.yml
+    apply:
+      tags: [splunk_users]
 
 - name: "Select eligible live tokens for {{ splunk_user.name }}"
   ansible.builtin.set_fact:

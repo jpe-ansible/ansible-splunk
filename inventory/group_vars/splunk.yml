@@ -233,5 +233,5 @@ splunk_docker_frozen_dir: /opt/splunk/cold/frozen
 # off regardless of any one index's own configuration.
 #
 # Retune these when the underlying storage changes, not when an index grows.
-splunk_docker_volume_hot_warm_max_mb: 215000
+splunk_docker_volume_hot_warm_max_mb: 320000
 splunk_docker_volume_cold_max_mb: 270000

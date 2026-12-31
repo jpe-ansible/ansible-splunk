@@ -1,6 +1,9 @@
 ---
 - name: Prepare the indexes.conf migration
-  ansible.builtin.include_tasks: prepare_managed_config.yml
+  ansible.builtin.include_tasks:
+    file: prepare_managed_config.yml
+    apply:
+      tags: [splunk_config]
   vars:
     splunk_docker_managed_config_file: indexes.conf
     splunk_docker_managed_config_template: indexes.conf.j2
@@ -15,7 +18,10 @@
   notify: Restart Splunk container
 
 - name: Prepare the inputs.conf migration
-  ansible.builtin.include_tasks: prepare_managed_config.yml
+  ansible.builtin.include_tasks:
+    file: prepare_managed_config.yml
+    apply:
+      tags: [splunk_config]
   vars:
     splunk_docker_managed_config_file: inputs.conf
     splunk_docker_managed_config_template: inputs.conf.j2
@@ -43,7 +49,10 @@
   notify: Restart Splunk container
 
 - name: Prepare the web.conf migration
-  ansible.builtin.include_tasks: prepare_managed_config.yml
+  ansible.builtin.include_tasks:
+    file: prepare_managed_config.yml
+    apply:
+      tags: [splunk_config]
   vars:
     splunk_docker_managed_config_file: web.conf
     splunk_docker_managed_config_template: web.conf.j2
@@ -58,7 +67,10 @@
   notify: Restart Splunk container
 
 - name: Prepare the server.conf migration
-  ansible.builtin.include_tasks: prepare_managed_config.yml
+  ansible.builtin.include_tasks:
+    file: prepare_managed_config.yml
+    apply:
+      tags: [splunk_config]
   vars:
     splunk_docker_managed_config_file: server.conf
     splunk_docker_managed_config_template: server.conf.j2

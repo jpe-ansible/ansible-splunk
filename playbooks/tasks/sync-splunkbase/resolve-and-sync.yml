@@ -17,21 +17,23 @@
 - name: Add every listed Splunkbase release to the history catalogue
   ansible.builtin.set_fact:
     release_history_candidates: >-
-      {{ release_history_candidates + [item.0 | combine({
-        'version': item.1.release_name,
-        'download_path': item.1.path
-      })] }}
-  loop: >-
-    {{ splunkbase_app_details
-       | selectattr('releases', 'defined') | list
-       | subelements('releases') }}
-  loop_control:
-    label: "{{ item.0.app_dir }} v{{ item.1.release_name | default('(unnamed)') }}"
-  when:
-    - splunkbase_sync_release_history | bool
-    - item.1 is mapping
-    - item.1.release_name is defined
-    - item.1.path is defined
+      {%- set ns = namespace(entries=[]) -%}
+      {%- for release_pair in (
+        splunkbase_app_details
+        | selectattr('releases', 'defined') | list
+        | subelements('releases')
+      ) -%}
+      {%- if release_pair[1] is mapping
+            and release_pair[1].release_name is defined
+            and release_pair[1].path is defined -%}
+      {%- set ns.entries = ns.entries + [release_pair[0] | combine({
+        'version': release_pair[1].release_name,
+        'download_path': release_pair[1].path
+      })] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{- ns.entries -}}
+  when: splunkbase_sync_release_history | bool
 
 - name: Add every GitHub release asset to the history catalogue
   ansible.builtin.include_tasks: list-github-release-history.yml
@@ -48,15 +50,17 @@
 - name: Compute every resolved release's desired version
   ansible.builtin.set_fact:
     splunkbase_desired_all: >-
-      {{ splunkbase_desired_all + [item | combine({
-        'desired_version': (
-          item.pin_version if item.pin_version is defined
-          else (item.resolved_version if item.resolved_version is defined else '')
-        )
-      })] }}
-  loop: "{{ splunkbase_app_details }}"
-  loop_control:
-    label: "{{ item.filename }}"
+      {%- set ns = namespace(entries=[]) -%}
+      {%- for entry in splunkbase_app_details -%}
+      {%- set desired_version = (
+        entry.pin_version if entry.pin_version is defined
+        else (entry.resolved_version if entry.resolved_version is defined else '')
+      ) -%}
+      {%- set ns.entries = ns.entries + [entry | combine({
+        'desired_version': desired_version
+      })] -%}
+      {%- endfor -%}
+      {{- ns.entries -}}
 
 - name: Warn about entries whose latest version could not be resolved
   ansible.builtin.debug:
@@ -135,32 +139,31 @@
 - name: Compute sync decisions (bucket tag vs resolved latest)
   ansible.builtin.set_fact:
     splunkbase_plan: >-
-      {{ (splunkbase_plan
-          | rejectattr('filename', 'equalto', item.item.filename) | list)
-         + [item.item | combine({
-        'current_tags': current_object_tags,
-        'current_version': current_object_tags.get('version', ''),
+      {%- set ns = namespace(entries=[]) -%}
+      {%- for result in object_storage_tag_query.results -%}
+      {%- set current_tags = (
+        result.stdout | from_json | default([], true)
+        | items2dict(key_name='Key', value_name='Value')
+      ) if result.rc == 0 else {} -%}
+      {%- set desired_object_tags = {
+        'channel': 'latest',
+        'version': result.item.desired_version | string | trim,
+        'splunkbase_id': result.item.splunkbase_id | string,
+        'tier': result.item.tier | default('community', true) | string
+      } -%}
+      {%- set ns.entries = (
+        ns.entries | rejectattr('filename', 'equalto', result.item.filename) | list
+      ) + [result.item | combine({
+        'current_tags': current_tags,
+        'current_version': current_tags.get('version', ''),
         'needs_sync': (
-          item.rc != 0
-          or current_object_tags.get('version', '') != desired_object_tags.version
+          result.rc != 0
+          or current_tags.get('version', '') != desired_object_tags.version
         ),
-        'needs_tag': item.rc != 0 or current_object_tags != desired_object_tags,
-      })] }}
-  loop: "{{ object_storage_tag_query.results }}"
-  loop_control:
-    label: "{{ item.item.filename }}"
-  vars:
-    current_object_tags: >-
-      {{ (item.stdout | from_json | default([], true)
-          | items2dict(key_name='Key', value_name='Value'))
-         if item.rc == 0 else {} }}
-    desired_object_tags:
-      channel: latest
-      version: "{{ item.item.desired_version | string | trim }}"
-      splunkbase_id: "{{ item.item.splunkbase_id | string }}"
-      # The tier is derived from the v2 app detail for every planned entry;
-      # the fallback only guards the tag value against ever being empty.
-      tier: "{{ item.item.tier | default('community', true) | string }}"
+        'needs_tag': result.rc != 0 or current_tags != desired_object_tags
+      })] -%}
+      {%- endfor -%}
+      {{- ns.entries -}}
 
 - name: Initialize versioned release object plan
   ansible.builtin.set_fact:

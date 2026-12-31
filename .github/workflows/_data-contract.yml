@@ -112,6 +112,10 @@ jobs:
         run: |
           python3 -m unittest discover -s tests/run_ansible -v
 
+      - name: Verify Splunkbase set_fact list types
+        run: |
+          ansible-playbook -i localhost, tests/splunkbase/verify_set_fact_lists.yml
+
       - name: Verify Splunk MCP OpenBao publication contract
         run: |
           ansible-playbook tests/openbao_publish/verify.yml

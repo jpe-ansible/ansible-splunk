@@ -7,7 +7,10 @@
   diff: false
 
 - name: Migrate {{ splunk_docker_managed_config_file }} from system/local once
-  ansible.builtin.include_tasks: migrate_system_local.yml
+  ansible.builtin.include_tasks:
+    file: migrate_system_local.yml
+    apply:
+      tags: [splunk_config]
   vars:
     splunk_docker_migration_file: "{{ splunk_docker_managed_config_file }}"
     splunk_docker_migration_template: "{{ splunk_docker_managed_config_template }}"

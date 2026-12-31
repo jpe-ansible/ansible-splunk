@@ -90,7 +90,7 @@
 - name: Build the verified latest manifest plan
   ansible.builtin.set_fact:
     splunkbase_manifest_ready: >-
-      {{ splunkbase_desired }}
+      {{ splunkbase_plan }}
     splunkbase_manifest_preserve_existing: >-
       {{ (splunkbase_manifest_is_partial | bool)
          or (splunkbase_plan | length == 0)

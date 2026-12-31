@@ -70,7 +70,10 @@
   no_log: true
 
 - name: Check dependencies for every retired Splunk role before deletion
-  ansible.builtin.include_tasks: teardown_check_one_role.yml
+  ansible.builtin.include_tasks:
+    file: teardown_check_one_role.yml
+    apply:
+      tags: [splunk_users]
   loop: "{{ splunk_docker_retired_roles }}"
   loop_control:
     loop_var: splunk_retired_role
@@ -131,14 +134,20 @@
   when: splunk_docker_retired_roles | length > 0
 
 - name: Delete auth tokens and retired Splunk users
-  ansible.builtin.include_tasks: teardown_one_user.yml
+  ansible.builtin.include_tasks:
+    file: teardown_one_user.yml
+    apply:
+      tags: [splunk_users]
   loop: "{{ splunk_docker_retired_users }}"
   loop_control:
     loop_var: splunk_retired_user
     label: "{{ splunk_retired_user }}"
 
 - name: Delete retired Splunk roles after their users are gone
-  ansible.builtin.include_tasks: teardown_one_role.yml
+  ansible.builtin.include_tasks:
+    file: teardown_one_role.yml
+    apply:
+      tags: [splunk_users]
   loop: "{{ splunk_docker_retired_roles_in_delete_order }}"
   loop_control:
     loop_var: splunk_retired_role
