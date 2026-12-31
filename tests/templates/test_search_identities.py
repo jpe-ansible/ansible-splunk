@@ -77,6 +77,16 @@ assert readers == {
     "investigation_search": operations | {"audit", "splunk_internal"},
     "mcp_token_minter": set(),
 }
+assert not any(index.startswith("_") for index in value(roles["platform_search"], "srch_indexes_allowed"))
+shared = inventory["splunk_search_capabilities"]
+assert {name: value(role, "capabilities") for name, role in roles.items()} == {
+    "hermes_search": shared,
+    "agent_session_search": ["mcp_tool_execute", "search"],
+    "platform_search": ["search"],
+    "operator_search": [*shared, "change_own_password", "edit_own_objects"],
+    "investigation_search": shared,
+    "mcp_token_minter": ["edit_tokens_all"],
+}
 for name, role in roles.items():
     allowed = value(role, "srch_indexes_allowed")
     assert set(allowed) <= set(classed), f"{name} may search an index without a class"
