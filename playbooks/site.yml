@@ -60,7 +60,6 @@
   gather_facts: true
   tags:
     - ntp
-    - time
   tasks:
     - name: Wait for the clock to synchronize
       ansible.builtin.command: timedatectl show --property=NTPSynchronized --value
@@ -70,10 +69,12 @@
       until: ntp_synced.stdout | trim == 'yes'
       retries: 12
       delay: 5
-      when: ansible_virtualization_type | default('') != 'docker'
+      when:
+        - ansible_virtualization_type | default('') != 'docker'
+        # A check run configures no time source to wait for.
+        - not ansible_check_mode
       tags:
         - ntp
-        - time
 
 - name: Deploy Splunk
   hosts: splunk

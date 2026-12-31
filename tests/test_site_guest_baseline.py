@@ -23,5 +23,8 @@ def test_the_package_cache_comes_first_for_every_guest_of_the_baseline():
     first_guest_play = next(play for play in plays if "splunk" in play.get("hosts", ""))
     assert cache is first_guest_play
     assert names.index(cache["name"]) < names.index(baseline["name"])
+    assert "always" in cache["tags"]
+    assert names.index(baseline["name"]) < names.index("Deploy Splunk")
+    assert cache["hosts"] == "splunk:splunk_sh"
     assert baseline["vars"] == {"baseline_hosts": cache["hosts"], "baseline_monitoring_only": True}
     assert "tags" not in baseline
