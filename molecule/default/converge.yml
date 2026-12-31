@@ -40,6 +40,7 @@
     - name: Include splunk_docker role
       ansible.builtin.include_role:
         name: splunk_docker
+      tags: [always]
 
   # Handlers fire between tasks and post_tasks. This ensures the
   # container is fully stable after any handler-triggered restarts

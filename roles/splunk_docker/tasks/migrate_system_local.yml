@@ -27,7 +27,10 @@
   notify: Restart Splunk container
 
 - name: Select shared sections from legacy {{ splunk_docker_migration_file }}
-  ansible.builtin.include_tasks: migrate_system_local_shared_section.yml
+  ansible.builtin.include_tasks:
+    file: migrate_system_local_shared_section.yml
+    apply:
+      tags: [splunk_config]
   loop: >-
     {{ lookup('ansible.builtin.template',
               role_path ~ '/templates/' ~ splunk_docker_migration_template)
