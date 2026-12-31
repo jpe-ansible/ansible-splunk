@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.160.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.160.0...v0.160.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** update mssql-jdbc to 12.8.2.jre11 ([#1220](https://github.com/jpe-ansible/ansible-splunk/issues/1220)) ([2b6d03c](https://github.com/jpe-ansible/ansible-splunk/commit/2b6d03cd5b2e68ce9dcf8c9d06731cb49ca55a87))
+
 ## [0.160.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.159.0...v0.160.0) (2026-12-31)
 
 
