@@ -18,6 +18,19 @@
 - name: Sync latest Splunkbase apps into object storage (in-flow, fail-soft)
   ansible.builtin.import_playbook: sync-splunkbase.yml
 
+# First, because a new guest has no other way to its packages.
+- name: Point Splunk guests at the package cache
+  hosts: splunk:splunk_sh
+  become: true
+  gather_facts: true
+  tags:
+    - always
+  roles:
+    - role: dryvist.homelab.apt_cache_client
+      tags:
+        - apt_proxy
+        - apt_cache_client
+
 # Verify the Splunk data filesystems before changing the host or deploying the
 # container. The role installs Docker's native RequiresMountsFor drop-in so
 # later Docker starts also wait for every configured data mount.
@@ -31,13 +44,8 @@
     - always
 
   roles:
-    - role: dryvist.homelab.apt_cache_client
-      tags:
-        - apt_proxy
-        - apt_cache_client
     - role: splunk_host_guard
 
-# After the package cache above: a new guest has no other way to its packages.
 - name: Configure monitoring for Splunk guests
   ansible.builtin.import_playbook: jacobpevans.platform.baseline
   vars:
