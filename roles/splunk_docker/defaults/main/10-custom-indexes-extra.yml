@@ -71,7 +71,7 @@ splunk_docker_indexes_extra:
     tier: large
     home_max_size_mb: 10240
     max_size_mb: 87040
-    frozen_time_secs: 34560000
+    frozen_time_secs: 94608000
   # openrouter: provider-side usage, credit and key-inventory snapshots polled
   # from the OpenRouter API by a Cribl Stream REST Collector. Low volume: a
   # few hundred events per day.
