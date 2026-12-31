@@ -38,6 +38,8 @@ def main():
                 want = not (check_mode and status == 404)
                 if runs(task["when"], check_mode, status) != want:
                     bad.append(f"{prefix}: check_mode={check_mode} status={status} runs != {want}")
+    if task.get("ignore_errors") != "{{ ansible_check_mode }}":
+        bad.append("Assert Splunk role: must report a difference in check mode and fail in a real run")
     assert not runs("not (ansible_check_mode and splunk_docker_role_lookup.status == 404)", True, 404)
     if bad:
         print("\n".join(bad))

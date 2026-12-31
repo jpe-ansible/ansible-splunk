@@ -121,6 +121,8 @@
       live {{ _live.srchIndexesAllowed | default([]) }}; declared default indexes
       {{ splunk_role.srch_indexes_default | default([]) }}, live
       {{ _live.srchIndexesDefault | default([]) }}.
+      Declared search filter [{{ splunk_role.srch_filter | default('') }}],
+      live [{{ _live.srchFilter | default('', true) }}].
       Declared capabilities {{ splunk_role.capabilities | default([]) }},
       live {{ _live.capabilities | default([]) }}; declared imported roles
       {{ splunk_role.imported_roles | default([]) }}, live
@@ -132,3 +134,5 @@
       An identity holding this role would authenticate and then be unable to do
       its work, which reads as a credential fault and is not one.
   when: not (ansible_check_mode and splunk_docker_role_lookup.status == 404)
+  # A check run writes nothing, so a changed role differs here: show it, go on.
+  ignore_errors: "{{ ansible_check_mode }}"
