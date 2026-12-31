@@ -60,7 +60,10 @@
   no_log: true
 
 - name: Apply the token liveness rule to every listed token
-  ansible.builtin.include_tasks: select_live_tokens.yml
+  ansible.builtin.include_tasks:
+    file: select_live_tokens.yml
+    apply:
+      tags: [splunk_users]
 
 - name: Select live tokens with an undeclared owner or audience
   ansible.builtin.set_fact:

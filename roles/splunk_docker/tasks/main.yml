@@ -1,6 +1,7 @@
 ---
 - name: Assert alerting is configured for real delivery, on real indexes
-  ansible.builtin.include_tasks: assert_alerting_gates.yml
+  ansible.builtin.include_tasks:
+    file: assert_alerting_gates.yml
   tags: [alerting]
 
 # Check if Docker is already installed to skip installation tasks
@@ -9,6 +10,7 @@
   register: splunk_docker_docker_installed
   changed_when: false
   failed_when: false
+  tags: [splunk_container]
 
 # Install Docker prerequisites
 - name: Install Docker prerequisites
@@ -20,6 +22,7 @@
     state: present
     cache_valid_time: 3600
   when: splunk_docker_docker_installed.rc != 0
+  tags: [splunk_container]
 
 - name: Create Docker keyring directory
   ansible.builtin.file:
@@ -27,6 +30,7 @@
     state: directory
     mode: '0755'
   when: splunk_docker_docker_installed.rc != 0
+  tags: [splunk_container]
 
 - name: Download Docker GPG key
   ansible.builtin.get_url:
@@ -34,6 +38,7 @@
     dest: /etc/apt/keyrings/docker.asc
     mode: '0644'
   when: splunk_docker_docker_installed.rc != 0
+  tags: [splunk_container]
 
 - name: Add Docker repository
   ansible.builtin.apt_repository:
@@ -44,6 +49,7 @@
     state: present
     filename: docker
   when: splunk_docker_docker_installed.rc != 0
+  tags: [splunk_container]
 
 - name: Install Docker packages
   ansible.builtin.apt:
@@ -55,12 +61,14 @@
     state: present
     cache_valid_time: 3600
   when: splunk_docker_docker_installed.rc != 0
+  tags: [splunk_container]
 
 - name: Ensure Docker service is running
   ansible.builtin.systemd:
     name: docker
     state: started
     enabled: true
+  tags: [splunk_container]
 
 # Registry cache and log caps. The caps cover containers the daemon starts outside compose,
 # where the compose template's per-service logging block never applies.
@@ -68,8 +76,8 @@
   ansible.builtin.include_tasks:
     file: docker_daemon.yml
     apply:
-      tags: [docker_daemon]
-  tags: [docker_daemon]
+      tags: [docker_daemon, splunk_container]
+  tags: [docker_daemon, splunk_container]
 
 - name: Prune unused Docker images on request
   ansible.builtin.include_tasks:
@@ -79,8 +87,12 @@
   tags: [never, splunk_docker_prune_images]
 
 - name: Install Java runtime for DB Connect
-  ansible.builtin.include_tasks: java.yml
+  ansible.builtin.include_tasks:
+    file: java.yml
+    apply:
+      tags: [splunk_apps]
   when: splunk_docker_java_enabled
+  tags: [splunk_apps]
 
 # Cosmetic host-side mirror of the in-container splunk UID/GID (41812).
 # The container owns bind mounts via UID, not name — this is display-only.
@@ -90,6 +102,7 @@
     gid: "{{ splunk_docker_group }}"
     system: true
     state: present
+  tags: [splunk_container]
 
 - name: Create splunk user on host (matches container UID/GID)
   ansible.builtin.user:
@@ -102,6 +115,7 @@
     home: "{{ splunk_docker_data_dir }}"
     comment: "Splunk container service account (host-side mirror of UID {{ splunk_docker_user }})"
     state: present
+  tags: [splunk_container]
 
 - name: Create Splunk data directories
   ansible.builtin.file:
@@ -116,18 +130,27 @@
     - "{{ splunk_docker_etc_dir }}"
     - "{{ splunk_docker_config_dir }}"
     - "{{ splunk_docker_cold_dir }}"
+  tags: [splunk_container]
 
 # Resolves each Splunk volume to its filesystem once, for both the reserved-block
 # tuning below and the capacity preflight further down.
 - name: Resolve the filesystem behind each Splunk volume
-  ansible.builtin.include_tasks: resolve_volume_mounts.yml
+  ansible.builtin.include_tasks:
+    file: resolve_volume_mounts.yml
+    apply:
+      tags: [splunk_container, splunk_config]
+  tags: [splunk_container, splunk_config]
 
 # Runs after the directories exist so the mount appears in facts, and before the
 # container starts so splunkd sees the full usable capacity on its first health
 # check rather than a figure the superuser reserve has silently reduced.
 - name: Tune reserved blocks on the Splunk index volume
-  ansible.builtin.include_tasks: data_disk_reserve.yml
+  ansible.builtin.include_tasks:
+    file: data_disk_reserve.yml
+    apply:
+      tags: [splunk_container]
   when: (splunk_docker_data_disk_reserved_percent | int) > 0
+  tags: [splunk_container]
 
 - name: Ensure Splunk system/local directory exists
   ansible.builtin.file:
@@ -136,9 +159,14 @@
     owner: "{{ splunk_docker_user }}"
     group: "{{ splunk_docker_group }}"
     mode: '0755'
+  tags: [splunk_container]
 
 - name: Prepare the role-owned configuration app
-  ansible.builtin.include_tasks: prepare_managed_config_app.yml
+  ansible.builtin.include_tasks:
+    file: prepare_managed_config_app.yml
+    apply:
+      tags: [splunk_config]
+  tags: [splunk_config]
 
 # MUST precede the compose template: it resolves the archive credential into
 # splunk_docker_frozen_env, which the compose environment renders. Ordered after
@@ -148,11 +176,9 @@
   ansible.builtin.include_tasks:
     file: frozen_archive.yml
     apply:
-      tags:
-        - frozen_archive
+      tags: [frozen_archive, splunk_config]
   when: splunk_docker_frozen_archive_enabled | bool
-  tags:
-    - frozen_archive
+  tags: [always]
 
 - name: Deploy docker-compose.yml
   ansible.builtin.template:
@@ -163,11 +189,16 @@
     mode: '0600'
   no_log: true
   notify: Restart Splunk container
+  tags: [splunk_container]
 
 # Runs before indexes.conf is written so an unbounded cap is caught as a failed
 # converge rather than as a disk-full outage weeks later.
 - name: Verify Splunk volume caps can actually bound their filesystems
-  ansible.builtin.include_tasks: verify_volume_capacity.yml
+  ansible.builtin.include_tasks:
+    file: verify_volume_capacity.yml
+    apply:
+      tags: [splunk_container, splunk_config]
+  tags: [splunk_container, splunk_config]
 
 # An index defined anywhere but the file below is an index nothing here can
 # reach. Splunk writes REST/UI-created indexes into the CURRENT app's local
@@ -190,19 +221,29 @@
   ansible.builtin.file:
     path: "{{ splunk_docker_etc_dir }}/apps/search/local/indexes.conf"
     state: absent
+  tags: [splunk_config]
 
 - name: Configure the role-owned configuration files
-  ansible.builtin.include_tasks: configure_managed_configs.yml
+  ansible.builtin.include_tasks:
+    file: configure_managed_configs.yml
+    apply:
+      tags: [splunk_config]
+  tags: [splunk_config]
 
 - name: Remove alert settings outside the packaged alert app
-  ansible.builtin.include_tasks: deploy_alerting.yml
+  ansible.builtin.include_tasks:
+    file: deploy_alerting.yml
   tags: [alerting]
 
 # Runs before the container starts so a first converge comes up licensed
 # rather than on Free and needing a second pass.
 - name: Reconcile the Splunk license
-  ansible.builtin.include_tasks: license.yml
+  ansible.builtin.include_tasks:
+    file: license.yml
+    apply:
+      tags: [splunk_config]
   when: splunk_docker_license_xml | length > 0
+  tags: [splunk_config]
 
 - name: Report that no license is being managed
   ansible.builtin.debug:
@@ -211,6 +252,7 @@
       runs on its Free license. Set it in the environment on a production
       indexer, or a renewal can never reach this instance.
   when: splunk_docker_license_xml | length == 0
+  tags: [splunk_config]
 
 # No absence guard. The previous "pull only when no image by this name is
 # present" condition meant a version bump was never fetched: the name matched
@@ -228,6 +270,7 @@
   until: splunk_docker_image_pull is succeeded
   retries: 10
   delay: 30
+  tags: [splunk_container]
 
 - name: Start Splunk container with docker-compose
   community.docker.docker_compose_v2:
@@ -238,13 +281,18 @@
     (splunk_docker_compose_result.actions | default([]))
     | selectattr('status', 'in', ['Creating', 'Recreating', 'Pulling', 'Building'])
     | list | length > 0
+  tags: [splunk_container]
 
 # Self-heal the admin-password drift trap (stale persisted passwd vs rotated
 # SPLUNK_PASSWORD) BEFORE the readiness wait — otherwise a 401 restart-loop
 # would just time the wait out. No-op when the password is already in sync.
 - name: Reconcile admin password with SPLUNK_PASSWORD
-  ansible.builtin.include_tasks: reconcile_admin_password.yml
+  ansible.builtin.include_tasks:
+    file: reconcile_admin_password.yml
+    apply:
+      tags: [splunk_container, splunk_config, splunk_apps, alerting, splunk_users]
   when: splunk_docker_wait_enabled
+  tags: [splunk_container, splunk_config, splunk_apps, alerting, splunk_users]
 
 - name: Wait for Splunk to be ready
   # `always` so --tags reaches the tasks inside; rationale: roles/splunk_docker/README.md ("Tags on dynamic includes").
@@ -263,10 +311,15 @@
     mode: '0755'
   when: splunk_docker_firewall_enabled
   notify: Apply firewall rules
+  tags: [splunk_container]
 
 # Install Splunkbase apps and custom add-ons
 - name: Install apps and add-ons
-  ansible.builtin.include_tasks: apps.yml
+  ansible.builtin.include_tasks:
+    file: apps.yml
+    apply:
+      tags: [splunk_apps]
+  tags: [always]
 
 - name: Remove retired apps
   ansible.builtin.file:
@@ -274,29 +327,50 @@
     state: absent
   loop: "{{ splunk_docker_retired_apps | default([]) | difference(splunk_docker_addons | map(attribute='app_dir')) }}"
   notify: Restart Splunk container
+  tags: [splunk_apps]
 
 - name: Enforce Splunk outbound opt-outs
-  ansible.builtin.include_tasks: configure_outbound_opt_outs.yml
+  ansible.builtin.include_tasks:
+    file: configure_outbound_opt_outs.yml
+    apply:
+      tags: [splunk_config]
+  tags: [splunk_config]
 
 - name: Set the values of this installation in the alert app
-  ansible.builtin.include_tasks: homelab_alerts_delivery.yml
+  ansible.builtin.include_tasks:
+    file: homelab_alerts_delivery.yml
   tags: [alerting]
 
 - name: Configure CriblVision
-  ansible.builtin.include_tasks: criblvision.yml
+  ansible.builtin.include_tasks:
+    file: criblvision.yml
+    apply:
+      tags: [splunk_apps]
+  tags: [splunk_apps]
 
 # Configure MCP Server post-install (server settings, not token auth)
 - name: Configure MCP Server
-  ansible.builtin.include_tasks: mcp_server.yml
+  ansible.builtin.include_tasks:
+    file: mcp_server.yml
+    apply:
+      tags: [splunk_apps]
+  tags: [splunk_apps]
 
 # Custom roles for service identities, BEFORE the users that are assigned them.
 # A minted token inherits its user's roles, so the role is the actual grant; it
 # has to exist first or the user creation below assigns a role that is not there.
 - name: Manage custom Splunk roles
-  ansible.builtin.include_tasks: manage_roles.yml
+  ansible.builtin.include_tasks:
+    file: manage_roles.yml
+    apply:
+      tags: [splunk_users]
+  tags: [splunk_users]
 
 - name: Apply saved-search overrides through the REST API
-  ansible.builtin.include_tasks: apply_saved_search_override.yml
+  ansible.builtin.include_tasks:
+    file: apply_saved_search_override.yml
+    apply:
+      tags: [alerting]
   loop: "{{ splunk_docker_saved_search_overrides }}"
   loop_control:
     loop_var: splunk_override
@@ -306,32 +380,53 @@
 # Create dedicated service users (e.g. the Hermes AI agent) + mint their auth
 # tokens. Runs after the REST API is live (wait_for_splunk, above).
 - name: Manage Splunk service users and tokens
-  ansible.builtin.include_tasks: manage_users.yml
+  ansible.builtin.include_tasks:
+    file: manage_users.yml
+    apply:
+      tags: [splunk_users]
+  tags: [splunk_users]
 
 - name: Remove retired Splunk identities
-  ansible.builtin.include_tasks: teardown_retired_identities.yml
+  ansible.builtin.include_tasks:
+    file: teardown_retired_identities.yml
+    apply:
+      tags: [splunk_users]
   when: (splunk_docker_retired_users + splunk_docker_retired_roles) | length > 0
+  tags: [splunk_users]
 
 - name: Audit for auth tokens outside the managed set
   # After manage_users.yml, so the declared set has been reconciled and any
   # token this run legitimately minted is already accounted for. Running it
   # before would report a token the same run is about to create.
-  ansible.builtin.include_tasks: audit_undeclared_tokens.yml
+  ansible.builtin.include_tasks:
+    file: audit_undeclared_tokens.yml
+    apply:
+      tags: [splunk_users]
   when: splunk_docker_manage_users | default(false) | bool
+  tags: [splunk_users]
 
 # Separate from manage_users.yml: this identity holds no MCP token of its own
 # (it mints/revokes OTHER users' tokens via basic auth), so it must never join
 # splunk_docker_users — see defaults/main/03-users-tokens-mcp.yml.
 - name: Manage the MCP-token rotator identity
-  ansible.builtin.include_tasks: manage_mcp_rotator.yml
+  ansible.builtin.include_tasks:
+    file: manage_mcp_rotator.yml
+    apply:
+      tags: [splunk_users]
   when: splunk_docker_manage_mcp_rotator | bool
+  tags: [splunk_users]
 
 # reconcile_admin_password.yml keeps this copy until every account exists again.
 - name: Delete the passwd copy of the admin password reset
   ansible.builtin.file:
     path: "{{ splunk_docker_etc_dir }}/passwd.stale"
     state: absent
+  tags: [splunk_users]
 
 # Configure DB Connect post-install (Java path for Task/Query servers)
 - name: Configure DB Connect
-  ansible.builtin.include_tasks: dbconnect.yml
+  ansible.builtin.include_tasks:
+    file: dbconnect.yml
+    apply:
+      tags: [splunk_apps]
+  tags: [splunk_apps]

@@ -103,6 +103,7 @@
           ansible.builtin.include_vars:
             dir: ../roles/splunk_docker/defaults/main
             name: _splunk_docker_defaults
+          tags: [always]
 
         - name: Validate required environment variables
           ansible.builtin.assert:
@@ -118,12 +119,14 @@
               causing a live multi-index ingest outage on the next restart.
           run_once: true
           delegate_to: localhost
+          tags: [always]
 
         - name: Set Splunk credentials from environment
           ansible.builtin.set_fact:
             splunk_docker_password: "{{ splunk_admin_password }}"
             splunk_docker_hec_namespace: "{{ lookup('env', 'HEC_NAMESPACE') }}"
           no_log: true
+          tags: [always]
 
         - name: Validate HEC_NAMESPACE is a valid UUID
           ansible.builtin.assert:
@@ -132,6 +135,7 @@
             fail_msg: >-
               HEC_NAMESPACE must be a valid UUID (e.g. uuidgen output).
               Got: {{ splunk_docker_hec_namespace | default('(empty)') }}
+          tags: [always]
 
         # Derive a dedicated per-index HEC token via UUID v5 (Ansible core to_uuid:
         # uuid5('splunk-hec-<index>', HEC_NAMESPACE)). The legacy token deliberately
@@ -152,6 +156,7 @@
                               'legacy_second': lookup('env', 'SPLUNK_HEC_TOKEN_SECOND')})
               }}
           no_log: true
+          tags: [always]
 
         - name: Deploy Splunk Docker
           ansible.builtin.include_role:

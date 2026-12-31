@@ -260,6 +260,17 @@ elif "coldToFrozenScript" in frozen_dir_only:
 else:
     print("PASS: dir-only configuration emits coldToFrozenDir alone")
 
+# Of Splunk's own indexes, only the entries that ask for it are archived.
+system_archive = render(
+    [],
+    system_indexes=[{**SYSTEM_INDEXES[0]}, {**SYSTEM_INDEXES[1], "archive": True}],
+    splunk_docker_frozen_dir="/opt/splunk/frozen",
+)
+if [line for line in system_archive.splitlines() if "ToFrozen" in line] != ["coldToFrozenDir = /opt/splunk/frozen/_audit"]:
+    errors.append("FAIL: exactly the system index with archive must get a frozen dir")
+else:
+    print("PASS: only a system index with archive gets a frozen dir")
+
 # A metric bucket's rawdata journal is emptied, so its rawdata alone cannot be restored.
 if "coldToFrozenDir" in render(
     [{**FROZEN_INDEXES[0], "datatype": "metric"}], splunk_docker_frozen_dir="/opt/splunk/frozen"

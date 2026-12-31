@@ -1,20 +1,19 @@
 ---
-# tags: always — a handler is skipped when tag selection filters it out, even
-# though a task that ran did notify it. Splunk only reads new .conf files on
-# restart, so a filtered-out handler would leave a converge reporting changed
-# while the running config is untouched.
+# Keep each handler available to the parts that can notify it. A selected task
+# queues the handler only when its configuration actually changes.
 - name: Restart Splunk container
   community.docker.docker_compose_v2:
     project_src: "{{ splunk_docker_config_dir }}"
     state: restarted
   listen: Restart Splunk container
-  tags: always
+  tags: [splunk_container, splunk_config, splunk_apps, alerting, splunk_users]
 
 - name: Apply firewall rules
   ansible.builtin.command:
     cmd: "{{ splunk_docker_config_dir }}/firewall.sh"
   changed_when: true
   listen: Apply firewall rules
+  tags: [splunk_container]
 
 # Docker reads daemon.json only at daemon start, so a changed file takes
 # effect solely through this restart.
@@ -23,4 +22,4 @@
     name: docker
     state: restarted
   listen: Restart Docker
-  tags: always
+  tags: [docker_daemon, splunk_container]

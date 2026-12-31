@@ -24,8 +24,8 @@ maxVolumeDataSizeMB = {{ splunk_docker_volume_cold_max_mb }}
   Splunk's own indexes, bound to the hot/warm volume. Without these stanzas
   they sit under $SPLUNK_DB outside volume management with the stock 500000 MB
   ceiling, so the volume cap bounds only part of the filesystem it names.
-  No coldToFrozenScript here on purpose: operational telemetry ages out rather
-  than being archived offsite.
+  Operational telemetry ages out. Only an entry with `archive: true` moves its
+  old buckets to the archive.
 #}
 {% for index in splunk_docker_system_indexes %}
 [{{ index.name }}]
@@ -34,6 +34,11 @@ coldPath = volume:hot_warm/{{ index.db_dir }}/colddb
 thawedPath = $SPLUNK_DB/{{ index.db_dir }}/thaweddb
 maxTotalDataSizeMB = {{ index.max_size_mb }}
 frozenTimePeriodInSecs = {{ index.frozen_time_secs }}
+{% if index.archive | default(false) and splunk_docker_frozen_archive_enabled %}
+coldToFrozenScript = "{{ splunk_docker_frozen_script_path }}"
+{% elif index.archive | default(false) and splunk_docker_frozen_dir %}
+coldToFrozenDir = {{ splunk_docker_frozen_dir }}/{{ index.name }}
+{% endif %}
 
 {% endfor %}
 {% for index in splunk_docker_indexes %}

@@ -22,6 +22,22 @@
   ansible.builtin.set_fact:
     valid_canonical_token: "{{ splunk_docker_bao_token_valid }}"
 
+- name: Evaluate a live published token on both sides of the renewal margin
+  vars:
+    splunk_docker_bao_published_token: "{{ opaque_published_token }}"
+    splunk_docker_token_probe_ok: true
+    splunk_docker_eligible_tokens:
+      - content:
+          claims:
+            aud: "{{ splunk_docker_user_token_audience }}"
+            exp: "{{ now(utc=true, fmt='%s') | int + (splunk_docker_token_renew_before_days + margin_case.days) * 86400 }}"
+  ansible.builtin.include_tasks: renewal-margin-case.yml
+  loop:
+    - { days: 1, valid: true }
+    - { days: -1, valid: false }
+  loop_control:
+    loop_var: margin_case
+
 # The failure this replaces: the old code read a 401 from the wrong
 # endpoint as proof of death and reminted every run.
 - name: Evaluate a published token that fails its probe
