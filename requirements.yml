@@ -23,6 +23,28 @@ collections:
     type: git
     version: 1b1698a6e065d88663c8cd460bdb1998aca00aeb # 7.1.0
 
+  # The shared guest baseline uses the observability collection for metrics and logs.
+  - name: https://github.com/jpe-ansible/ansible-collection-platform.git
+    type: git
+    version: v0
+  - name: https://github.com/jpe-ansible/ansible-collection-observability.git
+    type: git
+    version: v0
+
+  # Dependencies of the two collections above.
+  - name: https://github.com/ansible-collections/ansible.utils.git
+    type: git
+    version: 1f3e1bdfe2ba8904d397222dd6f90911d6f2402b # 6.1.1
+  - name: https://github.com/ansible-collections/ansible.windows.git
+    type: git
+    version: 98db4820cc64ffaecaa2098c367e0419b9e2143d # 3.10.0
+  - name: https://github.com/ansible-collections/community.postgresql.git
+    type: git
+    version: b71ac53bb95a8d04686c103b02be80b358e6fd9b # 5.1.5
+  - name: https://github.com/ansible-collections/community.proxmox.git
+    type: git
+    version: db51fb20d0188635f8a411e28acbdf87d08d0def # 2.1.0
+
   # Shared homelab roles (inventory_resolve). A collection, not a `roles:` git
   # entry: `ansible-galaxy role install` archives the whole repo, then picks
   # what to install by taking the SHORTEST path above any meta/main.yml it
