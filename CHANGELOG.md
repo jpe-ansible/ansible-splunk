@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.160.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.159.0...v0.160.0) (2026-12-31)
+
+
+### Features
+
+* **apps:** mirror the Splunk Supporting Add-on for Active Directory ([#1217](https://github.com/jpe-ansible/ansible-splunk/issues/1217)) ([f030a79](https://github.com/jpe-ansible/ansible-splunk/commit/f030a7940dd35da5453bf9e401a923c82d3ba695))
+* **apps:** update the homelab alerts to v0.62.0 ([#1219](https://github.com/jpe-ansible/ansible-splunk/issues/1219)) ([223cee4](https://github.com/jpe-ansible/ansible-splunk/commit/223cee4de8677219698a463ef449fcea026d063d))
+* **baseline:** give the Splunk guests time, metrics and log forwarding ([#1200](https://github.com/jpe-ansible/ansible-splunk/issues/1200)) ([32e2908](https://github.com/jpe-ansible/ansible-splunk/commit/32e2908da9da8920dc05b2b88cac06000a2411e9))
+
 ## [0.159.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.158.1...v0.159.0) (2026-12-31)
 
 
