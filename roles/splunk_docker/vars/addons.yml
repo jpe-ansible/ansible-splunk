@@ -48,6 +48,8 @@ splunk_docker_addons:
   - {filename: splunk-add-on-for-unifi-security.tar, app_dir: TA-unifi_security, splunkbase_id: 10216, install: false}
   - {filename: unifi-security.tar, app_dir: unifi_security, splunkbase_id: 10217, install: false}
   - {filename: splunk-mcp-server.tar, app_dir: Splunk_MCP_Server, splunkbase_id: 7931, role: mcp_server}
+  # Mirrored only: it needs a directory server.
+  - {filename: splunk-supporting-add-on-for-active-directory.tar, app_dir: SA-ldapsearch, splunkbase_id: 1151, install: false}
   # Splunk Add-on Builder (dev tooling for authoring TAs)
   - {filename: splunk-add-on-builder.spl, app_dir: splunk_app_addon-builder, splunkbase_id: 2962}
   - {filename: agent-management-versioned-app-retrieval.tar, app_dir: agent_management_versioned_app_retrieval, splunkbase_id: 8278}
