@@ -68,7 +68,8 @@
     validate_certs: false
     body_format: form-urlencoded
     body:
-      imported_roles: "{{ splunk_role.imported_roles | default([]) }}"
+      # An empty list sends no field, and Splunk then keeps the old imports.
+      imported_roles: "{{ splunk_role.imported_roles | default([''], true) }}"
       srchIndexesAllowed: "{{ splunk_role.srch_indexes_allowed | default([]) }}"
       srchIndexesDefault: "{{ splunk_role.srch_indexes_default | default([]) }}"
       srchFilter: "{{ splunk_role.srch_filter | default('') }}"

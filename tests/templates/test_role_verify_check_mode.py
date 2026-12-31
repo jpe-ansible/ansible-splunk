@@ -40,6 +40,10 @@ def main():
                     bad.append(f"{prefix}: check_mode={check_mode} status={status} runs != {want}")
     if task.get("ignore_errors") != "{{ ansible_check_mode }}":
         bad.append("Assert Splunk role: must report a difference in check mode and fail in a real run")
+    reconcile = next(t for t in tasks if t["name"].startswith("Reconcile Splunk role"))
+    imports = jinja2.Template(reconcile["ansible.builtin.uri"]["body"]["imported_roles"])
+    if imports.render(splunk_role={"imported_roles": []}) != "['']":
+        bad.append("Reconcile Splunk role: must send an empty field to clear old imports")
     assert not runs("not (ansible_check_mode and splunk_docker_role_lookup.status == 404)", True, 404)
     if bad:
         print("\n".join(bad))

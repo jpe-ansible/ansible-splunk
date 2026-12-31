@@ -42,6 +42,14 @@
   when: splunk_docker_user_lookup.status == 404
   no_log: true
 
+# Before the roles: a login whose password cannot be set gets no new rights.
+- name: Apply the declared password
+  ansible.builtin.include_tasks:
+    file: apply_user_password.yml
+    apply:
+      tags: [splunk_users]
+  when: "'password' in splunk_user"
+
 - name: "Reconcile roles for Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
     url: "https://127.0.0.1:{{ splunk_docker_mgmt_port }}/services/authentication/users/{{ splunk_user.name }}"
@@ -56,13 +64,6 @@
     status_code: [200]
   when: splunk_docker_user_lookup.status == 200
   no_log: true
-
-- name: Apply the declared password
-  ansible.builtin.include_tasks:
-    file: apply_user_password.yml
-    apply:
-      tags: [splunk_users]
-  when: "'password' in splunk_user"
 
 # A token is returned once, at creation: mint only with an OpenBao delivery
 # path, and never revoke the predecessor before the replacement is published.
