@@ -1,5 +1,19 @@
 ---
-- name: Query final object-storage version tags
+- name: Verify unchanged object-storage tags from the initial read
+  ansible.builtin.assert:
+    that:
+      - (item.current_tags.get('version', '') | trim) == (item.desired_version | string | trim)
+      - item.current_tags.get('channel', '') == 'latest'
+    fail_msg: >-
+      object-storage tags changed or are missing for {{ item.filename }}:
+      expected version {{ item.desired_version }} and channel latest.
+    quiet: true
+  loop: "{{ splunkbase_manifest_ready | default([]) | rejectattr('needs_tag', 'equalto', true) | list }}"
+  loop_control:
+    label: "{{ item.filename }}"
+  when: splunkbase_manifest is defined
+
+- name: Query final object-storage tags for changed entries
   ansible.builtin.command:
     argv:
       - aws
@@ -10,11 +24,11 @@
       - --key
       - "{{ item.filename }}"
       - --query
-      - TagSet[?Key=='version'].Value
+      - TagSet
       - --output
-      - text
+      - json
   environment: "{{ s3_env }}"
-  loop: "{{ splunkbase_manifest_ready | default([]) }}"
+  loop: "{{ splunkbase_manifest_ready | default([]) | selectattr('needs_tag', 'equalto', true) | list }}"
   loop_control:
     label: "{{ item.filename }}"
   register: object_storage_final_tag_query
@@ -23,57 +37,25 @@
   when: splunkbase_manifest is defined
   no_log: true
 
-- name: Verify object-storage tags match resolved Splunkbase versions
+- name: Verify changed object-storage tags match resolved Splunkbase versions
   ansible.builtin.assert:
     that:
       - item.rc == 0
-      - (item.stdout | default('') | trim) == (item.item.desired_version | string | trim)
+      - (final_object_tags.get('version', '') | trim) == (item.item.desired_version | string | trim)
+      - final_object_tags.get('channel', '') == 'latest'
     fail_msg: >-
-      object-storage version mismatch for {{ item.item.filename }}:
-      expected {{ item.item.desired_version }}, got
-      {{ ((item.stdout | default('') | trim) or '(missing)')
+      object-storage tags mismatch for {{ item.item.filename }}:
+      expected version {{ item.item.desired_version }} and channel latest, got
+      {{ (final_object_tags.get('version', '') | trim or '(missing)')
          if item.rc == 0 else '(missing object)' }}.
     quiet: true
   loop: "{{ object_storage_final_tag_query.results | default([]) }}"
   loop_control:
     label: "{{ item.item.filename }}"
-  when: splunkbase_manifest is defined
-
-- name: Query final object-storage latest tags
-  ansible.builtin.command:
-    argv:
-      - aws
-      - s3api
-      - get-object-tagging
-      - --bucket
-      - "{{ object_storage_bucket }}"
-      - --key
-      - "{{ item.filename }}"
-      - --query
-      - TagSet[?Key=='channel'].Value
-      - --output
-      - text
-  environment: "{{ s3_env }}"
-  loop: "{{ splunkbase_manifest_ready | default([]) }}"
-  loop_control:
-    label: "{{ item.filename }}"
-  register: object_storage_final_latest_tag_query
-  changed_when: false
-  failed_when: false
-  when: splunkbase_manifest is defined
-  no_log: true
-
-- name: Verify object-storage objects are tagged latest
-  ansible.builtin.assert:
-    that:
-      - item.rc == 0
-      - (item.stdout | default('') | trim) == 'latest'
-    fail_msg: >-
-      object-storage latest tag missing for {{ item.item.filename }}.
-    quiet: true
-  loop: "{{ object_storage_final_latest_tag_query.results | default([]) }}"
-  loop_control:
-    label: "{{ item.item.filename }}"
+  vars:
+    final_object_tags: >-
+      {{ item.stdout | default('[]', true) | from_json | default([], true)
+         | items2dict(key_name='Key', value_name='Value') }}
   when: splunkbase_manifest is defined
 
 - name: Read published object-storage manifest
