@@ -109,7 +109,7 @@ splunk_docker_roles:
     srch_indexes_default: *hermes_indexes
     # Hides the hosts named in the secret store. Unset fails the run, so the
     # filter can't get lost unseen.
-    srch_filter: "{{ lookup('ansible.builtin.env', 'SPLUNK_HERMES_SEARCH_FILTER', default=undef()) }}"
+    srch_filter: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_HERMES_SEARCH_FILTER }}"
     capabilities: "{{ splunk_search_capabilities }}"
   # Read-only search over the agent session indexes for the LlamaIndex
   # agent-session indexer.

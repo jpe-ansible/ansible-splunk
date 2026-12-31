@@ -53,8 +53,6 @@ print("PASS: every declared index is in exactly one search class")
 
 env = NativeEnvironment()
 env.filters["flatten"] = lambda lists: [item for items in lists for item in items]
-env.globals["lookup"] = lambda *args, **kwargs: "NOT host=example"
-env.globals["undef"] = lambda: None
 
 
 def value(role, field):
@@ -94,7 +92,9 @@ for name, role in roles.items():
     assert not role.get("imported_roles"), f"{name} imports the rights of another role"
     changes = {"admin_all_objects", "edit_user", "edit_roles", "delete_by_keyword"} & set(value(role, "capabilities"))
     assert not changes, f"{name} may change Splunk: {changes}"
-assert value(roles["hermes_search"], "srch_filter")
+assert roles["hermes_search"]["srch_filter"] == (
+    "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_HERMES_SEARCH_FILTER }}"
+), "the filter comes from the secret store, and a missing one fails the run"
 assert all(len(user["roles"]) == 1 for user in inventory["splunk_docker_users"])
 
 print("PASS: each login has one role, which reads only its classes")

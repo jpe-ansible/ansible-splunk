@@ -16,7 +16,7 @@
   # Read-only; runs under --check so the dry run can reach the rest of the role.
   check_mode: false
 
-# A random password is stored nowhere.
+# A random password is stored nowhere. A declared one without a value fails.
 - name: "Create Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
     url: "https://127.0.0.1:{{ splunk_docker_mgmt_port }}/services/authentication/users"
@@ -28,7 +28,9 @@
     body_format: form-urlencoded
     body:
       name: "{{ splunk_user.name }}"
-      password: "{{ splunk_user.password | default(lookup('ansible.builtin.password', '/dev/null chars=ascii_letters,digits length=40')) }}"
+      password: >-
+        {{ splunk_user.password if 'password' in splunk_user
+           else lookup('ansible.builtin.password', '/dev/null chars=ascii_letters,digits length=40') }}
       roles: "{{ splunk_user.roles }}"
     status_code: [200, 201]
   when: splunk_docker_user_lookup.status == 404
@@ -51,7 +53,7 @@
 
 - name: Apply the declared password
   ansible.builtin.include_tasks: apply_user_password.yml
-  when: splunk_user.password is defined
+  when: "'password' in splunk_user"
 
 # A token is returned once, at creation: mint only with an OpenBao delivery
 # path, and never revoke the predecessor before the replacement is published.
