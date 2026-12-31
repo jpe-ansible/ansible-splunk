@@ -64,11 +64,14 @@ splunk_docker_indexes_extra:
   - name: openai
     max_size_mb: "{{ splunk_docker_index_default_max_size_mb }}"
     frozen_time_secs: "{{ splunk_docker_index_default_frozen_time_secs }}"
-  # openbao_audit: OpenBao audit-device logs. Security/audit trail — keep the
-  # full 365-day default retention for incident lookback.
+  # openbao_audit: OpenBao audit-device logs. SIZE is the control: about 0.95 GB
+  # a day on disk, so 90 days stay searchable. Older buckets go to the archive,
+  # from which 'splunk rebuild' makes them searchable again.
   - name: openbao_audit
-    max_size_mb: "{{ splunk_docker_index_default_max_size_mb }}"
-    frozen_time_secs: "{{ splunk_docker_index_default_frozen_time_secs }}"
+    tier: large
+    home_max_size_mb: 10240
+    max_size_mb: 87040
+    frozen_time_secs: 34560000
   # openrouter: provider-side usage, credit and key-inventory snapshots polled
   # from the OpenRouter API by a Cribl Stream REST Collector. Low volume: a
   # few hundred events per day.
