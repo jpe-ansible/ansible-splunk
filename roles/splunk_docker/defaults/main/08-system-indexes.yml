@@ -32,7 +32,7 @@ splunk_docker_system_indexes:
   - name: _audit
     db_dir: audit
     max_size_mb: 20480
-    frozen_time_secs: 34560000     # 400 days — audit trail
+    frozen_time_secs: 94608000     # 1095 days — audit trail
     archive: true
   - name: _telemetry
     db_dir: _telemetry
@@ -41,7 +41,7 @@ splunk_docker_system_indexes:
   - name: _configtracker
     db_dir: _configtracker
     max_size_mb: 1024
-    frozen_time_secs: 34560000     # 400 days — every change of a setting
+    frozen_time_secs: 94608000     # 1095 days — every change of a setting
     archive: true
   - name: _thefishbucket
     db_dir: fishbucket
