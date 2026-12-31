@@ -4,7 +4,7 @@
 
 - name: "Require a value for the declared password of {{ splunk_user.name }}"
   ansible.builtin.assert:
-    that: "'password' not in splunk_user or splunk_user.password | trim | length > 0"
+    that: "'password' not in splunk_user or splunk_user.password | default('', true) | trim | length > 0"
     fail_msg: "User {{ splunk_user.name }} declares a password that is empty."
   no_log: true
 

@@ -16,7 +16,7 @@
 # An empty filter hides nothing, so a declared one must have a value.
 - name: "Require a value for the declared search filter of {{ splunk_role.name }}"
   ansible.builtin.assert:
-    that: "'srch_filter' not in splunk_role or splunk_role.srch_filter | trim | length > 0"
+    that: "'srch_filter' not in splunk_role or splunk_role.srch_filter | default('', true) | trim | length > 0"
     fail_msg: "Role {{ splunk_role.name }} declares a search filter that is empty."
   no_log: true
 

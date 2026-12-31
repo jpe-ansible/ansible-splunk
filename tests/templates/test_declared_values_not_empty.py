@@ -16,7 +16,7 @@ def main():
     for file, var, field in CASES:
         guard = yaml.safe_load((TASKS / file).read_text())[0]["ansible.builtin.assert"]["that"]
         passes = env.compile_expression(guard)
-        for item, want in (({}, True), ({field: "x"}, True), ({field: ""}, False), ({field: " "}, False)):
+        for item, want in (({}, True), ({field: "x"}, True), ({field: ""}, False), ({field: " "}, False), ({field: None}, False)):
             assert passes(**{var: item}) is want, f"{file}: {item}"
     print("declared values are never empty OK")
     return 0
