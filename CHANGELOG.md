@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.159.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.158.1...v0.159.0) (2026-12-31)
+
+
+### Features
+
+* **indexes:** keep the audit indexes for three years ([#1215](https://github.com/jpe-ansible/ansible-splunk/issues/1215)) ([b5b80d2](https://github.com/jpe-ansible/ansible-splunk/commit/b5b80d2e87030d5fb72290eed1670a0698cf8c56))
+* **splunk:** run each part of the role by its tag ([#1208](https://github.com/jpe-ansible/ansible-splunk/issues/1208)) ([b108308](https://github.com/jpe-ansible/ansible-splunk/commit/b108308b4f737034336496a06f524a84835d236a))
+
 ## [0.158.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.158.0...v0.158.1) (2026-12-31)
 
 
