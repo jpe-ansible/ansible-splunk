@@ -41,7 +41,7 @@ inventory = yaml.safe_load((ROOT / "inventory/group_vars/splunk.yml").read_text(
 assert defaults["splunk_docker_retired_users"] == []
 assert defaults["splunk_docker_retired_roles"] == []
 assert inventory["splunk_docker_retired_users"] == ["sandbox-agent"]
-assert inventory["splunk_docker_retired_roles"] == ["open-llm"]
+assert inventory["splunk_docker_retired_roles"] == ["open-llm", "test_user_clone_no_search"]
 inventory_names = {
     "splunk_docker_retired_users": inventory["splunk_docker_retired_users"],
     "splunk_docker_users": inventory["splunk_docker_users"],

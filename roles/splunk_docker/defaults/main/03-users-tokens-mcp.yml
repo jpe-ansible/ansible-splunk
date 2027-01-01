@@ -11,13 +11,15 @@ splunk_docker_manage_users: false
 # and url_openbao_key overrides.
 #   name  - Splunk username (also the token owner / audience owner).
 #   roles - Splunk roles granted (e.g. [admin], [user], [power]).
+#   token - false creates the user without a token (default: true).
+#   password - the user's password, set again when the login refuses it.
 #   token_extra_audiences - audiences this user may hold for other consumers;
 #                           these tokens are excluded from cleanup (default: []).
 #   token_audience - the audience this role mints and reconciles.
 #   token_probe - probe endpoint used to verify the token: "mcp" or "search";
 #                 defaults to "mcp" for audience "mcp", otherwise "search".
-# The user's password is randomly generated once at creation and never rotated
-# here — the minted token is the credential that clients actually use.
+# Without `password` the user gets a random one at creation, stored nowhere:
+# the minted token is the credential that clients use.
 splunk_docker_users: []
 
 # Identities scheduled for removal. Retired users have their remaining auth
@@ -40,6 +42,7 @@ splunk_docker_retired_users: []
 #   imported_roles       - roles whose grants are inherited (e.g. [user])
 #   srch_indexes_allowed - searchable indexes; "_*" is required for internal
 #   srch_indexes_default - searched when a query names no index
+#   srch_filter          - search terms added to every search of the role
 #   capabilities         - capabilities granted on top of the imported roles
 #   srch_jobs_quota      - concurrent search jobs allowed (default: 3)
 #   srch_disk_quota      - search-job disk usage in MB (default: 100)
@@ -53,10 +56,9 @@ splunk_docker_retired_roles: []
 # the native Splunk authorization-token API and its matching endpoint probe.
 splunk_docker_token_audience: "mcp"
 
-# Token owners that are deliberately NOT managed users. Anything listed here is
-# exempt from the undeclared-token gate, so each entry needs a reason: the gate
-# exists because reconciliation only visits declared users, and an exemption
-# puts an owner permanently outside every rotation and cleanup path.
+# Owners whose tokens this role does not manage: users it does not declare, or
+# declared users with `token: false`. Their tokens skip the undeclared-token
+# check, the rotation and the clean-up, so give a reason for each entry.
 splunk_docker_token_owner_exceptions: []
 
 # Relative expiry for minted tokens (Splunk relative-time syntax, e.g. +90d).

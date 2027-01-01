@@ -1,0 +1,30 @@
+---
+# Set the passwords of the declared Splunk logins that take theirs from the
+# secret store. site.yml does the same as part of the full converge.
+
+- name: Load OpenTofu inventory
+  ansible.builtin.import_playbook: ../inventory/load_tofu.yml
+
+- name: Set the Splunk login passwords
+  hosts: splunk
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Require the Splunk admin password
+      ansible.builtin.assert:
+        that: splunk_admin_password | default('') | length > 0
+        fail_msg: The admin password (OpenBao) must be set.
+
+    - name: Reconcile each login with a declared password
+      ansible.builtin.include_role:
+        name: splunk_docker
+        tasks_from: manage_one_user
+      vars:
+        splunk_docker_password: "{{ splunk_admin_password }}"
+      # Not selectattr('password', 'defined'): it skips a login whose value is missing.
+      when: "'password' in splunk_user"
+      loop: "{{ splunk_docker_users }}"
+      loop_control:
+        loop_var: splunk_user
+        label: "{{ splunk_user.name }}"

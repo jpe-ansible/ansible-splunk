@@ -1,7 +1,12 @@
 ---
-# Create/reconcile ONE Splunk user and (when a delivery path exists) ensure it
-# has a live authorization token. Included per-item from manage_users.yml with
-# loop_var: splunk_user ({ name, roles: [..] }).
+# Reconcile ONE Splunk user and, when a delivery path exists, its live token.
+# Included per item with loop_var: splunk_user.
+
+- name: "Require a value for the declared password of {{ splunk_user.name }}"
+  ansible.builtin.assert:
+    that: "'password' not in splunk_user or splunk_user.password | default('', true) | trim | length > 0"
+    fail_msg: "User {{ splunk_user.name }} declares a password that is empty."
+  no_log: true
 
 - name: "Look up Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
@@ -17,8 +22,7 @@
   # Read-only; runs under --check so the dry run can reach the rest of the role.
   check_mode: false
 
-# Password is a fresh random string used ONLY at creation — the token is the
-# credential clients use, so the password is never stored or rotated here.
+# A random password is stored nowhere. A declared one without a value fails.
 - name: "Create Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
     url: "https://127.0.0.1:{{ splunk_docker_mgmt_port }}/services/authentication/users"
@@ -30,11 +34,21 @@
     body_format: form-urlencoded
     body:
       name: "{{ splunk_user.name }}"
-      password: "{{ lookup('ansible.builtin.password', '/dev/null chars=ascii_letters,digits length=40') }}"
+      password: >-
+        {{ splunk_user.password if 'password' in splunk_user
+           else lookup('ansible.builtin.password', '/dev/null chars=ascii_letters,digits length=40') }}
       roles: "{{ splunk_user.roles }}"
     status_code: [200, 201]
   when: splunk_docker_user_lookup.status == 404
   no_log: true
+
+# Before the roles: a login whose password cannot be set gets no new rights.
+- name: Apply the declared password
+  ansible.builtin.include_tasks:
+    file: apply_user_password.yml
+    apply:
+      tags: [splunk_users]
+  when: "'password' in splunk_user"
 
 - name: "Reconcile roles for Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
@@ -54,7 +68,9 @@
 # A token is returned once, at creation: mint only with an OpenBao delivery
 # path, and never revoke the predecessor before the replacement is published.
 - name: "Ensure a live token for {{ splunk_user.name }}"
-  when: splunk_docker_token_publish_openbao | bool
+  when:
+    - splunk_docker_token_publish_openbao | bool
+    - splunk_user.token | default(true) | bool
   block:
     - name: "List existing tokens for {{ splunk_user.name }}"
       ansible.builtin.uri:
@@ -273,4 +289,6 @@
       Token minting is deferred because splunk_docker_token_publish_openbao is off.
       Set it true, with BAO_ADDR/BAO_TOKEN in the environment, to mint and publish
       to {{ splunk_docker_token_openbao_mount }}/{{ splunk_docker_user_token_openbao_path }}.
-  when: not (splunk_docker_token_publish_openbao | bool)
+  when:
+    - not (splunk_docker_token_publish_openbao | bool)
+    - splunk_user.token | default(true) | bool

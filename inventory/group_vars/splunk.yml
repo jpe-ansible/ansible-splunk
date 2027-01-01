@@ -20,55 +20,6 @@ splunk_docker_mssql_driver_enabled: true
 # declaration. Reserved-block tuning is governed by
 # splunk_docker_data_disk_reserved_percent in the role defaults.
 
-# Managed service users. The AI agent gets its own identity so it can
-# search/read the environment through the MCP server, with a bearer token
-# minted per user.
-#
-# The token INHERITS THE USER'S ROLES, so whatever is listed here is what an
-# agent's tool calls run as. This previously said `admin` with a note to narrow
-# it "once the access pattern is known". The access pattern is known: the agent
-# searches. It has never needed to administer anything.
-#
-# `user` is what that requires, and the platform's own defaults say so:
-#
-#   user   srchIndexesAllowed = *          searches every non-internal index
-#   power  imports user, adds scheduling   no administrative capability either
-#   admin  adds _* and the admin caps      creates users, installs apps, restarts
-#
-# So `admin` bought exactly two things over `user`: the internal indexes, and
-# the ability to administer the platform the agent is supposed to be observing.
-# Neither is part of its work, and the second is the one that matters — an
-# identity that can edit users and roles can grant itself anything else.
-#
-# If a specific need for an internal index appears, add a custom role granting
-# that index and nothing more. Do not reach back for `admin`; going through a
-# named role keeps the reason for the grant written down.
-# The role the identity actually needs: everything readable, nothing
-# administrable.
-#
-# `admin` was wrong because it grants administration of the deployment the
-# agent exists to observe, and an identity that can edit users and roles can
-# grant itself anything else — which makes every other limit on it advisory.
-#
-# Plain `user` was ALSO wrong, and worse: it does not merely narrow the
-# identity, it breaks it. Two reasons, both from the platform's own
-# configuration rather than inference:
-#
-#   * Index scope. The platform's specification is explicit that "*" does not
-#     match internal indexes, that internal indexes are "_*", and that the
-#     wildcard matches all non-internal OR all internal, never both. So `user`
-#     (allowed "*") silently loses every internal index.
-#   * Tool execution. The MCP application grants the capability that gates
-#     connecting and running tools to `admin` and `sc_admin` only. Under `user`
-#     the agent could not execute a single tool.
-#
-# Hence a declared role: import `user` for the ordinary search grants, allow
-# both index wildcards so nothing is out of reach, default searches to the same
-# so a query that names no index is not silently confined, and add exactly the
-# one capability tool execution needs.
-#
-# Deliberately NOT granted: the MCP administration capability, and every
-# capability that edits users, roles or objects or restarts the service.
 # Stock saved searches to enable and wire to alert delivery; see
 # roles/splunk_docker/defaults/main/16-saved-search-overrides.yml.
 splunk_docker_saved_search_overrides:
@@ -78,37 +29,94 @@ splunk_docker_saved_search_overrides:
       disabled: 0
       alert.track: 1
 
+# Every index is in exactly one class; tests/templates/test_search_identities.py
+# checks it. A new index is closed to every login below until it is in a class.
+splunk_search_classes:
+  # Records of who did what.
+  audit: [_audit, _configtracker, genai_audit, openbao_audit]
+  # Activity of a person and full text of their sessions.
+  personal: [ai_usage, claude, codex, gemini, hindsight, mac_perf, vscode, workstation]
+  # Logs of AI services, which may hold parts of prompts and answers.
+  ai_content: [dify, hermes, langflow, langfuse, langgraph, llm, otel_traces, phoenix]
+  ai_operations:
+    - agent_evals
+    - agentgateway
+    - ai
+    - genai_evals
+    - genai_metrics
+    - genai_summary
+    - genai_traces
+    - llm_metrics
+    - llm_pricefeed
+    - openai
+    - openrouter
+  network: [dns, firewall, honeypot, netflow, netmon_metrics, network, proxy, unifi, unifi_metrics]
+  systems:
+    - ansible
+    - clickhouse
+    - cribl_internal
+    - docling
+    - github_actions
+    - hardware
+    - host_metrics
+    - main
+    - os
+    - os_ai
+    - os_metrics
+    - os_proxmox
+    - qdrant
+    - semaphore
+  splunk_internal:
+    - _dm_summary
+    - _dsappevent
+    - _dsclient
+    - _dsphonehome
+    - _internal
+    - _introspection
+    - _metrics
+    - _metrics_rollup
+    - _telemetry
+    - _thefishbucket
+    - add_on_builder_index
+    - history
+    - splunklogger
+    - summary
+
+# Searching and reading the state of Splunk, without any right to change it.
+splunk_search_capabilities:
+  - get_metadata
+  - get_typeahead
+  - license_read
+  - license_view_warnings
+  - list_health
+  - list_metrics_catalog
+  - mcp_tool_execute
+  - rest_access_server_endpoints
+  - rest_apps_view
+  - rest_properties_get
+  - search
+
+# One role per login, because the rights of several roles add up: the widest
+# index list wins, and a search filter of one role is widened by another.
+# No role imports `user`, `power` or `admin`, which may search every index.
 splunk_docker_manage_roles: true
 splunk_docker_roles:
   - name: hermes_search
-    imported_roles:
-      - user
-    srch_indexes_allowed:
-      - "*"
-      - "_*"
-    srch_indexes_default:
-      - "*"
-      - "_*"
-    # license_read/license_view_warnings grant read-only licenser pools/usage
-    # and license warning messages; list_health grants read-only splunkd
-    # health details.
-    capabilities:
-      - mcp_tool_execute
-      - license_read
-      - license_view_warnings
-      - list_health
+    imported_roles: []
+    srch_indexes_allowed: &hermes_indexes >-
+      {{ splunk_search_classes.ai_content + splunk_search_classes.ai_operations + splunk_search_classes.network
+         + splunk_search_classes.systems + splunk_search_classes.splunk_internal }}
+    srch_indexes_default: *hermes_indexes
+    # Hides the hosts named in the secret store. Unset fails the run, so the
+    # filter can't get lost unseen.
+    srch_filter: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_HERMES_SEARCH_FILTER }}"
+    capabilities: "{{ splunk_search_capabilities }}"
   # Read-only search over the agent session indexes for the LlamaIndex
   # agent-session indexer.
   - name: agent_session_search
     imported_roles: []
-    srch_indexes_allowed:
-      - claude
-      - codex
-      - gemini
-    srch_indexes_default:
-      - claude
-      - codex
-      - gemini
+    srch_indexes_allowed: &session_indexes [claude, codex, gemini]
+    srch_indexes_default: *session_indexes
     srch_jobs_quota: 2
     srch_disk_quota: 200
     capabilities:
@@ -147,14 +155,30 @@ splunk_docker_roles:
     capabilities:
       - mcp_tool_execute
       - search
-  # Platform search is a native authorization-token identity, not an MCP
-  # client. It gets search only over the declared non-internal indexes.
+  # Platform search is a native authorization-token identity, not an MCP client.
   - name: platform_search
     imported_roles: []
-    srch_indexes_allowed: "{{ splunk_docker_indexes | map(attribute='name') | list }}"
-    srch_indexes_default: "{{ splunk_docker_indexes | map(attribute='name') | list }}"
+    srch_indexes_allowed: &platform_indexes >-
+      {{ splunk_search_classes.ai_operations + splunk_search_classes.network + splunk_search_classes.systems }}
+    srch_indexes_default: *platform_indexes
     capabilities:
       - search
+  # The operator's daily login: every index, no administration.
+  - name: operator_search
+    imported_roles: []
+    srch_indexes_allowed: &all_indexes "{{ splunk_search_classes.values() | flatten }}"
+    srch_indexes_default: *all_indexes
+    srch_jobs_quota: 10
+    srch_disk_quota: 1000
+    capabilities: "{{ splunk_search_capabilities + ['change_own_password', 'edit_own_objects'] }}"
+  # One investigation at a time, with a token of one day.
+  - name: investigation_search
+    imported_roles: []
+    srch_indexes_allowed: &investigation_indexes >-
+      {{ splunk_search_classes.audit + splunk_search_classes.ai_operations + splunk_search_classes.network
+         + splunk_search_classes.systems + splunk_search_classes.splunk_internal }}
+    srch_indexes_default: *investigation_indexes
+    capabilities: "{{ splunk_search_capabilities }}"
   # Grants ONLY the capability to mint/manage tokens for other users — no
   # imported_roles, no index access. Held by svc-mcp-rotator (below), never by
   # hermes: minting is a separate identity from searching.
@@ -162,6 +186,8 @@ splunk_docker_roles:
     capabilities:
       - edit_tokens_all
 
+# A minted token inherits its user's roles. `token: false` creates the user
+# without a token.
 splunk_docker_manage_users: true
 splunk_docker_users:
   - name: hermes
@@ -189,11 +215,27 @@ splunk_docker_users:
     token_openbao_key: "SPLUNK_TOKEN"
     url_openbao_key: ""
 
+  - name: operator
+    roles:
+      - operator_search
+    token: false
+    password: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_OPERATOR_PASSWORD }}"
+  - name: svc-investigation
+    roles:
+      - investigation_search
+    token: false
+    password: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_INVESTIGATION_PASSWORD }}"
+
+# An administrator mints this token for one case, for one day.
+splunk_docker_token_owner_exceptions:
+  - svc-investigation
+
 # Retire identities removed from the declared service-user and role lists.
 splunk_docker_retired_users:
   - sandbox-agent
 splunk_docker_retired_roles:
   - open-llm
+  - test_user_clone_no_search
 
 # svc-mcp-rotator is NOT in splunk_docker_users above — see
 # defaults/main/03-users-tokens-mcp.yml for why. This turns on its separate
