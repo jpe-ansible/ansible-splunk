@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.161.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.160.1...v0.161.0) (2027-01-01)
+
+
+### Features
+
+* **splunk:** give the homelab check its own search-only login ([#1194](https://github.com/jpe-ansible/ansible-splunk/issues/1194)) ([02fbef7](https://github.com/jpe-ansible/ansible-splunk/commit/02fbef7ad1396fd718697505b9d587b1eaadfcf8))
+
 ## [0.160.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.160.0...v0.160.1) (2026-12-31)
 
 
