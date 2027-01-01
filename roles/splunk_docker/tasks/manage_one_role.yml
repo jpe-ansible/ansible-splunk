@@ -3,7 +3,7 @@
 # manage_roles.yml with loop_var: splunk_role
 # ({ name, imported_roles: [..], srch_indexes_allowed: [..],
 #    srch_indexes_default: [..], srch_filter, capabilities: [..],
-#    srch_jobs_quota, srch_disk_quota }).
+#    srch_jobs_quota, srch_disk_quota, srch_time_win, srch_time_earliest }).
 #
 # Shape follows manage_one_role's sibling, manage_one_user.yml: look up, create
 # when absent, then reconcile. The reconcile POST also follows a create, because
@@ -54,6 +54,8 @@
       capabilities: "{{ splunk_role.capabilities | default([]) }}"
       srchJobsQuota: "{{ splunk_role.srch_jobs_quota | default(3) }}"
       srchDiskQuota: "{{ splunk_role.srch_disk_quota | default(100) }}"
+      srchTimeWin: "{{ splunk_role.srch_time_win | default(omit) }}"
+      srchTimeEarliest: "{{ splunk_role.srch_time_earliest | default(omit) }}"
     status_code: [200, 201]
   when: splunk_docker_role_lookup.status == 404
   no_log: true
@@ -76,6 +78,8 @@
       capabilities: "{{ splunk_role.capabilities | default([]) }}"
       srchJobsQuota: "{{ splunk_role.srch_jobs_quota | default(3) }}"
       srchDiskQuota: "{{ splunk_role.srch_disk_quota | default(100) }}"
+      srchTimeWin: "{{ splunk_role.srch_time_win | default(omit) }}"
+      srchTimeEarliest: "{{ splunk_role.srch_time_earliest | default(omit) }}"
     status_code: [200]
   when: not (ansible_check_mode and splunk_docker_role_lookup.status == 404)
   no_log: true
@@ -123,6 +127,8 @@
         | difference(splunk_role.imported_roles | default([])) | length == 0
       - (_live.srchJobsQuota | default(3) | int) == (splunk_role.srch_jobs_quota | default(3) | int)
       - (_live.srchDiskQuota | default(100) | int) == (splunk_role.srch_disk_quota | default(100) | int)
+      - splunk_role.srch_time_win is not defined or (_live.srchTimeWin | default(-1) | int) == (splunk_role.srch_time_win | int)
+      - splunk_role.srch_time_earliest is not defined or (_live.srchTimeEarliest | default(-1) | int) == (splunk_role.srch_time_earliest | int)
     fail_msg: >-
       Role {{ splunk_role.name }} does not carry what was declared.
       Declared index scope {{ splunk_role.srch_indexes_allowed | default([]) }},
@@ -140,6 +146,7 @@
       {{ _live.srchJobsQuota | default(3) }}; declared disk quota
       {{ splunk_role.srch_disk_quota | default(100) }}, live
       {{ _live.srchDiskQuota | default(100) }}.
+      Declared time limits are also required to match when present.
       An identity holding this role would authenticate and then be unable to do
       its work, which reads as a credential fault and is not one.
   when: not (ansible_check_mode and splunk_docker_role_lookup.status == 404)

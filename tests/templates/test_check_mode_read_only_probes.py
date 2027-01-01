@@ -88,7 +88,7 @@ def _selftest():
 def main():
     _selftest()
     ntp = [t for t in _tasks(yaml.safe_load((ROOT / "playbooks/site.yml").read_text()))
-           if t["name"] == "Wait for the clock to synchronize via systemd-timesyncd"]
+           if t["name"] == "Wait for the clock to synchronize"]
     bad = missing(PROBES) + [
         f"playbooks/site.yml: {t['name']}" for t in ntp if t.get("check_mode") is not False
     ]
