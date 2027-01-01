@@ -114,6 +114,39 @@ splunk_docker_roles:
     capabilities:
       - mcp_tool_execute
       - search
+  - name: homelab_check_search
+    imported_roles: []
+    srch_indexes_allowed:
+      - ansible
+      - cribl_internal
+      - dns
+      - hermes
+      - netflow
+      - network
+      - os
+      - os_ai
+      - os_proxmox
+      - semaphore
+      - workstation
+    srch_indexes_default:
+      - ansible
+      - cribl_internal
+      - dns
+      - hermes
+      - netflow
+      - network
+      - os
+      - os_ai
+      - os_proxmox
+      - semaphore
+      - workstation
+    srch_jobs_quota: 2
+    srch_disk_quota: 200
+    srch_time_win: 691200
+    srch_time_earliest: 7776000
+    capabilities:
+      - mcp_tool_execute
+      - search
   # Platform search is a native authorization-token identity, not an MCP
   # client. It gets search only over the declared non-internal indexes.
   - name: platform_search
@@ -140,6 +173,13 @@ splunk_docker_users:
     token_extra_audiences: ["llamaindex-agent-sessions"]
     token_openbao_path: "apps/llamaindex"
     token_openbao_key: "splunk_search_token"
+    url_openbao_key: ""
+  - name: svc-homelab-check-search
+    roles:
+      - homelab_check_search
+    token_audience: "mcp"
+    token_openbao_path: "apps/homelab-check"
+    token_openbao_key: "hermes_homelab_check_splunk_search_token"
     url_openbao_key: ""
   - name: svc-platform-search
     roles:

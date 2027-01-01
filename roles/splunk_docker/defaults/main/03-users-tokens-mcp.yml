@@ -43,6 +43,8 @@ splunk_docker_retired_users: []
 #   capabilities         - capabilities granted on top of the imported roles
 #   srch_jobs_quota      - concurrent search jobs allowed (default: 3)
 #   srch_disk_quota      - search-job disk usage in MB (default: 100)
+#   srch_time_win        - longest time range of one search, in seconds (optional)
+#   srch_time_earliest   - oldest event time, in seconds before now (optional)
 splunk_docker_manage_roles: true
 splunk_docker_roles: []
 splunk_docker_retired_roles: []
