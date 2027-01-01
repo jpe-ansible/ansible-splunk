@@ -29,7 +29,7 @@
     # The rotation writes the admin password to this path only. A play that needs
     # it asserts splunk_admin_password (group_vars/all.yml), so a run without a
     # secret store still loads the inventory.
-    - name: Read the Splunk admin password from OpenBao
+    - name: Read the Splunk login passwords from OpenBao
       ansible.builtin.include_role:
         name: dryvist.homelab.openbao_secrets
       vars:
@@ -37,7 +37,7 @@
         ansible_python_interpreter: "{{ ansible_playbook_python }}"
         openbao_secrets_domains:
           - name: observability
-            paths: [platform/splunk/main]
+            paths: [platform/splunk/main, platform/splunk/operator, platform/splunk/investigation]
           # sync-splunkbase.yml writes the add-on bucket with this key.
           - name: splunk_addons_s3
             credential_domain: semaphore

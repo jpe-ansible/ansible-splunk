@@ -1,0 +1,83 @@
+---
+- name: Verify Splunkbase fact expressions return lists
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    task_names:
+      - Add every listed Splunkbase release to the history catalogue
+      - Compute every resolved release's desired version
+      - Compute sync decisions (bucket tag vs resolved latest)
+    splunkbase_sync_release_history: true
+    splunkbase_app_details:
+      - app_dir: first
+        filename: first.tgz
+        splunkbase_id: "101"
+        tier: community
+        resolved_version: "1.2.3"
+        releases:
+          - release_name: "1.2.3"
+            path: /release/101/1.2.3
+          - path: /release/101/unnamed
+      - app_dir: second
+        filename: second.tgz
+        splunkbase_id: "202"
+        tier: community
+        resolved_version: "4.5.6"
+        releases:
+          - release_name: "4.5.6"
+            path: /release/202/4.5.6
+    object_storage_tag_query:
+      results:
+        - rc: 0
+          item:
+            app_dir: first
+            filename: first.tgz
+            splunkbase_id: "101"
+            tier: community
+            desired_version: "1.2.3"
+          stdout: >-
+            [{"Key":"channel","Value":"latest"},{"Key":"version","Value":"1.2.3"},{"Key":"splunkbase_id","Value":"101"},{"Key":"tier","Value":"community"}]
+        - rc: 0
+          item:
+            app_dir: second
+            filename: second.tgz
+            splunkbase_id: "202"
+            tier: community
+            desired_version: "4.5.6"
+          stdout: >-
+            [{"Key":"channel","Value":"latest"},{"Key":"version","Value":"4.5.5"},{"Key":"splunkbase_id","Value":"202"},{"Key":"tier","Value":"community"}]
+  tasks:
+    - name: Create a file for the tasks under test
+      ansible.builtin.tempfile:
+        suffix: .yml
+      register: tasks_under_test
+      changed_when: false
+
+    # The tasks come from the playbook itself, so a change there is tested here.
+    - name: Copy the tasks under test out of the playbook
+      ansible.builtin.copy:
+        content: >-
+          {{ lookup('ansible.builtin.file', playbook_dir ~ '/../../playbooks/tasks/sync-splunkbase/resolve-and-sync.yml')
+             | from_yaml | selectattr('name', 'in', task_names) | list | to_yaml }}
+        dest: "{{ tasks_under_test.path }}"
+        mode: "0600"
+      changed_when: false
+
+    - name: Run the tasks under test
+      ansible.builtin.include_tasks: "{{ tasks_under_test.path }}"
+
+    - name: Assert native list types and fixture results
+      ansible.builtin.assert:
+        that:
+          - release_history_candidates | type_debug == 'list'
+          - release_history_candidates | map(attribute='version') | list == ['1.2.3', '4.5.6']
+          - release_history_candidates | map(attribute='download_path') | list == ['/release/101/1.2.3', '/release/202/4.5.6']
+          - splunkbase_desired_all | type_debug == 'list'
+          - splunkbase_desired_all | map(attribute='filename') | list == ['first.tgz', 'second.tgz']
+          - splunkbase_desired_all | map(attribute='desired_version') | list == ['1.2.3', '4.5.6']
+          - splunkbase_plan | type_debug == 'list'
+          - splunkbase_plan | map(attribute='filename') | list == ['first.tgz', 'second.tgz']
+          - splunkbase_plan | map(attribute='needs_tag') | list == [false, true]
+        fail_msg: Splunkbase set_fact expressions must return lists with the expected fixture values.
+        quiet: true

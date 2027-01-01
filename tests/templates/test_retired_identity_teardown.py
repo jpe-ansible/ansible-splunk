@@ -19,6 +19,10 @@ def named_task(tasks, name):
     return next(task for task in tasks if task.get("name") == name)
 
 
+def included_file(value):
+    return value.get("file") if isinstance(value, dict) else value
+
+
 def expression_result(expression, values):
     env = Environment()
     env.filters["intersect"] = lambda left, right: [value for value in left if value in right]
@@ -37,7 +41,7 @@ inventory = yaml.safe_load((ROOT / "inventory/group_vars/splunk.yml").read_text(
 assert defaults["splunk_docker_retired_users"] == []
 assert defaults["splunk_docker_retired_roles"] == []
 assert inventory["splunk_docker_retired_users"] == ["sandbox-agent"]
-assert inventory["splunk_docker_retired_roles"] == ["open-llm"]
+assert inventory["splunk_docker_retired_roles"] == ["open-llm", "test_user_clone_no_search"]
 inventory_names = {
     "splunk_docker_retired_users": inventory["splunk_docker_retired_users"],
     "splunk_docker_users": inventory["splunk_docker_users"],
@@ -90,7 +94,7 @@ assert role_list["ansible.builtin.uri"]["status_code"] == [200]
 assert task_names.count(user_list["name"]) == 1
 assert task_names.count(role_list["name"]) == 1
 assert role_entry_assert["loop"] == "{{ splunk_docker_retired_role_roles_lookup.json.entry }}"
-assert check_roles["ansible.builtin.include_tasks"] == "teardown_check_one_role.yml"
+assert included_file(check_roles["ansible.builtin.include_tasks"]) == "teardown_check_one_role.yml"
 assert check_roles["loop"] == "{{ splunk_docker_retired_roles }}"
 assert delete_users["loop"] == "{{ splunk_docker_retired_users }}"
 assert delete_roles["loop"] == "{{ splunk_docker_retired_roles_in_delete_order }}"

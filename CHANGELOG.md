@@ -5,6 +5,72 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.161.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.160.1...v0.161.0) (2027-01-01)
+
+
+### Features
+
+* **splunk:** give the homelab check its own search-only login ([#1194](https://github.com/jpe-ansible/ansible-splunk/issues/1194)) ([02fbef7](https://github.com/jpe-ansible/ansible-splunk/commit/02fbef7ad1396fd718697505b9d587b1eaadfcf8))
+
+## [0.160.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.160.0...v0.160.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** update mssql-jdbc to 12.8.2.jre11 ([#1220](https://github.com/jpe-ansible/ansible-splunk/issues/1220)) ([2b6d03c](https://github.com/jpe-ansible/ansible-splunk/commit/2b6d03cd5b2e68ce9dcf8c9d06731cb49ca55a87))
+
+## [0.160.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.159.0...v0.160.0) (2026-12-31)
+
+
+### Features
+
+* **apps:** mirror the Splunk Supporting Add-on for Active Directory ([#1217](https://github.com/jpe-ansible/ansible-splunk/issues/1217)) ([f030a79](https://github.com/jpe-ansible/ansible-splunk/commit/f030a7940dd35da5453bf9e401a923c82d3ba695))
+* **apps:** update the homelab alerts to v0.62.0 ([#1219](https://github.com/jpe-ansible/ansible-splunk/issues/1219)) ([223cee4](https://github.com/jpe-ansible/ansible-splunk/commit/223cee4de8677219698a463ef449fcea026d063d))
+* **baseline:** give the Splunk guests time, metrics and log forwarding ([#1200](https://github.com/jpe-ansible/ansible-splunk/issues/1200)) ([32e2908](https://github.com/jpe-ansible/ansible-splunk/commit/32e2908da9da8920dc05b2b88cac06000a2411e9))
+
+## [0.159.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.158.1...v0.159.0) (2026-12-31)
+
+
+### Features
+
+* **indexes:** keep the audit indexes for three years ([#1215](https://github.com/jpe-ansible/ansible-splunk/issues/1215)) ([b5b80d2](https://github.com/jpe-ansible/ansible-splunk/commit/b5b80d2e87030d5fb72290eed1670a0698cf8c56))
+* **splunk:** run each part of the role by its tag ([#1208](https://github.com/jpe-ansible/ansible-splunk/issues/1208)) ([b108308](https://github.com/jpe-ansible/ansible-splunk/commit/b108308b4f737034336496a06f524a84835d236a))
+
+## [0.158.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.158.0...v0.158.1) (2026-12-31)
+
+
+### Performance
+
+* **splunkbase:** ask for each object's tags once ([#1206](https://github.com/jpe-ansible/ansible-splunk/issues/1206)) ([087db50](https://github.com/jpe-ansible/ansible-splunk/commit/087db50e03584fc9626b1cf1654b102f731d633e))
+
+## [0.158.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.157.2...v0.158.0) (2026-12-31)
+
+
+### Features
+
+* **indexes:** keep the audit indexes for 400 days ([#1212](https://github.com/jpe-ansible/ansible-splunk/issues/1212)) ([6c2b56d](https://github.com/jpe-ansible/ansible-splunk/commit/6c2b56d9ca4effe6eb86ab8b535b1f30ec35c107))
+
+## [0.157.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.157.1...v0.157.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** install the splunk.splunk role by commit ([#1209](https://github.com/jpe-ansible/ansible-splunk/issues/1209)) ([8e2703c](https://github.com/jpe-ansible/ansible-splunk/commit/8e2703c6afe8bccc45b25bca69e5643f208f9b6c))
+
+## [0.157.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.157.0...v0.157.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update splunk-homelab-alerts to v0.59.1 ([#1205](https://github.com/jpe-ansible/ansible-splunk/issues/1205)) ([2d759b5](https://github.com/jpe-ansible/ansible-splunk/commit/2d759b56292d86eb72a8b0e98ae58da671c9890c))
+
+## [0.157.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.8...v0.157.0) (2026-12-30)
+
+
+### Features
+
+* **splunk:** renew a published token before it ends ([#1203](https://github.com/jpe-ansible/ansible-splunk/issues/1203)) ([5b97373](https://github.com/jpe-ansible/ansible-splunk/commit/5b97373224e335d1540595b95c6aae4c28b94d38))
+
 ## [0.156.8](https://github.com/jpe-ansible/ansible-splunk/compare/v0.156.7...v0.156.8) (2026-12-30)
 
 

@@ -18,8 +18,8 @@
 # Restating them here binds them to the same volume cap as everything else, so
 # one number bounds the whole filesystem. Sizes are ordered by observed volume:
 # the internal/introspection pair carry real traffic, the rest are near-idle.
-# These are NOT frozen to the archive — operational telemetry is not worth
-# offsite storage, so they age out normally.
+# Only an entry with `archive: true` moves its old buckets to the archive.
+# Operational telemetry ages out normally.
 splunk_docker_system_indexes:
   - name: _internal
     db_dir: _internaldb
@@ -31,8 +31,9 @@ splunk_docker_system_indexes:
     frozen_time_secs: 1209600      # 14 days
   - name: _audit
     db_dir: audit
-    max_size_mb: 10240
-    frozen_time_secs: 31536000     # 365 days — audit trail, keep a year
+    max_size_mb: 20480
+    frozen_time_secs: 94608000     # 1095 days — audit trail
+    archive: true
   - name: _telemetry
     db_dir: _telemetry
     max_size_mb: 1024
@@ -40,7 +41,8 @@ splunk_docker_system_indexes:
   - name: _configtracker
     db_dir: _configtracker
     max_size_mb: 1024
-    frozen_time_secs: 5184000
+    frozen_time_secs: 94608000     # 1095 days — every change of a setting
+    archive: true
   - name: _thefishbucket
     db_dir: fishbucket
     max_size_mb: 1024

@@ -1,7 +1,12 @@
 ---
-# Create/reconcile ONE Splunk user and (when a delivery path exists) ensure it
-# has a live authorization token. Included per-item from manage_users.yml with
-# loop_var: splunk_user ({ name, roles: [..] }).
+# Reconcile ONE Splunk user and, when a delivery path exists, its live token.
+# Included per item with loop_var: splunk_user.
+
+- name: "Require a value for the declared password of {{ splunk_user.name }}"
+  ansible.builtin.assert:
+    that: "'password' not in splunk_user or splunk_user.password | default('', true) | trim | length > 0"
+    fail_msg: "User {{ splunk_user.name }} declares a password that is empty."
+  no_log: true
 
 - name: "Look up Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
@@ -17,8 +22,7 @@
   # Read-only; runs under --check so the dry run can reach the rest of the role.
   check_mode: false
 
-# Password is a fresh random string used ONLY at creation — the token is the
-# credential clients use, so the password is never stored or rotated here.
+# A random password is stored nowhere. A declared one without a value fails.
 - name: "Create Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
     url: "https://127.0.0.1:{{ splunk_docker_mgmt_port }}/services/authentication/users"
@@ -30,11 +34,21 @@
     body_format: form-urlencoded
     body:
       name: "{{ splunk_user.name }}"
-      password: "{{ lookup('ansible.builtin.password', '/dev/null chars=ascii_letters,digits length=40') }}"
+      password: >-
+        {{ splunk_user.password if 'password' in splunk_user
+           else lookup('ansible.builtin.password', '/dev/null chars=ascii_letters,digits length=40') }}
       roles: "{{ splunk_user.roles }}"
     status_code: [200, 201]
   when: splunk_docker_user_lookup.status == 404
   no_log: true
+
+# Before the roles: a login whose password cannot be set gets no new rights.
+- name: Apply the declared password
+  ansible.builtin.include_tasks:
+    file: apply_user_password.yml
+    apply:
+      tags: [splunk_users]
+  when: "'password' in splunk_user"
 
 - name: "Reconcile roles for Splunk user {{ splunk_user.name }}"
   ansible.builtin.uri:
@@ -54,7 +68,9 @@
 # A token is returned once, at creation: mint only with an OpenBao delivery
 # path, and never revoke the predecessor before the replacement is published.
 - name: "Ensure a live token for {{ splunk_user.name }}"
-  when: splunk_docker_token_publish_openbao | bool
+  when:
+    - splunk_docker_token_publish_openbao | bool
+    - splunk_user.token | default(true) | bool
   block:
     - name: "List existing tokens for {{ splunk_user.name }}"
       ansible.builtin.uri:
@@ -73,7 +89,10 @@
       no_log: true
 
     - name: "Plan token state for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: plan_token_reconciliation.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_reconciliation.yml
+        apply:
+          tags: [splunk_users]
 
     - name: "Read current OpenBao secret at {{ splunk_docker_user_token_openbao_path }}"
       ansible.builtin.uri:
@@ -148,137 +167,37 @@
       no_log: true
 
     - name: "Extract canonical OpenBao state for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: extract_openbao_state.yml
+      ansible.builtin.include_tasks:
+        file: extract_openbao_state.yml
+        apply:
+          tags: [splunk_users]
 
     - name: "Validate canonical OpenBao token for {{ splunk_user.name }}"
       vars:
         splunk_docker_token_to_probe: "{{ splunk_docker_bao_published_token }}"
-      ansible.builtin.include_tasks: probe_mcp_token.yml
+      ansible.builtin.include_tasks:
+        file: probe_mcp_token.yml
+        apply:
+          tags: [splunk_users]
 
     - name: "Evaluate canonical OpenBao token for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: evaluate_canonical_token.yml
+      ansible.builtin.include_tasks:
+        file: evaluate_canonical_token.yml
+        apply:
+          tags: [splunk_users]
 
     - name: "Plan token delivery for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: plan_token_delivery.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_delivery.yml
+        apply:
+          tags: [splunk_users]
 
     - name: "Mint and publish replacement token for {{ splunk_user.name }}"
+      ansible.builtin.include_tasks:
+        file: mint_and_publish_token.yml
+        apply:
+          tags: [splunk_users]
       when: splunk_docker_token_mint_required
-      block:
-        - name: "Clear replacement token identity for {{ splunk_user.name }}"
-          ansible.builtin.set_fact:
-            splunk_docker_new_token_id: ""
-          no_log: true
-
-        - name: "Mint {{ splunk_docker_user_token_audience }} token for {{ splunk_user.name }}"
-          ansible.builtin.uri:
-            url: >-
-              {{ ('https://127.0.0.1:' ~ splunk_docker_mgmt_port ~ '/services/mcp_token/tokens?username=' ~
-                  (splunk_user.name | urlencode) ~
-                  (('&expires_on=' ~ (splunk_docker_token_expires_on | urlencode))
-                   if splunk_docker_token_expires_on | length > 0 else ''))
-                 if splunk_docker_user_token_audience == 'mcp'
-                 else 'https://127.0.0.1:' ~ splunk_docker_mgmt_port ~ '/services/authorization/tokens?output_mode=json' }}
-            method: POST
-            user: "{{ splunk_admin_user | default('admin') }}"
-            password: "{{ splunk_docker_password }}"
-            force_basic_auth: true
-            validate_certs: false
-            body_format: form-urlencoded
-            body: >-
-              {{ {'name': splunk_user.name,
-                  'audience': splunk_docker_user_token_audience}
-                 | combine({'expires_on': splunk_docker_token_expires_on}
-                   if (splunk_docker_token_expires_on | length > 0) else {})
-                 if splunk_docker_user_token_audience != 'mcp' else omit }}
-            status_code: [200, 201]
-          register: splunk_docker_token_mint
-          no_log: true
-
-        - name: "Extract {{ splunk_docker_user_token_audience }} token for {{ splunk_user.name }}"
-          ansible.builtin.set_fact:
-            splunk_docker_token_mint_value: >-
-              {{ splunk_docker_token_mint.json.token
-                 if splunk_docker_user_token_audience == 'mcp'
-                 else splunk_docker_token_mint.json.entry[0].content.token }}
-          no_log: true
-
-        # Post-mint listing diff: a concurrent token is never taken as this one.
-        - name: "Re-list tokens after minting for {{ splunk_user.name }}"
-          ansible.builtin.uri:
-            url: >-
-              https://127.0.0.1:{{ splunk_docker_mgmt_port }}/services/authorization/tokens?output_mode=json&username={{
-              splunk_user.name | urlencode }}&count=0
-            method: GET
-            user: "{{ splunk_admin_user | default('admin') }}"
-            password: "{{ splunk_docker_password }}"
-            force_basic_auth: true
-            validate_certs: false
-            status_code: [200]
-          register: splunk_docker_token_list_after_mint
-          no_log: true
-
-        - name: "Record minted token identity for {{ splunk_user.name }}"
-          ansible.builtin.include_tasks: record_minted_identity.yml
-
-        - name: "Probe minted token for {{ splunk_user.name }}"
-          vars:
-            splunk_docker_token_to_probe: "{{ splunk_docker_token_mint_value }}"
-          ansible.builtin.include_tasks: probe_mcp_token.yml
-
-        - name: "Verify minted token identity for {{ splunk_user.name }}"
-          ansible.builtin.include_tasks: verify_minted_identity.yml
-
-        # KV v2 writes replace the whole secret. Merge sibling data and use the
-        # metadata endpoint's current_version so a soft-deleted latest version
-        # is recovered with the correct compare-and-set value.
-        - name: "Publish {{ splunk_user.name }} token to OpenBao"
-          ansible.builtin.uri:
-            url: "{{ splunk_docker_token_openbao_addr }}/v1/{{ splunk_docker_token_openbao_mount }}/data/{{ splunk_docker_user_token_openbao_path }}"
-            method: POST
-            headers:
-              X-Vault-Token: "{{ splunk_docker_token_openbao_token }}"
-            body_format: json
-            body:
-              data: >-
-                {{ splunk_docker_bao_source_data | combine({
-                       splunk_docker_user_token_openbao_key: splunk_docker_token_mint_value
-                     }) | combine(
-                       ({splunk_docker_user_url_openbao_key: splunk_docker_mcp_url}
-                        if splunk_docker_user_url_openbao_key | length > 0 else {})
-                     ) | combine(
-                       ({'SPLUNK_HEC_TOKEN': splunk_docker_hec_token_values[splunk_user.hec_token_index]}
-                        if splunk_user.hec_token_index is defined else {})
-                     ) }}
-              options:
-                cas: "{{ splunk_docker_bao_cas_version | int }}"
-            validate_certs: true
-            status_code: [200, 204]
-          delegate_to: localhost
-          no_log: true
-      rescue:
-        # The id goes in the query string: Splunk answers 200 even when no id
-        # matches, so a wrong shape would silently revoke nothing.
-        - name: "Remove unpublished replacement token for {{ splunk_user.name }}"
-          ansible.builtin.uri:
-            url: >-
-              https://127.0.0.1:{{ splunk_docker_mgmt_port }}/services/authorization/tokens/{{
-              splunk_user.name | urlencode }}?output_mode=json&id={{ splunk_docker_new_token_id | urlencode }}
-            method: DELETE
-            user: "{{ splunk_admin_user | default('admin') }}"
-            password: "{{ splunk_docker_password }}"
-            force_basic_auth: true
-            validate_certs: false
-            status_code: [200]
-          register: splunk_docker_unpublished_token_cleanup
-          when: splunk_docker_new_token_id | default('') | length > 0
-          failed_when: false
-          no_log: true
-
-        - name: "Fail replacement publication for {{ splunk_user.name }}"
-          ansible.builtin.fail:
-            msg: >-
-              Replacement token publication failed. The previous token snapshot
-              was not revoked; unpublished replacement cleanup was attempted.
 
     # Re-enumerate after publication so tokens minted concurrently after the
     # original snapshot are also reconciled. Never revoke the published jti.
@@ -300,11 +219,17 @@
     - name: "Plan post-publication token reconciliation for {{ splunk_user.name }}"
       vars:
         splunk_docker_token_list: "{{ splunk_docker_token_list_after_publication }}"
-      ansible.builtin.include_tasks: plan_token_reconciliation.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_reconciliation.yml
+        apply:
+          tags: [splunk_users]
       when: splunk_docker_token_mint_required
 
     - name: "Plan noncanonical token cleanup for {{ splunk_user.name }}"
-      ansible.builtin.include_tasks: plan_token_cleanup.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_cleanup.yml
+        apply:
+          tags: [splunk_users]
       when: splunk_docker_token_mint_required
 
     - name: "Revoke noncanonical eligible tokens for {{ splunk_user.name }} / {{ splunk_docker_user_token_audience }}"
@@ -342,7 +267,10 @@
     - name: "Plan final token state for {{ splunk_user.name }}"
       vars:
         splunk_docker_token_list: "{{ splunk_docker_token_list_after_reconciliation }}"
-      ansible.builtin.include_tasks: plan_token_reconciliation.yml
+      ansible.builtin.include_tasks:
+        file: plan_token_reconciliation.yml
+        apply:
+          tags: [splunk_users]
       when: splunk_docker_token_mint_required
 
     - name: "Verify sole eligible token is published for {{ splunk_user.name }}"
@@ -361,4 +289,6 @@
       Token minting is deferred because splunk_docker_token_publish_openbao is off.
       Set it true, with BAO_ADDR/BAO_TOKEN in the environment, to mint and publish
       to {{ splunk_docker_token_openbao_mount }}/{{ splunk_docker_user_token_openbao_path }}.
-  when: not (splunk_docker_token_publish_openbao | bool)
+  when:
+    - not (splunk_docker_token_publish_openbao | bool)
+    - splunk_user.token | default(true) | bool

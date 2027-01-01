@@ -51,13 +51,33 @@ Use `--tags docker_daemon` to apply only the Docker daemon log-cap changes witho
 
 ## Tags on dynamic includes
 
-Playbooks pull this role in through dynamic `include_role` / `include_tasks` calls, and those calls carry `tags: [always]`. A
-dynamic include is itself a task: an untagged one is filtered out of any `--tags` run, and the tags on the tasks inside (this role uses
-`docker_daemon` and `alerting`) are then never evaluated. The symptom is a converge that reports `ok=1` and changes nothing while
-looking like it ran. `always` does not widen what a tagged run does — inside the role, only tasks matching the requested tag execute.
+Use one of these tags to run a functional part of the role:
 
-Tags on the include alone do not reach the tasks inside, so includes whose tasks must run on every tagged run pair `tags: [always]`
-with `apply: {tags: [always]}` — for example the Splunk readiness wait in `tasks/wait_for_splunk.yml`.
+| Tag | Tasks |
+| --- | --- |
+| `splunk_container` | Docker packages and daemon, host users and directories, volume checks, compose file, image pull, container start, and firewall rules |
+| `splunk_config` | Role-owned configuration files, indexes and their volume checks, frozen archive, license, and outbound opt-outs |
+| `splunk_apps` | Java, apps and add-ons, retired apps, CriblVision, MCP Server settings, and DB Connect |
+| `alerting` | Alert settings, delivery values, saved-search overrides, and the pinned GitHub-release add-on installation tasks |
+| `splunk_users` | Roles, service users and tokens, retired identities, token audit, and the rotator identity |
+
+The pinned GitHub-release add-on tasks in `apps.yml` carry both `splunk_apps` and
+`alerting`, so `alerting` installs the alert app without running the rest of app
+reconciliation. The `splunk_container` tag also selects the existing
+`docker_daemon` tasks. The `splunk_config` tag also selects the existing
+`frozen_archive` tasks.
+
+Shared read and fact preparation carries `always`. Admin-password repair runs
+with all five part tags because each REST-backed part may need access. The stale
+password copy is removed only with `splunk_users`. The readiness wait and frozen
+archive credential setup run as shared preparation. Handlers carry the tags of
+the parts that notify them and run only when a selected changed task notifies
+them.
+
+The first include needs the requested tag, and `apply: {tags: [...]}` passes it
+to tasks in the included file. A nested include inherits that tag; its own
+`apply` passes the tag to its children. The add-on mirror play keeps its
+`splunkbase` tag, so it is skipped when any of the five part tags is selected.
 
 ## File Ownership
 

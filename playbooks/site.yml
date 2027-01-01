@@ -18,6 +18,19 @@
 - name: Sync latest Splunkbase apps into object storage (in-flow, fail-soft)
   ansible.builtin.import_playbook: sync-splunkbase.yml
 
+# First, because a new guest has no other way to its packages.
+- name: Point Splunk guests at the package cache
+  hosts: splunk:splunk_sh
+  become: true
+  gather_facts: true
+  tags:
+    - always
+  roles:
+    - role: dryvist.homelab.apt_cache_client
+      tags:
+        - apt_proxy
+        - apt_cache_client
+
 # Verify the Splunk data filesystems before changing the host or deploying the
 # container. The role installs Docker's native RequiresMountsFor drop-in so
 # later Docker starts also wait for every configured data mount.
@@ -31,30 +44,24 @@
     - always
 
   roles:
-    - role: dryvist.homelab.apt_cache_client
-      tags:
-        - apt_proxy
-        - apt_cache_client
     - role: splunk_host_guard
 
-# Configure NTP time synchronization BEFORE deploying Splunk. Splunk's
-# _time correlation depends on accurate clocks; points at the Proxmox
-# hosts (stratum-2 servers managed by ansible-proxmox): PROXMOX_NTP_SERVERS
-# when set, otherwise the commissioned nodes in the inventory.
-- name: Configure NTP time synchronization
+- name: Configure monitoring for Splunk guests
+  ansible.builtin.import_playbook: jacobpevans.platform.baseline
+  vars:
+    baseline_hosts: splunk:splunk_sh
+    baseline_monitoring_only: true
+
+# Splunk's _time correlation depends on accurate clocks. The baseline sets the
+# time sources; Splunk deploys only after the clock follows them.
+- name: Wait for time synchronization
   hosts: splunk
   become: true
   gather_facts: true
   tags:
     - ntp
-    - time
-  roles:
-    - role: ntp
-  post_tasks:
-    - name: Flush NTP handlers so the timesyncd restart runs before Splunk deploys
-      ansible.builtin.meta: flush_handlers
-
-    - name: Wait for the clock to synchronize via systemd-timesyncd
+  tasks:
+    - name: Wait for the clock to synchronize
       ansible.builtin.command: timedatectl show --property=NTPSynchronized --value
       register: ntp_synced
       changed_when: false
@@ -62,10 +69,12 @@
       until: ntp_synced.stdout | trim == 'yes'
       retries: 12
       delay: 5
-      when: ansible_virtualization_type | default('') != 'docker'
+      when:
+        - ansible_virtualization_type | default('') != 'docker'
+        # A check run configures no time source to wait for.
+        - not ansible_check_mode
       tags:
         - ntp
-        - time
 
 - name: Deploy Splunk
   hosts: splunk
@@ -103,6 +112,7 @@
           ansible.builtin.include_vars:
             dir: ../roles/splunk_docker/defaults/main
             name: _splunk_docker_defaults
+          tags: [always]
 
         - name: Validate required environment variables
           ansible.builtin.assert:
@@ -118,12 +128,14 @@
               causing a live multi-index ingest outage on the next restart.
           run_once: true
           delegate_to: localhost
+          tags: [always]
 
         - name: Set Splunk credentials from environment
           ansible.builtin.set_fact:
             splunk_docker_password: "{{ splunk_admin_password }}"
             splunk_docker_hec_namespace: "{{ lookup('env', 'HEC_NAMESPACE') }}"
           no_log: true
+          tags: [always]
 
         - name: Validate HEC_NAMESPACE is a valid UUID
           ansible.builtin.assert:
@@ -131,6 +143,7 @@
               - splunk_docker_hec_namespace is match('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
             fail_msg: HEC_NAMESPACE must be a valid UUID (e.g. uuidgen output).
             quiet: true
+          tags: [always]
 
         # Derive a dedicated per-index HEC token via UUID v5 (Ansible core to_uuid:
         # uuid5('splunk-hec-<index>', HEC_NAMESPACE)). The legacy token deliberately
@@ -151,6 +164,7 @@
                               'legacy_second': lookup('env', 'SPLUNK_HEC_TOKEN_SECOND')})
               }}
           no_log: true
+          tags: [always]
 
         - name: Deploy Splunk Docker
           ansible.builtin.include_role:

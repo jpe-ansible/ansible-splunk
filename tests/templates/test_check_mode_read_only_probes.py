@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only probes whose output a later task asserts on must run in check mode.
+"""Read-only probes whose output later assertions need must run in check mode.
 
 THE DEFECT THIS EXISTS TO CATCH
 -------------------------------
@@ -8,6 +8,10 @@ task sets `check_mode: false`. A probe that is skipped registers no output, so
 the assert or `until` that reads it fails: the object-storage versioning
 assert, the NTP synchronization wait and the HEC completeness check each
 aborted a whole-site `--check` for that reason alone, on a healthy host.
+
+The final Splunkbase tag query for changed entries is intentionally omitted:
+check mode does not retag the object, so its old tags cannot satisfy the
+post-sync assertion. Its check-mode behavior is covered by the sync contract test.
 
 FALSIFIABILITY
 --------------
@@ -84,7 +88,7 @@ def _selftest():
 def main():
     _selftest()
     ntp = [t for t in _tasks(yaml.safe_load((ROOT / "playbooks/site.yml").read_text()))
-           if t["name"] == "Wait for the clock to synchronize via systemd-timesyncd"]
+           if t["name"] == "Wait for the clock to synchronize"]
     bad = missing(PROBES) + [
         f"playbooks/site.yml: {t['name']}" for t in ntp if t.get("check_mode") is not False
     ]

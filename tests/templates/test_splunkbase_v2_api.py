@@ -141,32 +141,31 @@ if render_when(env, failure_record, {
     errors.append("FAIL: a resolved entry must not also be recorded as unresolved")
 
 compute = by_name["Compute every resolved release's desired version"]
-resolved = _pythonize(render(env,
-    compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
-    {"splunkbase_desired_all": [], "item": {**entry, **fields}},
-))
+if "loop" in compute:
+    errors.append("FAIL: desired versions must be computed in one set_fact expression")
+resolved = render_fact(env, compute,
+                       {"splunkbase_app_details": [{**entry, **fields}]},
+                       "splunkbase_desired_all")
 if resolved[0]["desired_version"] != current["release_name"]:
     errors.append("FAIL: an unpinned entry tracks the resolved latest version")
-pinned_out = _pythonize(render(env,
-    compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
-    {"splunkbase_desired_all": [], "item": {**pinned, **pinned_fields}},
-))
+pinned_out = render_fact(env, compute,
+                         {"splunkbase_app_details": [{**pinned, **pinned_fields}]},
+                         "splunkbase_desired_all")
 if pinned_out[0]["desired_version"] != pinned["pin_version"]:
     errors.append("FAIL: a pin overrides the resolved version")
-failed = _pythonize(render(env,
-    compute["ansible.builtin.set_fact"]["splunkbase_desired_all"],
-    {"splunkbase_desired_all": [], "item": dict(entry)},
-))
+failed = render_fact(env, compute,
+                     {"splunkbase_app_details": [dict(entry)]},
+                     "splunkbase_desired_all")
 if failed[0]["desired_version"] != "":
     errors.append("FAIL: an unresolved entry yields an empty desired version")
 
 # --- the history catalogue reads v2 release objects --------------------------
 catalog = by_name["Add every listed Splunkbase release to the history catalogue"]
-pairs = _pythonize(render(env, catalog["loop"], {"splunkbase_app_details": [{**entry, **fields}]}))
-candidate = _pythonize(render(env,
-    catalog["ansible.builtin.set_fact"]["release_history_candidates"],
-    {"release_history_candidates": [], "item": pairs[0]},
-))
+if "loop" in catalog:
+    errors.append("FAIL: release history candidates must be built in one set_fact expression")
+candidate = render_fact(env, catalog,
+                        {"splunkbase_app_details": [{**entry, **fields}]},
+                        "release_history_candidates")
 first_release = DETAIL_SAMPLE["releases"][0]
 if candidate[0].get("version") != first_release["release_name"]:
     errors.append("FAIL: history candidates must record the v2 release name")
