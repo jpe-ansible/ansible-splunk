@@ -54,7 +54,7 @@ splunk_docker_frozen_rclone_path: "{{ splunk_docker_frozen_bin_dir }}/rclone"
 # verified before anything is unpacked. Renovate raises the version; the checksum
 # is updated by hand in the same pull request.
 # renovate: datasource=github-releases depName=rclone/rclone
-splunk_docker_rclone_version: "1.74.4"
+splunk_docker_rclone_version: "1.76.1"
 splunk_docker_rclone_zip_sha256: "fe435e0c36228e7c2f116a8701f01127bb1f694005fc11d1f27186c8bca4115d"
 # Local folder for frozen event buckets, one subfolder per index, rawdata only.
 # Used when splunk_docker_frozen_archive_enabled is false.
