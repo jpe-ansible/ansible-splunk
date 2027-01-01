@@ -121,7 +121,7 @@ splunk_docker_addons:
     app_dir: splunk-homelab-dashboards
     github_repo: JacobPEvans/splunk-homelab-dashboards
     # renovate: datasource=github-releases depName=JacobPEvans/splunk-homelab-dashboards
-    pin_version: "v0.2.0"
+    pin_version: "v0.2.1"
   - filename: criblvision.spl
     app_dir: criblvision
     github_repo: criblio/criblvision
