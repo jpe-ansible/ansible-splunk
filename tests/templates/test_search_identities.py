@@ -210,6 +210,10 @@ assert render_body("Reconcile Splunk role", limited_role) == {
 print("PASS: undeclared time fields leave the role requests unchanged")
 
 e2e_role = next(role for role in inventory["splunk_docker_roles"] if role["name"] == "e2e_search")
+assert e2e_role["imported_roles"] == []
+assert e2e_role["capabilities"] == ["search"]
+assert set(e2e_role["srch_indexes_allowed"]) <= set(declared)
+assert set(e2e_role["srch_indexes_allowed"]) != set(declared)
 # Anything outside the marker lines is limited to three named feeds, so no agent session is readable.
 assert e2e_role["srch_filter"].startswith("((TERM(e2e-*) (source::http:* OR source::syslog:*)) OR ")
 assert re.findall(r"index::(\w+)", e2e_role["srch_filter"]) == ["netflow", "llm", "firewall"]
