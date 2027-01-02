@@ -109,7 +109,8 @@ splunk_docker_roles:
     srch_indexes_default: *hermes_indexes
     # Hides the hosts named in the secret store. Unset fails the run, so the
     # filter can't get lost unseen.
-    srch_filter: "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_HERMES_SEARCH_FILTER }}"
+    srch_filter: &shared_filter >-
+      {{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_HERMES_SEARCH_FILTER }}
     capabilities: "{{ splunk_search_capabilities }}"
   # Read-only search over the agent session indexes for the LlamaIndex
   # agent-session indexer.
@@ -135,7 +136,6 @@ splunk_docker_roles:
       - os_ai
       - os_proxmox
       - semaphore
-      - workstation
     srch_indexes_default:
       - ansible
       - cribl_internal
@@ -147,7 +147,7 @@ splunk_docker_roles:
       - os_ai
       - os_proxmox
       - semaphore
-      - workstation
+    srch_filter: *shared_filter
     srch_jobs_quota: 2
     srch_disk_quota: 200
     srch_time_win: 691200

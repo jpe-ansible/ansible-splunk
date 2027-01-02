@@ -79,7 +79,7 @@ assert readers == {
     "operator_search": set(classes),
     "investigation_search": operations | {"audit", "splunk_internal"},
     "mcp_token_minter": set(),
-    "homelab_check_search": {"ai_content", "network", "personal", "systems"},
+    "homelab_check_search": {"ai_content", "network", "systems"},
 }
 assert not any(index.startswith("_") for index in value(roles["platform_search"], "srch_indexes_allowed"))
 shared = inventory["splunk_search_capabilities"]
@@ -102,6 +102,7 @@ for name, role in roles.items():
 assert roles["hermes_search"]["srch_filter"] == (
     "{{ hostvars['localhost'].openbao_secrets_by_domain.observability.SPLUNK_HERMES_SEARCH_FILTER }}"
 ), "the filter comes from the secret store, and a missing one fails the run"
+assert roles["homelab_check_search"]["srch_filter"] == roles["hermes_search"]["srch_filter"]
 assert all(len(user["roles"]) == 1 for user in inventory["splunk_docker_users"])
 
 print("PASS: each login has one role, which reads only its classes")
@@ -126,7 +127,6 @@ expected_indexes = [
     "os_ai",
     "os_proxmox",
     "semaphore",
-    "workstation",
 ]
 assert homelab_role["imported_roles"] == []
 assert homelab_role["capabilities"] == ["mcp_tool_execute", "search"]
