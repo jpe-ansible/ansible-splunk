@@ -166,11 +166,11 @@ splunk_docker_indexes_extra:
     max_size_mb: 2500
     frozen_time_secs: "{{ splunk_docker_index_default_frozen_time_secs }}"
   # semaphore: Ansible run UI Docker container run output, shipped via the
-  # semaphore Cribl log-ingest route. Low volume; keeps the shared default
-  # size and retention.
+  # semaphore Cribl log-ingest route. Run records are history: they are kept
+  # 36500 days, and the size cap is high enough not to freeze them first.
   - name: semaphore
-    max_size_mb: "{{ splunk_docker_index_default_max_size_mb }}"
-    frozen_time_secs: "{{ splunk_docker_index_default_frozen_time_secs }}"
+    max_size_mb: 102400
+    frozen_time_secs: 3153600000
   # unifi: ~29% of all ingested data. tier: large, same volume split as
   # `firewall` above.
   - name: unifi
