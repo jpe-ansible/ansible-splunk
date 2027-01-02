@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Assert the declared Splunk search identities retain their intended boundaries."""
 
+import re
 from pathlib import Path
 
 import yaml
@@ -80,6 +81,7 @@ assert readers == {
     "investigation_search": operations | {"audit", "splunk_internal"},
     "mcp_token_minter": set(),
     "homelab_check_search": {"ai_content", "network", "systems"},
+    "e2e_search": operations | {"ai_content", "personal"},
 }
 assert not any(index.startswith("_") for index in value(roles["platform_search"], "srch_indexes_allowed"))
 shared = inventory["splunk_search_capabilities"]
@@ -91,6 +93,7 @@ assert {name: value(role, "capabilities") for name, role in roles.items()} == {
     "investigation_search": shared,
     "mcp_token_minter": ["edit_tokens_all"],
     "homelab_check_search": ["mcp_tool_execute", "search"],
+    "e2e_search": ["search"],
 }
 for name, role in roles.items():
     allowed = value(role, "srch_indexes_allowed")
@@ -205,3 +208,48 @@ assert render_body("Reconcile Splunk role", limited_role) == {
     "srchTimeEarliest": 7776000,
 }
 print("PASS: undeclared time fields leave the role requests unchanged")
+
+e2e_role = next(role for role in inventory["splunk_docker_roles"] if role["name"] == "e2e_search")
+assert e2e_role["imported_roles"] == []
+assert e2e_role["capabilities"] == ["search"]
+assert set(e2e_role["srch_indexes_allowed"]) <= set(declared)
+assert set(e2e_role["srch_indexes_allowed"]) != set(declared)
+# Anything outside the marker lines is limited to three named feeds, so no agent session is readable.
+assert e2e_role["srch_filter"].startswith("((TERM(e2e-*) (source::http:* OR source::syslog:*)) OR ")
+assert re.findall(r"index::(\w+)", e2e_role["srch_filter"]) == ["netflow", "llm", "firewall"]
+assert e2e_role["srch_filter"].endswith("sourcetype::macos:firewall)) NOT source::/*"), "a file is readable"
+
+print("PASS: the release-test filter leaves marker lines and three feeds")
+
+
+def named_task(tasks, prefix):
+    """Return the task whose name starts with prefix, at any block depth."""
+    for task in tasks:
+        if task["name"].startswith(prefix):
+            return task
+        for section in ("block", "rescue", "always"):
+            if found := named_task(task.get(section, []), prefix):
+                return found
+    return None
+
+
+user_tasks = yaml.safe_load((ROOT / "roles/splunk_docker/tasks/mint_and_publish_token.yml").read_text())
+publish = named_task(user_tasks, "Publish ")
+assert publish["no_log"] is True
+publish_env = NativeEnvironment()
+publish_env.filters["combine"] = lambda base, extra: {**base, **extra}
+for user, hec_field in (({"hec_token_index": "e2e"}, {"SPLUNK_HEC_TOKEN": "fixture-e2e"}), ({}, {})):
+    written = publish_env.from_string(publish["ansible.builtin.uri"]["body"]["data"]).render(
+        splunk_docker_bao_source_data={"SIBLING_FIELD": "kept"},
+        splunk_docker_user_token_openbao_key="SPLUNK_TOKEN",
+        splunk_docker_token_mint_value="fixture-search",
+        splunk_docker_user_url_openbao_key="",
+        splunk_docker_hec_token_values={"e2e": "fixture-e2e", "main": "fixture-main"},
+        splunk_user=user,
+    )
+    assert written == {"SIBLING_FIELD": "kept", "SPLUNK_TOKEN": "fixture-search", **hec_field}
+
+e2e_user = next(user for user in inventory["splunk_docker_users"] if user["name"] == "svc-e2e-search")
+assert e2e_user["hec_token_index"] in declared
+
+print("PASS: a user with hec_token_index publishes that index's HEC token beside the search token")

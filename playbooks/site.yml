@@ -141,9 +141,8 @@
           ansible.builtin.assert:
             that:
               - splunk_docker_hec_namespace is match('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
-            fail_msg: >-
-              HEC_NAMESPACE must be a valid UUID (e.g. uuidgen output).
-              Got: {{ splunk_docker_hec_namespace | default('(empty)') }}
+            fail_msg: HEC_NAMESPACE must be a valid UUID (e.g. uuidgen output).
+            quiet: true
           tags: [always]
 
         # Derive a dedicated per-index HEC token via UUID v5 (Ansible core to_uuid:

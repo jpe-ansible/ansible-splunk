@@ -56,6 +56,7 @@ splunk_search_classes:
     - clickhouse
     - cribl_internal
     - docling
+    - e2e
     - github_actions
     - hardware
     - host_metrics
@@ -179,6 +180,51 @@ splunk_docker_roles:
          + splunk_search_classes.systems + splunk_search_classes.splunk_internal }}
     srch_indexes_default: *investigation_indexes
     capabilities: "{{ splunk_search_capabilities }}"
+  # Read-only search for the release tests of the logging pipeline, limited to
+  # the indexes those tests query. The matrix runs its suites in parallel.
+  # The filter leaves their own marker lines, which arrive over HEC or syslog,
+  # and the three feeds whose freshness they check. Files are left out by their
+  # path, because a term such as index::netflow also matches the text of an event.
+  - name: e2e_search
+    imported_roles: []
+    srch_indexes_allowed: &e2e_search_indexes
+      - agentgateway
+      - claude
+      - clickhouse
+      - codex
+      - dify
+      - dns
+      - docling
+      - e2e
+      - firewall
+      - gemini
+      - hermes
+      - hindsight
+      - honeypot
+      - langflow
+      - langfuse
+      - langgraph
+      - llm
+      - netflow
+      - openai
+      - os
+      - os_proxmox
+      - otel_traces
+      - phoenix
+      - proxy
+      - qdrant
+      - semaphore
+      - unifi
+      - vscode
+    srch_indexes_default: *e2e_search_indexes
+    srch_filter: >-
+      ((TERM(e2e-*) (source::http:* OR source::syslog:*))
+      OR index::netflow
+      OR (index::llm sourcetype::mlx:metrics)
+      OR (index::firewall sourcetype::macos:firewall)) NOT source::/*
+    srch_jobs_quota: 10
+    capabilities:
+      - search
   # Grants ONLY the capability to mint/manage tokens for other users — no
   # imported_roles, no index access. Held by svc-mcp-rotator (below), never by
   # hermes: minting is a separate identity from searching.
@@ -212,6 +258,14 @@ splunk_docker_users:
       - platform_search
     token_audience: "platform-search"
     token_openbao_path: "platform/splunk/search"
+    token_openbao_key: "SPLUNK_TOKEN"
+    url_openbao_key: ""
+  - name: svc-e2e-search
+    roles:
+      - e2e_search
+    token_audience: "e2e-search"
+    token_openbao_path: "apps/e2e-splunk"
+    hec_token_index: e2e
     token_openbao_key: "SPLUNK_TOKEN"
     url_openbao_key: ""
 

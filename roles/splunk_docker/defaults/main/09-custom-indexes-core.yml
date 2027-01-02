@@ -70,6 +70,10 @@ splunk_docker_indexes_core:
   - name: dns
     max_size_mb: "{{ splunk_docker_index_default_max_size_mb }}"
     frozen_time_secs: "{{ splunk_docker_index_default_frozen_time_secs }}"
+  # e2e: sentinel events the release tests post straight to HEC and search for.
+  - name: e2e
+    max_size_mb: 1024
+    frozen_time_secs: "{{ splunk_docker_index_default_frozen_time_secs }}"
   # firewall: ~46% of all ingested data (UniFi FW/IPS split, see `unifi` below).
   # tier: large — only the hot homePath lives on volume:hot_warm; coldPath
   # rolls out to volume:cold. thawedPath stays a literal $SPLUNK_DB path

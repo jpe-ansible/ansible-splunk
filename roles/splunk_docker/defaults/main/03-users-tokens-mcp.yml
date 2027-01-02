@@ -18,6 +18,8 @@ splunk_docker_manage_users: false
 #   token_audience - the audience this role mints and reconciles.
 #   token_probe - probe endpoint used to verify the token: "mcp" or "search";
 #                 defaults to "mcp" for audience "mcp", otherwise "search".
+#   hec_token_index - index whose HEC token is written beside the user's token as
+#                     SPLUNK_HEC_TOKEN, each time the token is minted (default: none).
 # Without `password` the user gets a random one at creation, stored nowhere:
 # the minted token is the credential that clients use.
 splunk_docker_users: []
@@ -42,7 +44,8 @@ splunk_docker_retired_users: []
 #   imported_roles       - roles whose grants are inherited (e.g. [user])
 #   srch_indexes_allowed - searchable indexes; "_*" is required for internal
 #   srch_indexes_default - searched when a query names no index
-#   srch_filter          - search terms added to every search of the role
+#   srch_filter          - search terms added to every search of the role;
+#                          indexed fields only, or tstats fails (default: none)
 #   capabilities         - capabilities granted on top of the imported roles
 #   srch_jobs_quota      - concurrent search jobs allowed (default: 3)
 #   srch_disk_quota      - search-job disk usage in MB (default: 100)
