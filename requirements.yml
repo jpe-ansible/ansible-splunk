@@ -67,5 +67,6 @@ roles:
   # and future cluster topology (indexer cluster, SHC) expansion.
   # renovate: datasource=github-tags depName=splunk/ansible-role-for-splunk currentValue=v2.2.0
   - name: splunk.splunk
-    src: https://github.com/splunk/ansible-role-for-splunk
-    version: 750c0714d87999046de75d7c70e45714d1ea6f64 # v2.1.6
+    src: https://github.com/splunk/ansible-role-for-splunk.git
+    scm: git
+    version: 750c0714d87999046de75d7c70e45714d1ea6f64 # v2.2.0
