@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.164.3](https://github.com/jpe-ansible/ansible-splunk/compare/v0.164.2...v0.164.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **indexes:** keep Semaphore run records for 36500 days ([#1237](https://github.com/jpe-ansible/ansible-splunk/issues/1237)) ([1960606](https://github.com/jpe-ansible/ansible-splunk/commit/1960606aaced397c2144c5c70ad2847f31ba423e))
+
 ## [0.164.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.164.1...v0.164.2) (2027-01-02)
 
 
