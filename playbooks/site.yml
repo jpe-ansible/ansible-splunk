@@ -221,7 +221,7 @@
     - hardening
 
   roles:
-    - role: systemd_restart_policy
+    - role: jacobpevans.platform.systemd_restart_policy
       vars:
         systemd_restart_policy_services:
           - docker
