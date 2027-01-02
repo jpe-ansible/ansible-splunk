@@ -15,6 +15,6 @@ splunk_docker_java_container_home: "/opt/java"
 # Downloads mssql-jdbc from Maven Central into the DB Connect drivers/ directory.
 splunk_docker_mssql_driver_enabled: false
 # renovate: datasource=maven depName=com.microsoft.sqlserver:mssql-jdbc versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\.(?<compatibility>jre\d+)$
-splunk_docker_mssql_driver_version: "12.10.2.jre11"
+splunk_docker_mssql_driver_version: "13.6.3.jre11"
 # SHA-256 that Maven Central publishes for this version; the two change together.
 splunk_docker_mssql_driver_sha256: "dbf27d0d7ff85f133bbc80b0282ec2cd4d1fa1f0954033dd6bbd68612a1c0a6e"
