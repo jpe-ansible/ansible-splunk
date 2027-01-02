@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.162.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.162.0...v0.162.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency jacobpevans/splunk-homelab-alerts to v0.62.2 ([#1228](https://github.com/jpe-ansible/ansible-splunk/issues/1228)) ([8ffe647](https://github.com/jpe-ansible/ansible-splunk/commit/8ffe647fcd87a1cf83b283192a93046c939ddc5f))
+
+## [0.162.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.161.0...v0.162.0) (2027-01-01)
+
+
+### Features
+
+* **search:** give each login one role built from index classes ([#1211](https://github.com/jpe-ansible/ansible-splunk/issues/1211)) ([cba115e](https://github.com/jpe-ansible/ansible-splunk/commit/cba115e3d776f0892ccaaa54bae4ad3cefde14f8))
+
 ## [0.161.0](https://github.com/jpe-ansible/ansible-splunk/compare/v0.160.1...v0.161.0) (2027-01-01)
 
 
