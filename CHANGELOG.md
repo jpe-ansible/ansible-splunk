@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.164.2](https://github.com/jpe-ansible/ansible-splunk/compare/v0.164.1...v0.164.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **site:** take the restart policy role from the platform collection ([#1235](https://github.com/jpe-ansible/ansible-splunk/issues/1235)) ([90abf46](https://github.com/jpe-ansible/ansible-splunk/commit/90abf4636771216d7968fe5b7b473d7e68c54223))
+
 ## [0.164.1](https://github.com/jpe-ansible/ansible-splunk/compare/v0.164.0...v0.164.1) (2027-01-02)
 
 
